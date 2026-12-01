@@ -54,12 +54,15 @@ async function loadOverview() {
     ].map(([ic, v, l, s]) => `<div class="stat-card" style="cursor:pointer" onclick="showSection('${s}')"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
     setDot('dotTasks', o.open_tasks); setDot('dotRequests', o.open_requests); setBell(o.unread_notifications);
   } catch (e) { /* ignore */ }
+  let box = $('homeNews');
+  if (!box) { box = document.createElement('div'); box.className = 'card'; box.id = 'homeNews'; $('ovCards').after(box); }
+  const head = '<div class="card-header"><h3><i class="fas fa-bullhorn"></i> Announcements</h3><a href="#" onclick="showSection(\'news\');return false">See all</a></div>';
   try {
     const news = (await empReq('GET', '/api/employee/announcements')).slice(0, 3);
-    let box = $('homeNews');
-    if (!box) { box = document.createElement('div'); box.className = 'card'; box.id = 'homeNews'; $('ovCards').after(box); }
-    box.innerHTML = news.length ? `<div class="card-header"><h3><i class="fas fa-bullhorn"></i> Announcements</h3><a href="#" onclick="showSection('news');return false">See all</a></div><div class="card-body">${news.map(a => `<div style="margin-bottom:10px"><b>${a.pinned ? '<i class="fas fa-thumbtack"></i> ' : ''}${esc(a.title)}</b><div class="text-sm text-light" style="white-space:pre-wrap">${esc(a.body.length > 160 ? a.body.slice(0, 160) + '…' : a.body)}</div></div>`).join('')}</div>` : '';
-  } catch (e) { /* ignore */ }
+    box.innerHTML = head + '<div class="card-body">' + (news.length ? news.map(a => `<div style="margin-bottom:10px"><b>${a.pinned ? '<i class="fas fa-thumbtack"></i> ' : ''}${esc(a.title)}</b><div class="text-sm text-light" style="white-space:pre-wrap">${esc(a.body.length > 160 ? a.body.slice(0, 160) + '…' : a.body)}</div></div>`).join('') : '<div class="text-sm text-light">No announcements right now.</div>') + '</div>';
+  } catch (e) {
+    box.innerHTML = head + `<div class="card-body text-sm text-light">Could not load announcements (${esc(e.message)}).</div>`;
+  }
 }
 function setBell(n) { const c = $('bellCount'); c.textContent = n > 99 ? '99+' : n; c.classList.toggle('hidden', !n); }
 const NOTIF_SECTION = { tasks: 'tasks', requests: 'requests', leave: 'leave', pay: 'pay', announcements: 'news' };
