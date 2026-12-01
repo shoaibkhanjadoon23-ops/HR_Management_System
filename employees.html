@@ -361,10 +361,20 @@ async function loadEmployees() {
         <td><div class="table-actions">
           <button class="btn btn-sm btn-secondary" onclick="editEmployee(${e.id})"><i class="fas fa-edit"></i></button>
           <button class="btn btn-sm btn-info" onclick="openCustomEmailModal('${e.email}', '${e.full_name}')"><i class="fas fa-envelope"></i> Email</button>
+          <button class="btn btn-sm btn-danger" title="Delete employee" onclick="deleteEmployee(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
         </div></td>
       </tr>`).join('') :
       '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-users"></i><h3>No employees found</h3><p>Try a different search</p></div></td></tr>';
   } catch(e) { showToast('Error loading employees: ' + e.message, 'error'); }
+}
+
+async function deleteEmployee(id, name) {
+  if (!confirm(`Delete ${name} permanently?\n\nThis also removes their payroll, attendance, leave, tasks and activity data. This cannot be undone.\n\n(To keep the records, set the employee to Inactive instead.)`)) return;
+  try {
+    await API.delete(`/api/employees/${id}`);
+    showToast(`${name} deleted`, 'success');
+    loadEmployees();
+  } catch (e) { showToast('Could not delete: ' + e.message, 'error'); }
 }
 
 function clearEmpFilters() {
