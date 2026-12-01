@@ -29,6 +29,7 @@
       <div class="nav-section-title">HR</div>
       <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
       <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Account</div>
@@ -82,6 +83,21 @@
       <div class="stat-card"><div class="stat-icon indigo"><i class="fas fa-users"></i></div><div><div class="stat-value" id="totalEmployees">-</div><div class="stat-label">Employees</div></div></div>
       <div class="stat-card"><div class="stat-icon teal"><i class="fas fa-calendar-check"></i></div><div><div class="stat-value" id="upcomingInterviews">-</div><div class="stat-label">Upcoming Interviews</div></div></div>
       <div class="stat-card"><div class="stat-icon pink"><i class="fas fa-star"></i></div><div><div class="stat-value" id="shortlistedApps">-</div><div class="stat-label">Shortlisted</div></div></div>
+    </div>
+
+    <div class="card mb-4" style="border-left:4px solid var(--primary)">
+      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div><h3><i class="fas fa-graduation-cap"></i> Internship Management</h3><p class="text-sm text-light" style="margin:6px 0 0">Manage the complete internship programme from one place.</p></div>
+        <button class="btn btn-primary" onclick="navigate('/interns.html')"><i class="fas fa-arrow-right"></i> Open Internship Portal</button>
+      </div>
+      <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+        <a class="btn btn-secondary" href="/interns.html?tab=interns"><i class="fas fa-users"></i> Review & select interns</a>
+        <a class="btn btn-secondary" href="/interns.html?tab=material"><i class="fas fa-book-open"></i> Upload course material</a>
+        <a class="btn btn-secondary" href="/interns.html?tab=tasks"><i class="fas fa-tasks"></i> Create tasks</a>
+        <a class="btn btn-secondary" href="/interns.html?tab=assessments"><i class="fas fa-clipboard-check"></i> Create assessments</a>
+        <a class="btn btn-secondary" href="/interns.html?tab=progress"><i class="fas fa-chart-line"></i> Track intern progress</a>
+        <a class="btn btn-secondary" href="/interns.html?tab=certificates"><i class="fas fa-award"></i> Issue certificates</a>
+      </div>
     </div>
 
     <div class="grid-2 mb-4">
