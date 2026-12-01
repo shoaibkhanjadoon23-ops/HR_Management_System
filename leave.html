@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leave - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .thread { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.hr { background:#eef2ff; align-self:flex-end; }
+  .msg.employee { background:#f3f4f6; align-self:flex-start; }
+  .msg small { display:block; color:var(--text-light); font-size:11px; margin-bottom:2px; }
+  .sub-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .picklist { max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .picklist label { display:flex; align-items:center; gap:8px; padding:4px 0; font-weight:400; font-size:14px; }
+  .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--primary); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">HR</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item active" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+<div class="main-content">
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="header-title">
+      <h2 id="pageTitle">Leave</h2>
+      <p id="pageSubtitle">Approve leave, set policy and holidays</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" title="Notifications"><i class="fas fa-bell"></i></button>
+    <button class="header-btn" title="Profile" onclick="navigate('/dashboard.html')">
+      <i class="fas fa-user-circle"></i>
+    </button>
+  </div>
+</header>
+<div class="page-content">
+  <div class="page-header">
+    <div><h1>Leave Management</h1><p>Approve requests, set leave policy and company holidays</p></div>
+    <div class="flex gap-2"></div>
+  </div>
+
+  <div class="tabs" id="leaveTabs">
+    <button class="tab active" data-tab="reqTab">Requests <span id="pendBadge" class="nav-badge" style="display:none">0</span></button>
+    <button class="tab" data-tab="balTab">Balances</button>
+    <button class="tab" data-tab="polTab">Leave policy</button>
+    <button class="tab" data-tab="holTab">Company holidays</button>
+  </div>
+
+  <div id="reqTab" class="tab-content active">
+    <div class="filters-bar"><div class="filter-group"><label>Status</label>
+      <select id="lStatus" onchange="loadRequests()"><option value="pending" selected>Pending</option><option value="">All</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select></div></div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+      <tbody id="lBody"><tr><td colspan="7" style="text-align:center;padding:40px">Loading...</td></tr></tbody></table></div></div>
+    <p class="text-xs text-light" style="margin-top:10px">Approved leave appears as “On leave” in the monthly attendance report and is not counted as absence. Weekends and company holidays are never counted as leave days.</p>
+  </div>
+
+  <div id="balTab" class="tab-content">
+    <div class="filters-bar"><div class="filter-group"><label>Year</label><select id="bYear" onchange="loadBalances()"></select></div></div>
+    <div class="card"><div class="table-wrapper"><table><thead id="bHead"></thead><tbody id="bBody"></tbody></table></div></div>
+    <p class="text-xs text-light" style="margin-top:10px">Each cell shows days remaining / days allowed. Pending requests are already deducted from “remaining”.</p>
+  </div>
+
+  <div id="polTab" class="tab-content">
+    <div class="card"><div class="card-body">
+      <table style="width:100%"><thead><tr><th style="text-align:left">Leave type</th><th style="text-align:left">Days per year</th><th style="text-align:left">Paid?</th><th></th></tr></thead><tbody id="pBody"></tbody></table>
+      <div class="flex gap-2" style="margin-top:14px"><button class="btn btn-secondary" onclick="addPolicyRow()"><i class="fas fa-plus"></i> Add type</button><button class="btn btn-primary" onclick="savePolicies()">Save policy</button></div>
+      <p class="text-xs text-light" style="margin-top:10px">Leave “Days per year” empty for unlimited. Unpaid leave is deducted from salary in the attendance-linked payroll calculation; paid leave is not.</p>
+    </div></div>
+  </div>
+
+  <div id="holTab" class="tab-content">
+    <div class="card"><div class="card-body">
+      <div class="flex gap-2" style="flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+        <div class="form-group" style="margin:0"><label>Date</label><input type="date" id="hDate"></div>
+        <div class="form-group" style="margin:0;min-width:220px"><label>Name</label><input type="text" id="hName" placeholder="e.g. Eid ul Fitr"></div>
+        <button class="btn btn-primary" onclick="addHoliday()">Add holiday</button>
+        <div class="form-group" style="margin:0 0 0 auto"><label>Year</label><select id="hYear" onchange="loadHolidays()"></select></div>
+      </div>
+      <table style="width:100%"><tbody id="hBody"></tbody></table>
+      <p class="text-xs text-light" style="margin-top:10px">Holidays are not working days: they are never counted as absences and don't use up leave.</p>
+    </div></div>
+  </div>
+
+</div>
+</div>
+
+
+<div id="decideModal" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="modal-header"><h3 id="decideTitle">Decide</h3><button class="modal-close" onclick="closeModal('decideModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body"><div id="decideInfo" style="margin-bottom:12px"></div>
+    <div class="form-group"><label>Note to employee <span class="text-xs text-light" id="noteHint"></span></label><textarea id="dNote" rows="3"></textarea></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('decideModal')">Cancel</button><button class="btn btn-primary" id="decideBtn" onclick="submitDecision()">Confirm</button></div>
+</div></div>
+
+
+<script src="/static/app.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtHours = s => `${Math.floor((s||0)/3600)}h ${Math.floor(((s||0)%3600)/60)}m`;
+
+initTabs('leaveTabs');
+const thisYear = new Date().getFullYear();
+['bYear', 'hYear'].forEach(id => document.getElementById(id).innerHTML = [thisYear + 1, thisYear, thisYear - 1].map(y => `<option ${y === thisYear ? 'selected' : ''}>${y}</option>`).join(''));
+const LB = s => `<span class="badge ${{ pending: 'badge-pending', approved: 'badge-active', rejected: 'badge-rejected', cancelled: 'badge-draft' }[s]}">${s}</span>`;
+let deciding = null, policyTypes = [];
+
+async function loadRequests() {
+  const st = document.getElementById('lStatus').value;
+  try {
+    const rows = await API.get('/api/leave/requests' + (st ? '?status=' + st : ''));
+    if (st === 'pending') { const b = document.getElementById('pendBadge'); b.textContent = rows.length; b.style.display = rows.length ? 'inline-block' : 'none'; }
+    document.getElementById('lBody').innerHTML = rows.length ? rows.map(r => `<tr>
+      <td><div class="font-bold">${esc(r.employee.full_name)}</div><div class="text-xs text-light">${esc(r.employee.department || '')}</div></td>
+      <td style="text-transform:capitalize">${esc(r.leave_type)}</td>
+      <td>${fmtDate(r.start_date)}${r.end_date !== r.start_date ? ' → ' + fmtDate(r.end_date) : ''}</td><td>${r.days}</td>
+      <td class="text-sm">${esc(r.reason || '-')}${r.review_note ? `<div class="text-xs text-light">HR: ${esc(r.review_note)}</div>` : ''}</td><td>${LB(r.status)}</td>
+      <td>${r.status === 'pending' ? `<button class="btn btn-success btn-sm" onclick='decide(${r.id}, "approved", ${JSON.stringify(r.employee.full_name)}, "${r.start_date}", "${r.end_date}")'>Approve</button> <button class="btn btn-secondary btn-sm" onclick='decide(${r.id}, "rejected", ${JSON.stringify(r.employee.full_name)}, "${r.start_date}", "${r.end_date}")'>Reject</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-umbrella-beach"></i><h3>No leave requests</h3></div></td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function decide(id, decision, name, s, e) {
+  deciding = { id, decision };
+  document.getElementById('decideTitle').textContent = decision === 'approved' ? 'Approve leave' : 'Reject leave';
+  document.getElementById('decideInfo').innerHTML = `<b>${esc(name)}</b><br>${fmtDate(s)} → ${fmtDate(e)}`;
+  document.getElementById('noteHint').textContent = decision === 'rejected' ? '(required)' : '(optional)';
+  document.getElementById('dNote').value = ''; openModal('decideModal');
+}
+async function submitDecision() {
+  const note = document.getElementById('dNote').value.trim();
+  if (deciding.decision === 'rejected' && !note) return showToast('Please give a reason', 'warning');
+  try { const r = await API.post(`/api/leave/requests/${deciding.id}/decide`, { decision: deciding.decision, note }); showToast(r.message, 'success', 6000); closeModal('decideModal'); loadRequests(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadBalances() {
+  try {
+    const d = await API.get('/api/leave/balances?year=' + document.getElementById('bYear').value);
+    const types = d.employees[0] ? d.employees[0].balances.map(b => b.leave_type) : [];
+    document.getElementById('bHead').innerHTML = `<tr><th>Employee</th><th>Department</th>${types.map(t => `<th style="text-transform:capitalize">${esc(t)}</th>`).join('')}</tr>`;
+    document.getElementById('bBody').innerHTML = d.employees.map(e => `<tr><td class="font-bold">${esc(e.full_name)}</td><td class="text-sm">${esc(e.department || '-')}</td>${e.balances.map(b =>
+      `<td>${b.allocated === null ? `${b.used} used` : `<b>${b.remaining}</b> / ${b.allocated}`}${b.pending ? `<div class="text-xs text-light">${b.pending} pending</div>` : ''}</td>`).join('')}</tr>`).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px">No employees yet</td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadPolicies() {
+  policyTypes = await API.get('/api/leave/policies');
+  document.getElementById('pBody').innerHTML = '';
+  policyTypes.forEach(p => addPolicyRow(p));
+}
+function addPolicyRow(p = {}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" class="p-type" value="${esc(p.leave_type || '')}" placeholder="e.g. maternity" ${p.leave_type ? 'readonly' : ''}></td>
+    <td><input type="number" class="p-days" min="0" max="366" step="0.5" value="${p.days_per_year ?? ''}" placeholder="unlimited"></td>
+    <td><input type="checkbox" class="p-paid" ${p.is_paid === false ? '' : 'checked'}></td><td></td>`;
+  document.getElementById('pBody').appendChild(tr);
+}
+async function savePolicies() {
+  const policies = [...document.querySelectorAll('#pBody tr')].map(tr => ({ leave_type: tr.querySelector('.p-type').value, days_per_year: tr.querySelector('.p-days').value, is_paid: tr.querySelector('.p-paid').checked })).filter(p => p.leave_type.trim());
+  try { await API.put('/api/leave/policies', { policies }); showToast('Leave policy saved'); loadPolicies(); loadBalances(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadHolidays() {
+  try {
+    const rows = await API.get('/api/leave/holidays?year=' + document.getElementById('hYear').value);
+    document.getElementById('hBody').innerHTML = rows.length ? rows.map(h => `<tr><td style="padding:8px 0;width:200px"><b>${fmtDate(h.date)}</b></td><td>${esc(h.name)}</td><td style="text-align:right"><button class="btn btn-secondary btn-sm" onclick="delHoliday(${h.id})"><i class="fas fa-trash"></i></button></td></tr>`).join('') : '<tr><td class="text-light" style="padding:12px 0">No holidays added for this year.</td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function addHoliday() {
+  const date = document.getElementById('hDate').value, name = document.getElementById('hName').value.trim();
+  if (!date || !name) return showToast('Pick a date and give it a name', 'warning');
+  try { await API.post('/api/leave/holidays', { date, name }); document.getElementById('hName').value = ''; loadHolidays(); } catch (e) { showToast(e.message, 'error'); }
+}
+async function delHoliday(id) { try { await API.delete('/api/leave/holidays/' + id); loadHolidays(); } catch (e) { showToast(e.message, 'error'); } }
+
+loadRequests(); loadBalances(); loadPolicies(); loadHolidays();
+
+</script>
+</body>
+</html>

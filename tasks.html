@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tasks - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .thread { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.hr { background:#eef2ff; align-self:flex-end; }
+  .msg.employee { background:#f3f4f6; align-self:flex-start; }
+  .msg small { display:block; color:var(--text-light); font-size:11px; margin-bottom:2px; }
+  .sub-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .picklist { max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .picklist label { display:flex; align-items:center; gap:8px; padding:4px 0; font-weight:400; font-size:14px; }
+  .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--primary); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">HR</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item active" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+<div class="main-content">
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="header-title">
+      <h2 id="pageTitle">Tasks</h2>
+      <p id="pageSubtitle">Assign work, review submissions, request files</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" title="Notifications"><i class="fas fa-bell"></i></button>
+    <button class="header-btn" title="Profile" onclick="navigate('/dashboard.html')">
+      <i class="fas fa-user-circle"></i>
+    </button>
+  </div>
+</header>
+<div class="page-content">
+  <div class="page-header">
+    <div><h1>Tasks</h1><p>Assign work, review submissions and request files or updates</p></div>
+    <div class="flex gap-2"><button class="btn btn-secondary" onclick="openRequestModal()"><i class="fas fa-paperclip"></i> Request file / update</button><button class="btn btn-primary" onclick="openTaskModal()"><i class="fas fa-plus"></i> Assign task</button></div>
+  </div>
+
+  <div class="tabs" id="taskTabs">
+    <button class="tab active" data-tab="tasksTab">Tasks</button>
+    <button class="tab" data-tab="requestsTab">File &amp; update requests <span id="reqOpenBadge" class="nav-badge" style="display:none">0</span></button>
+  </div>
+
+  <div id="tasksTab" class="tab-content active">
+    <div class="stats-grid" id="taskStats"></div>
+    <div class="filters-bar">
+      <div class="filter-group"><label>Employee</label><select id="fEmp" onchange="loadTasks()"><option value="">All employees</option></select></div>
+      <div class="filter-group"><label>Department</label><select id="fDept" onchange="loadTasks()"><option value="">All departments</option></select></div>
+      <div class="filter-group"><label>Status</label>
+        <select id="fStatus" onchange="loadTasks()">
+          <option value="">All</option><option value="todo">To do</option><option value="in_progress">In progress</option>
+          <option value="submitted">Awaiting review</option><option value="changes_requested">Changes requested</option>
+          <option value="completed">Completed</option><option value="overdue">Overdue</option>
+        </select></div>
+    </div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th>Task</th><th>Employee</th><th>Priority</th><th>Due</th><th>Status</th><th>Submissions</th><th></th></tr></thead>
+      <tbody id="taskBody"><tr><td colspan="7" style="text-align:center;padding:40px">Loading...</td></tr></tbody>
+    </table></div></div>
+  </div>
+
+  <div id="requestsTab" class="tab-content">
+    <div class="filters-bar">
+      <div class="filter-group"><label>Status</label>
+        <select id="rStatus" onchange="loadRequests()"><option value="">All</option><option value="open" selected>Waiting for employee</option><option value="fulfilled">Answered</option><option value="closed">Closed</option></select></div>
+    </div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th>Employee</th><th>Request</th><th>Type</th><th>Due</th><th>Status</th><th>Response</th><th></th></tr></thead>
+      <tbody id="reqBody"><tr><td colspan="7" style="text-align:center;padding:40px">Loading...</td></tr></tbody>
+    </table></div></div>
+  </div>
+
+</div>
+</div>
+
+
+<div id="taskModal" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="modal-header"><h3><i class="fas fa-tasks"></i> Assign task</h3><button class="modal-close" onclick="closeModal('taskModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body">
+    <div class="form-group"><label>Title *</label><input type="text" id="tTitle" maxlength="200"></div>
+    <div class="form-group"><label>Description</label><textarea id="tDesc" rows="4" placeholder="What needs to be done, and what does 'done' look like?"></textarea></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Priority</label><select id="tPriority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+      <div class="form-group"><label>Due date</label><input type="date" id="tDue"></div>
+    </div>
+    <div class="form-group"><label>Assign to * <span class="text-xs text-light" id="tPickCount"></span></label>
+      <input type="text" id="tSearch" placeholder="Search employees…" oninput="renderPick()" style="margin-bottom:6px">
+      <div class="picklist" id="tPick"></div>
+      <div style="margin-top:6px"><a href="#" onclick="pickAll(true);return false">Select shown</a> · <a href="#" onclick="pickAll(false);return false">Clear</a></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('taskModal')">Cancel</button><button class="btn btn-primary" onclick="saveTask()">Assign</button></div>
+</div></div>
+
+<div id="requestModal" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="modal-header"><h3><i class="fas fa-paperclip"></i> Request a file or update</h3><button class="modal-close" onclick="closeModal('requestModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body">
+    <div class="form-group"><label>Employee *</label><select id="rEmp"></select></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Type</label><select id="rKind"><option value="file">A file / document</option><option value="update">A written status update</option></select></div>
+      <div class="form-group"><label>Needed by</label><input type="date" id="rDue"></div>
+    </div>
+    <div class="form-group"><label>What do you need? *</label><input type="text" id="rTitle" maxlength="200" placeholder="e.g. Signed NDA, or weekly progress on Project X"></div>
+    <div class="form-group"><label>Details</label><textarea id="rDetails" rows="3"></textarea></div>
+    <input type="hidden" id="rTask">
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('requestModal')">Cancel</button><button class="btn btn-primary" onclick="saveRequest()">Send request</button></div>
+</div></div>
+
+<div id="detailModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3 id="dTitle">Task</h3><button class="modal-close" onclick="closeModal('detailModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body" id="dBody"></div>
+</div></div>
+
+
+<script src="/static/app.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtHours = s => `${Math.floor((s||0)/3600)}h ${Math.floor(((s||0)%3600)/60)}m`;
+
+initTabs('taskTabs');
+let employees = [], currentTask = null;
+const PRI = { low: 'badge-draft', medium: 'badge-interview', high: 'badge-pending', urgent: 'badge-rejected' };
+const ST = { todo: ['To do', 'badge-draft'], in_progress: ['In progress', 'badge-interview'], submitted: ['Awaiting review', 'badge-pending'],
+             changes_requested: ['Changes requested', 'badge-rejected'], completed: ['Completed', 'badge-active'] };
+const stBadge = s => `<span class="badge ${(ST[s] || ['', 'badge-draft'])[1]}">${(ST[s] || [s])[0]}</span>`;
+const fileBtn = (kind, id, name) => `<a href="#" onclick="API.download('/api/files/${kind}/${id}', '${esc(name).replace(/'/g, '')}');return false"><i class="fas fa-paperclip"></i> ${esc(name)}</a>`;
+
+async function init() {
+  employees = (await API.get('/api/employees')).filter(e => e.status === 'active');
+  const opts = employees.map(e => `<option value="${e.id}">${esc(e.full_name)}</option>`).join('');
+  document.getElementById('fEmp').innerHTML += opts;
+  document.getElementById('rEmp').innerHTML = opts;
+  const depts = [...new Set(employees.map(e => e.department).filter(Boolean))].sort();
+  document.getElementById('fDept').innerHTML += depts.map(d => `<option>${esc(d)}</option>`).join('');
+  loadSummary(); loadTasks(); loadRequests();
+}
+
+async function loadSummary() {
+  const s = await API.get('/api/tasks/summary');
+  const cards = [['fa-list', s.todo, 'To do', 'todo'], ['fa-spinner', s.in_progress, 'In progress', 'in_progress'], ['fa-inbox', s.submitted, 'Awaiting review', 'submitted'],
+                 ['fa-redo', s.changes_requested, 'Changes requested', 'changes_requested'], ['fa-check-circle', s.completed, 'Completed', 'completed'], ['fa-exclamation-circle', s.overdue, 'Overdue', 'overdue']];
+  document.getElementById('taskStats').innerHTML = cards.map(([ic, v, l, k]) =>
+    `<div class="stat-card" style="cursor:pointer" onclick="document.getElementById('fStatus').value='${k}';loadTasks()"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
+}
+
+async function loadTasks() {
+  const p = new URLSearchParams();
+  for (const [id, k] of [['fEmp', 'employee_id'], ['fDept', 'department'], ['fStatus', 'status']]) { const v = document.getElementById(id).value; if (v) p.append(k, v); }
+  try {
+    const tasks = await API.get('/api/tasks?' + p);
+    document.getElementById('taskBody').innerHTML = tasks.length ? tasks.map(t => `<tr>
+      <td><div class="font-bold">${esc(t.title)}</div></td>
+      <td>${esc(t.employee.full_name)}<div class="text-xs text-light">${esc(t.employee.department || '')}</div></td>
+      <td><span class="badge ${PRI[t.priority]}">${t.priority}</span></td>
+      <td>${t.due_date ? fmtDate(t.due_date) : '-'}${t.overdue ? ' <span class="badge badge-rejected">overdue</span>' : ''}</td>
+      <td>${stBadge(t.status)}</td>
+      <td>${t.submission_count}${t.latest_review === 'pending' ? ' <span class="badge badge-pending">review</span>' : ''}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="openDetail(${t.id})">Open</button></td></tr>`).join('')
+      : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-tasks"></i><h3>No tasks found</h3><p>Assign a task to get started.</p></div></td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── assign ─────────────────────────────────────────────
+let picked = new Set();
+function openTaskModal() {
+  ['tTitle', 'tDesc', 'tDue', 'tSearch'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('tPriority').value = 'medium'; picked = new Set(); renderPick(); openModal('taskModal');
+}
+function renderPick() {
+  const q = document.getElementById('tSearch').value.toLowerCase();
+  const shown = employees.filter(e => (e.full_name + ' ' + (e.department || '')).toLowerCase().includes(q));
+  document.getElementById('tPick').innerHTML = shown.map(e => `<label><input type="checkbox" ${picked.has(e.id) ? 'checked' : ''} onchange="togglePick(${e.id}, this.checked)"> ${esc(e.full_name)} <span class="text-xs text-light">${esc(e.department || '')}</span></label>`).join('') || '<div class="text-light">No match</div>';
+  document.getElementById('tPickCount').textContent = picked.size ? `(${picked.size} selected)` : '';
+}
+function togglePick(id, on) { on ? picked.add(id) : picked.delete(id); document.getElementById('tPickCount').textContent = picked.size ? `(${picked.size} selected)` : ''; }
+function pickAll(on) {
+  const q = document.getElementById('tSearch').value.toLowerCase();
+  employees.filter(e => (e.full_name + ' ' + (e.department || '')).toLowerCase().includes(q)).forEach(e => on ? picked.add(e.id) : picked.delete(e.id));
+  renderPick();
+}
+async function saveTask() {
+  const title = document.getElementById('tTitle').value.trim();
+  if (!title) return showToast('Give the task a title', 'warning');
+  if (!picked.size) return showToast('Choose at least one employee', 'warning');
+  try {
+    const r = await API.post('/api/tasks', { title, description: document.getElementById('tDesc').value, priority: document.getElementById('tPriority').value,
+      due_date: document.getElementById('tDue').value || null, employee_ids: [...picked] });
+    showToast(r.message); closeModal('taskModal'); loadSummary(); loadTasks();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── task detail ────────────────────────────────────────
+async function openDetail(id) {
+  try { currentTask = await API.get('/api/tasks/' + id); renderDetail(); openModal('detailModal'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+function renderDetail() {
+  const t = currentTask;
+  document.getElementById('dTitle').innerHTML = `<i class="fas fa-tasks"></i> ${esc(t.title)}`;
+  const subs = t.submissions.slice().reverse().map(s => `<div class="sub-box">
+      <div class="flex" style="justify-content:space-between"><b>Version ${s.version}</b><span class="badge ${s.review_status === 'approved' ? 'badge-active' : s.review_status === 'pending' ? 'badge-pending' : 'badge-rejected'}">${s.review_status.replace('_', ' ')}</span></div>
+      <div class="text-xs text-light">${fmtDateTime(s.created_at)}</div>
+      ${s.note ? `<p style="margin:8px 0;white-space:pre-wrap">${esc(s.note)}</p>` : ''}
+      ${s.has_file ? `<div style="margin:6px 0">${fileBtn('submission', s.id, s.file_name || 'file')}</div>` : ''}
+      ${s.feedback ? `<div class="alert alert-info" style="margin-top:8px"><b>Your feedback:</b> ${esc(s.feedback)}</div>` : ''}
+      ${s.review_status === 'pending' ? `<textarea id="fb${s.id}" rows="2" placeholder="Feedback (required when asking for changes)" style="width:100%;margin-top:8px"></textarea>
+        <div class="flex gap-2" style="margin-top:8px"><button class="btn btn-success btn-sm" onclick="review(${s.id}, 'approved')"><i class="fas fa-check"></i> Approve</button>
+        <button class="btn btn-secondary btn-sm" onclick="review(${s.id}, 'changes_requested')"><i class="fas fa-redo"></i> Request changes</button></div>` : ''}</div>`).join('') || '<div class="text-light">Nothing submitted yet.</div>';
+  const reqs = t.requests.map(r => `<div class="text-sm" style="margin-bottom:6px"><span class="badge ${r.status === 'open' ? 'badge-pending' : 'badge-active'}">${r.status}</span> <b>${esc(r.title)}</b>${r.response_note ? ` – ${esc(r.response_note)}` : ''} ${r.has_file ? fileBtn('request', r.id, r.response_file_name || 'file') : ''}</div>`).join('');
+  document.getElementById('dBody').innerHTML = `
+    <div class="grid-2" style="margin-bottom:14px">
+      <div><div class="text-xs text-light">Employee</div><b>${esc(t.employee.full_name)}</b> <span class="text-light">· ${esc(t.employee.department || '')}</span></div>
+      <div><div class="text-xs text-light">Due</div><b>${t.due_date ? fmtDate(t.due_date) : 'No due date'}</b> ${t.overdue ? '<span class="badge badge-rejected">overdue</span>' : ''} <span class="badge ${PRI[t.priority]}">${t.priority}</span> ${stBadge(t.status)}</div>
+    </div>
+    ${t.description ? `<p style="white-space:pre-wrap;margin-bottom:16px">${esc(t.description)}</p>` : ''}
+    <div class="flex gap-2" style="margin-bottom:18px;flex-wrap:wrap">
+      <select id="dStatus">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+      <button class="btn btn-secondary btn-sm" onclick="saveStatus()">Set status</button>
+      <button class="btn btn-secondary btn-sm" onclick="requestForTask()"><i class="fas fa-paperclip"></i> Request file / update</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteTask()"><i class="fas fa-trash"></i> Delete</button>
+    </div>
+    <h4 style="margin-bottom:8px">Submissions</h4>${subs}
+    ${reqs ? `<h4 style="margin:16px 0 8px">Requests on this task</h4>${reqs}` : ''}
+    <h4 style="margin:16px 0 8px">Discussion</h4>
+    <div class="thread" style="margin-bottom:10px">${t.comments.map(c => `<div class="msg ${c.author_type}"><small>${esc(c.author_name)} · ${fmtDateTime(c.created_at)}</small>${esc(c.body)}</div>`).join('') || '<div class="text-light">No messages yet.</div>'}</div>
+    <div class="flex gap-2"><input type="text" id="cBody" placeholder="Write to the employee…" style="flex:1" onkeydown="if(event.key==='Enter')sendComment()"><button class="btn btn-primary" onclick="sendComment()">Send</button></div>`;
+}
+async function review(subId, decision) {
+  const fb = (document.getElementById('fb' + subId).value || '').trim();
+  if (decision === 'changes_requested' && !fb) return showToast('Tell the employee what to change', 'warning');
+  try { await API.post(`/api/tasks/submissions/${subId}/review`, { decision, feedback: fb }); showToast('Review saved'); await openDetail(currentTask.id); loadSummary(); loadTasks(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function sendComment() {
+  const el = document.getElementById('cBody'); if (!el.value.trim()) return;
+  try { const r = await API.post(`/api/tasks/${currentTask.id}/comments`, { body: el.value }); currentTask.comments = r.comments; renderDetail(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function saveStatus() {
+  try { await API.put('/api/tasks/' + currentTask.id, { status: document.getElementById('dStatus').value }); showToast('Status updated'); await openDetail(currentTask.id); loadSummary(); loadTasks(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function deleteTask() {
+  if (!confirm('Delete this task and everything submitted on it?')) return;
+  try { await API.delete('/api/tasks/' + currentTask.id); closeModal('detailModal'); showToast('Task deleted'); loadSummary(); loadTasks(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── requests ───────────────────────────────────────────
+function openRequestModal(taskId, empId) {
+  ['rTitle', 'rDetails', 'rDue'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('rTask').value = taskId || '';
+  if (empId) document.getElementById('rEmp').value = empId;
+  openModal('requestModal');
+}
+function requestForTask() { closeModal('detailModal'); openRequestModal(currentTask.id, currentTask.employee.id); }
+async function saveRequest() {
+  const title = document.getElementById('rTitle').value.trim();
+  if (!title) return showToast('Say what you need', 'warning');
+  try {
+    await API.post('/api/requests', { employee_id: Number(document.getElementById('rEmp').value), kind: document.getElementById('rKind').value, title,
+      details: document.getElementById('rDetails').value, due_date: document.getElementById('rDue').value || null, task_id: Number(document.getElementById('rTask').value) || null });
+    showToast('Request sent. The employee will see it on their dashboard.'); closeModal('requestModal'); loadRequests();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function loadRequests() {
+  const st = document.getElementById('rStatus').value;
+  try {
+    const rows = await API.get('/api/requests' + (st ? '?status=' + st : ''));
+    const open = rows.filter(r => r.status === 'open').length;
+    const b = document.getElementById('reqOpenBadge'); b.textContent = open; b.style.display = open && !st ? 'inline-block' : 'none';
+    document.getElementById('reqBody').innerHTML = rows.length ? rows.map(r => `<tr>
+      <td>${esc(r.employee.full_name)}</td><td><div class="font-bold">${esc(r.title)}</div><div class="text-xs text-light">${esc(r.details || '')}</div></td>
+      <td>${r.kind === 'file' ? 'File' : 'Update'}</td><td>${r.due_date ? fmtDate(r.due_date) : '-'}</td>
+      <td><span class="badge ${r.status === 'open' ? 'badge-pending' : r.status === 'fulfilled' ? 'badge-active' : 'badge-draft'}">${r.status === 'open' ? 'waiting' : r.status}</span></td>
+      <td>${r.response_note ? `<div class="text-sm">${esc(r.response_note)}</div>` : ''}${r.has_file ? fileBtn('request', r.id, r.response_file_name || 'file') : ''}${!r.response_note && !r.has_file ? '<span class="text-light">-</span>' : ''}</td>
+      <td>${r.status !== 'closed' ? `<button class="btn btn-secondary btn-sm" onclick="closeRequest(${r.id})">${r.status === 'fulfilled' ? 'Accept &amp; close' : 'Cancel'}</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-paperclip"></i><h3>No requests</h3></div></td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function closeRequest(id) { try { await API.post(`/api/requests/${id}/close`, {}); loadRequests(); } catch (e) { showToast(e.message, 'error'); } }
+
+init();
+
+</script>
+</body>
+</html>

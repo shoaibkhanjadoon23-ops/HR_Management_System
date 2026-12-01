@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Announcements - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .thread { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.hr { background:#eef2ff; align-self:flex-end; }
+  .msg.employee { background:#f3f4f6; align-self:flex-start; }
+  .msg small { display:block; color:var(--text-light); font-size:11px; margin-bottom:2px; }
+  .sub-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .picklist { max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .picklist label { display:flex; align-items:center; gap:8px; padding:4px 0; font-weight:400; font-size:14px; }
+  .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--primary); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">HR</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item active" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+<div class="main-content">
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="header-title">
+      <h2 id="pageTitle">Announcements</h2>
+      <p id="pageSubtitle">Share news with your team</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" title="Notifications"><i class="fas fa-bell"></i></button>
+    <button class="header-btn" title="Profile" onclick="navigate('/dashboard.html')">
+      <i class="fas fa-user-circle"></i>
+    </button>
+  </div>
+</header>
+<div class="page-content">
+  <div class="page-header">
+    <div><h1>Announcements</h1><p>Share news with everyone, a department or a role</p></div>
+    <div class="flex gap-2"></div>
+  </div>
+
+  <div class="grid-2" style="align-items:start">
+    <div class="card"><div class="card-header"><h3><i class="fas fa-pen"></i> New announcement</h3></div><div class="card-body">
+      <div class="form-group"><label>Title *</label><input type="text" id="aTitle" maxlength="200"></div>
+      <div class="form-group"><label>Message *</label><textarea id="aBody" rows="6"></textarea></div>
+      <div class="grid-2">
+        <div class="form-group"><label>Send to</label><select id="aType" onchange="fillValues()"><option value="all">Everyone</option><option value="department">A department</option><option value="role">A role</option></select></div>
+        <div class="form-group"><label>&nbsp;</label><select id="aValue" disabled></select></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label>Hide after (optional)</label><input type="date" id="aExpire"></div>
+        <div class="form-group"><label>&nbsp;</label><label style="font-weight:400"><input type="checkbox" id="aPin"> Pin to the top</label></div>
+      </div>
+      <button class="btn btn-primary" onclick="publish()"><i class="fas fa-bullhorn"></i> Publish</button>
+    </div></div>
+    <div class="card"><div class="card-header"><h3><i class="fas fa-list"></i> Published</h3></div><div class="card-body" id="aList">Loading...</div></div>
+  </div>
+
+</div>
+</div>
+
+
+
+<script src="/static/app.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtHours = s => `${Math.floor((s||0)/3600)}h ${Math.floor(((s||0)%3600)/60)}m`;
+
+let employees = [];
+async function init() { employees = (await API.get('/api/employees')).filter(e => e.status === 'active'); load(); }
+function fillValues() {
+  const t = document.getElementById('aType').value, sel = document.getElementById('aValue');
+  sel.disabled = t === 'all';
+  const vals = t === 'department' ? employees.map(e => e.department) : t === 'role' ? employees.map(e => e.position) : [];
+  sel.innerHTML = [...new Set(vals.filter(Boolean))].sort().map(v => `<option>${esc(v)}</option>`).join('');
+}
+async function publish() {
+  const title = document.getElementById('aTitle').value.trim(), text = document.getElementById('aBody').value.trim();
+  if (!title || !text) return showToast('Add a title and a message', 'warning');
+  const type = document.getElementById('aType').value;
+  try {
+    const r = await API.post('/api/announcements', { title, body: text, audience_type: type, audience_value: type === 'all' ? null : document.getElementById('aValue').value,
+      pinned: document.getElementById('aPin').checked, expires_on: document.getElementById('aExpire').value || null });
+    showToast(r.message); ['aTitle', 'aBody', 'aExpire'].forEach(i => document.getElementById(i).value = ''); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function load() {
+  const rows = await API.get('/api/announcements');
+  document.getElementById('aList').innerHTML = rows.length ? rows.map(a => `<div style="border-bottom:1px solid var(--border);padding:12px 0">
+    <div class="flex" style="justify-content:space-between;gap:8px"><b>${a.pinned ? '<i class="fas fa-thumbtack" style="color:var(--primary)"></i> ' : ''}${esc(a.title)}</b><button class="btn btn-secondary btn-sm" onclick="del(${a.id})"><i class="fas fa-trash"></i></button></div>
+    <div class="text-xs text-light">${fmtDateTime(a.created_at)} · ${a.audience_type === 'all' ? 'Everyone' : esc(a.audience_type + ': ' + a.audience_value)}${a.expires_at ? ' · hides ' + fmtDate(a.expires_at) : ''}</div>
+    <p class="text-sm" style="margin-top:6px;white-space:pre-wrap">${esc(a.body)}</p></div>`).join('') : '<div class="empty-state"><i class="fas fa-bullhorn"></i><h3>Nothing published yet</h3></div>';
+}
+async function del(id) { if (!confirm('Delete this announcement?')) return; try { await API.delete('/api/announcements/' + id); load(); } catch (e) { showToast(e.message, 'error'); } }
+init();
+
+</script>
+</body>
+</html>

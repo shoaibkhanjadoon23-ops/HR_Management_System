@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitoring - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .thread { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.hr { background:#eef2ff; align-self:flex-end; }
+  .msg.employee { background:#f3f4f6; align-self:flex-start; }
+  .msg small { display:block; color:var(--text-light); font-size:11px; margin-bottom:2px; }
+  .sub-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .picklist { max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .picklist label { display:flex; align-items:center; gap:8px; padding:4px 0; font-weight:400; font-size:14px; }
+  .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--primary); }
+  .chk { display:block; padding:8px 0; border-bottom:1px solid var(--border); font-weight:400; cursor:pointer; }
+  .chk span { display:block; margin-left:24px; font-size:12px; color:var(--text-light); }
+  .hours { display:flex; align-items:flex-end; gap:4px; height:120px; padding:6px 0; }
+  .hours .col { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; min-width:18px; height:100%; }
+  .hours .stack { width:100%; display:flex; flex-direction:column-reverse; }
+  .hours .act { background:var(--primary); } .hours .idl { background:#d5d9e3; }
+  .hours small { font-size:10px; color:var(--text-light); margin-top:2px; }
+  .split { display:flex; height:14px; border-radius:999px; overflow:hidden; background:#eef0f4; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }
+  .shots figure { margin:0; cursor:pointer; } .shots img { width:100%; border-radius:8px; border:1px solid var(--border); background:#f3f4f6; min-height:90px; }
+  .shots figcaption { font-size:11px; color:var(--text-light); }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">HR</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item active" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+<div class="main-content">
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="header-title">
+      <h2 id="pageTitle">Monitoring</h2>
+      <p id="pageSubtitle">Activity, productivity and privacy controls</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" title="Notifications"><i class="fas fa-bell"></i></button>
+    <button class="header-btn" title="Profile" onclick="navigate('/dashboard.html')">
+      <i class="fas fa-user-circle"></i>
+    </button>
+  </div>
+</header>
+<div class="page-content">
+  <div class="page-header">
+    <div><h1>Employee Monitoring</h1><p>Live activity, productivity and privacy controls</p></div>
+    <div class="flex gap-2"></div>
+  </div>
+
+  <div class="tabs" id="monTabs">
+    <button class="tab active" data-tab="liveTab">Live team</button>
+    <button class="tab" data-tab="empTab">Employee activity</button>
+    <button class="tab" data-tab="repTab">Monthly report</button>
+    <button class="tab" data-tab="setTab">Settings</button>
+    <button class="tab" data-tab="audTab">Audit log</button>
+  </div>
+
+  <!-- LIVE -->
+  <div id="liveTab" class="tab-content active">
+    <div id="offBanner" class="alert alert-warning" style="display:none"><i class="fas fa-exclamation-triangle"></i> Monitoring is switched off in Settings. Nothing is being recorded.</div>
+    <div class="stats-grid" id="liveStats"></div>
+    <div id="alertBox"></div>
+    <div class="card"><div class="card-header"><h3><i class="fas fa-satellite-dish"></i> Today</h3><span class="text-xs text-light" id="liveStamp"></span></div>
+      <div class="table-wrapper"><table>
+        <thead><tr><th>Employee</th><th>Shift</th><th>Worked</th><th>Activity</th><th>Keys</th><th>Clicks</th><th>Top app</th><th>Last seen</th><th>Alerts</th></tr></thead>
+        <tbody id="liveBody"><tr><td colspan="9" style="text-align:center;padding:40px">Loading...</td></tr></tbody></table></div></div>
+    <p class="text-xs text-light" style="margin-top:10px">Keys and clicks are counts only. What employees type is never recorded. Opening an employee's activity is written to the audit log and visible to that employee.</p>
+  </div>
+
+  <!-- EMPLOYEE -->
+  <div id="empTab" class="tab-content">
+    <div class="filters-bar">
+      <div class="filter-group"><label>Employee</label><select id="eSel" onchange="loadEmployee()"><option value="">Choose…</option></select></div>
+      <div class="filter-group"><label>Day</label><input type="date" id="eDay" onchange="loadEmployee()"></div>
+    </div>
+    <div id="eBody"><div class="empty-state"><i class="fas fa-user-clock"></i><h3>Choose an employee</h3><p>You will see their activity for the selected day and the last 14 days.</p></div></div>
+  </div>
+
+  <!-- REPORT -->
+  <div id="repTab" class="tab-content">
+    <div class="filters-bar">
+      <div class="filter-group"><label>Month</label><input type="month" id="rMonth" onchange="loadReport()"></div>
+      <div class="filter-group"><label>View by</label><select id="rGroup" onchange="loadReport()"><option value="employee">Employee</option><option value="department">Department</option><option value="role">Role</option></select></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn btn-secondary btn-sm" onclick="exportReport()"><i class="fas fa-download"></i> Export</button></div>
+    </div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th id="rFirst">Employee</th><th>Employees</th><th>Days tracked</th><th>Active hours</th><th>Idle hours</th><th>Activity %</th><th>Focus %</th><th>Keystrokes</th><th>Clicks</th></tr></thead>
+      <tbody id="rBody"></tbody></table></div></div>
+    <p class="text-xs text-light" style="margin-top:10px">Activity % = active time / (active + idle). Focus % = time in productive apps / time in all categorised apps.</p>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="setTab" class="tab-content">
+    <div class="grid-2" style="align-items:start">
+      <div class="card"><div class="card-header"><h3><i class="fas fa-sliders-h"></i> What is tracked</h3></div><div class="card-body">
+        <label class="chk"><input type="checkbox" id="sEnabled"> <b>Monitoring enabled</b><span>Master switch. Employees also have to accept a consent notice before anything is recorded.</span></label>
+        <label class="chk"><input type="checkbox" id="sInput"> Keyboard &amp; mouse activity counts<span>How much, never which keys.</span></label>
+        <label class="chk"><input type="checkbox" id="sApps"> Active application<span>Used for productive / neutral / unproductive time.</span></label>
+        <label class="chk"><input type="checkbox" id="sTitles"> Store window titles<span>Off by default: titles can contain private text.</span></label>
+        <label class="chk"><input type="checkbox" id="sShots"> Screenshots<span>Off by default. Each one is roughly 50–150 KB, so a full team adds up fast.</span></label>
+        <div class="grid-2" style="margin-top:10px">
+          <div class="form-group"><label>Screenshot every (min)</label><input type="number" id="sShotMin" min="1" max="120"></div>
+          <div class="form-group"><label style="margin-top:22px;font-weight:400"><input type="checkbox" id="sBlur"> Blur screenshots</label></div>
+          <div class="form-group"><label>Idle after (seconds)</label><input type="number" id="sIdle" min="30" max="900"></div>
+          <div class="form-group"><label>Long-idle alert (min)</label><input type="number" id="sIdleAlert" min="5" max="240"></div>
+          <div class="form-group"><label>Keep raw samples (days)</label><input type="number" id="sRet" min="1" max="365"></div>
+          <div class="form-group"><label>Keep screenshots (days)</label><input type="number" id="sShotRet" min="1" max="365"></div>
+        </div>
+        <div class="form-group"><label>Don't monitor these people</label><div class="picklist" id="sExempt"></div></div>
+        <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+        <p class="text-xs text-light" style="margin-top:10px">Daily totals are kept permanently for monthly reports. Raw samples and screenshots are deleted automatically after the periods above.</p>
+      </div></div>
+      <div class="card"><div class="card-header"><h3><i class="fas fa-tags"></i> App categories</h3></div><div class="card-body">
+        <p class="text-sm text-light" style="margin-bottom:10px">Your rules win over the built-in lists. Matching is “contains”, ignoring case, on the app name and window title (e.g. <i>youtube</i>, <i>jira</i>).</p>
+        <table style="width:100%"><tbody id="ruleBody"></tbody></table>
+        <div class="flex gap-2" style="margin-top:12px"><button class="btn btn-secondary" onclick="addRule()"><i class="fas fa-plus"></i> Add rule</button><button class="btn btn-primary" onclick="saveRules()">Save rules</button></div>
+        <details style="margin-top:14px"><summary class="text-sm">Built-in lists</summary><div class="text-xs text-light" id="builtIn" style="margin-top:8px"></div></details>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- AUDIT -->
+  <div id="audTab" class="tab-content">
+    <div class="filters-bar"><div class="filter-group"><label>Show</label>
+      <select id="aAction" onchange="loadAudit()"><option value="">Everything</option><option value="viewed_monitoring">Viewed employee activity</option><option value="viewed_screenshots">Viewed screenshots</option>
+        <option value="changed_monitoring_settings">Changed monitoring settings</option><option value="applied_attendance_to_payroll">Applied attendance to payroll</option><option value="accepted_monitoring_consent">Consent accepted</option></select></div></div>
+    <div class="card"><div class="table-wrapper"><table><thead><tr><th>When</th><th>Who</th><th>Did what</th><th>About</th><th>Details</th></tr></thead><tbody id="aBody"></tbody></table></div></div>
+    <p class="text-xs text-light" style="margin-top:10px">This log can't be edited. Employees can see who viewed their own data.</p>
+  </div>
+
+</div>
+</div>
+
+
+<div id="shotModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3 id="shotTitle">Screenshot</h3><button class="modal-close" onclick="closeModal('shotModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body"><img id="shotBig" style="max-width:100%;border-radius:8px"></div>
+</div></div>
+
+
+<script src="/static/app.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtHours = s => `${Math.floor((s||0)/3600)}h ${Math.floor(((s||0)%3600)/60)}m`;
+
+initTabs('monTabs');
+let employees = [], reportData = null, liveTimer = null, currentEmp = null;
+const pct = v => v === null || v === undefined ? '-' : v + '%';
+const SHIFT = { working: ['Working', 'badge-active'], on_break: ['On break', 'badge-pending'], ended: ['Done', 'badge-passed'], not_started: ['Not started', 'badge-draft'] };
+const FLAG = { agent_offline: ['Not reporting', 'badge-rejected'], long_idle: ['Long idle', 'badge-pending'], late: ['Late', 'badge-draft'] };
+const CAT = { productive: '#16a34a', neutral: '#94a3b8', unproductive: '#dc2626' };
+
+async function init() {
+  employees = (await API.get('/api/employees')).filter(e => e.status === 'active');
+  document.getElementById('eSel').innerHTML += employees.map(e => `<option value="${e.id}">${esc(e.full_name)}</option>`).join('');
+  document.getElementById('eDay').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('rMonth').value = new Date().toISOString().slice(0, 7);
+  loadLive(); startLive();
+}
+document.querySelector('[data-tab="empTab"]').addEventListener('click', () => { if (currentEmp && !document.getElementById('eSel').value) document.getElementById('eSel').value = currentEmp; });
+document.querySelector('[data-tab="repTab"]').addEventListener('click', loadReport);
+document.querySelector('[data-tab="setTab"]').addEventListener('click', loadSettings);
+document.querySelector('[data-tab="audTab"]').addEventListener('click', loadAudit);
+function startLive() { clearInterval(liveTimer); liveTimer = setInterval(() => { if (!document.hidden && document.getElementById('liveTab').classList.contains('active')) loadLive(); }, 30000); }
+
+// ── live board ─────────────────────────────────────────
+async function loadLive() {
+  try {
+    const d = await API.get('/api/monitoring/overview');
+    document.getElementById('offBanner').style.display = d.settings_enabled ? 'none' : 'block';
+    const e = d.employees, count = f => e.filter(f).length;
+    document.getElementById('liveStats').innerHTML = [
+      ['fa-play-circle', count(x => x.shift_state === 'working'), 'Working now'], ['fa-mug-hot', count(x => x.shift_state === 'on_break'), 'On break'],
+      ['fa-wifi', d.alerts.filter(a => a.flag === 'agent_offline').length, 'Not reporting'], ['fa-bed', d.alerts.filter(a => a.flag === 'long_idle').length, 'Long idle'],
+      ['fa-user-shield', count(x => x.monitored && !x.consented), 'Awaiting consent']
+    ].map(([ic, v, l]) => `<div class="stat-card"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
+    document.getElementById('alertBox').innerHTML = d.alerts.length ? `<div class="alert alert-warning"><b>Needs a look:</b> ${d.alerts.map(a => `${esc(a.full_name)} (${a.flag === 'agent_offline' ? 'not reporting activity' : 'idle for a long time'})`).join(', ')}</div>` : '';
+    document.getElementById('liveBody').innerHTML = e.map(x => {
+      const t = x.today, top = t && Object.keys(t.top_apps).length ? Object.keys(t.top_apps)[0] : '-';
+      return `<tr style="cursor:pointer" onclick="openEmployee(${x.employee_id})"><td><div class="font-bold">${esc(x.full_name)}</div><div class="text-xs text-light">${esc(x.department || '')}${x.role ? ' · ' + esc(x.role) : ''}</div></td>
+        <td><span class="badge ${SHIFT[x.shift_state][1]}">${SHIFT[x.shift_state][0]}</span></td><td>${x.worked_seconds ? fmtHours(x.worked_seconds) : '-'}</td>
+        <td>${!x.monitored ? '<span class="text-light">not monitored</span>' : !x.consented ? '<span class="text-light">no consent yet</span>' : t ? pct(t.activity_pct) : '-'}</td>
+        <td>${t ? t.keystrokes : '-'}</td><td>${t ? t.clicks : '-'}</td><td class="text-sm">${esc(top)}</td>
+        <td class="text-sm">${x.last_seen_at ? new Date(x.last_seen_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}</td>
+        <td>${x.flags.map(f => `<span class="badge ${FLAG[f][1]}">${FLAG[f][0]}</span>`).join(' ')}</td></tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px">No active employees</td></tr>';
+    document.getElementById('liveStamp').textContent = 'Updated ' + new Date().toLocaleTimeString() + ' · ' + d.timezone;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function openEmployee(id) {
+  currentEmp = id; document.getElementById('eSel').value = id;
+  document.querySelector('[data-tab="empTab"]').click(); loadEmployee();
+}
+
+// ── one employee ───────────────────────────────────────
+async function loadEmployee() {
+  const id = document.getElementById('eSel').value; if (!id) return;
+  currentEmp = id;
+  const box = document.getElementById('eBody'); box.innerHTML = '<div style="padding:30px;text-align:center">Loading...</div>';
+  try {
+    const d = await API.get(`/api/monitoring/employee/${id}?days=14&day=${document.getElementById('eDay').value}`);
+    const day = d.days.find(x => x.date === d.selected_day);
+    const tot = (day ? day.productive_seconds + day.neutral_seconds + day.unproductive_seconds : 0) || 1;
+    const maxH = Math.max(1, ...d.hourly.map(h => h.active_seconds + h.idle_seconds));
+    box.innerHTML = `
+      ${!d.consented ? '<div class="alert alert-warning">This employee has not accepted the monitoring notice yet, so nothing is recorded for them.</div>' : ''}
+      <div class="stats-grid">${[
+        ['fa-bolt', day ? fmtHours(day.active_seconds) : '-', 'Active time'], ['fa-bed', day ? fmtHours(day.idle_seconds) : '-', 'Idle time'],
+        ['fa-percentage', day ? pct(day.activity_pct) : '-', 'Activity'], ['fa-bullseye', day ? pct(day.focus_pct) : '-', 'Focus (productive apps)'],
+        ['fa-keyboard', day ? day.keystrokes : '-', 'Keystrokes (count)'], ['fa-mouse-pointer', day ? day.clicks : '-', 'Clicks']
+      ].map(([ic, v, l]) => `<div class="stat-card"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('')}</div>
+      <div class="grid-2" style="align-items:start">
+        <div class="card"><div class="card-header"><h3>Activity by hour · ${fmtDate(d.selected_day)}</h3></div><div class="card-body">
+          ${d.hourly.length ? `<div class="hours">${d.hourly.map(h => `<div class="col" title="${h.hour}:00 — active ${fmtHours(h.active_seconds)}, idle ${fmtHours(h.idle_seconds)}"><div class="stack" style="height:${Math.round((h.active_seconds + h.idle_seconds) / maxH * 100)}%"><div class="act" style="height:${h.active_seconds + h.idle_seconds ? h.active_seconds / (h.active_seconds + h.idle_seconds) * 100 : 0}%"></div><div class="idl" style="flex:1"></div></div><small>${h.hour}</small></div>`).join('')}</div><div class="text-xs text-light"><span style="color:var(--primary)">■</span> active &nbsp; <span style="color:#d5d9e3">■</span> idle</div>`
+          : `<div class="text-light">${d.has_raw_for_day ? '' : `No detailed samples for this day (raw data is kept ${d.raw_retention_days} days).`}</div>`}
+          ${day ? `<div class="split" style="margin-top:14px">${['productive', 'neutral', 'unproductive'].map(c => `<div style="width:${day[c + '_seconds'] / tot * 100}%;background:${CAT[c]}" title="${c}: ${fmtHours(day[c + '_seconds'])}"></div>`).join('')}</div>
+          <div class="text-xs text-light" style="margin-top:6px"><span style="color:${CAT.productive}">■</span> productive ${fmtHours(day.productive_seconds)} &nbsp; <span style="color:${CAT.neutral}">■</span> neutral ${fmtHours(day.neutral_seconds)} &nbsp; <span style="color:${CAT.unproductive}">■</span> unproductive ${fmtHours(day.unproductive_seconds)}</div>` : ''}
+        </div></div>
+        <div class="card"><div class="card-header"><h3>Top applications</h3></div><div class="card-body">
+          ${day && Object.keys(day.top_apps).length ? Object.entries(day.top_apps).slice(0, 8).map(([a, s]) => `<div style="margin-bottom:8px"><div class="flex" style="justify-content:space-between"><span class="text-sm">${esc(a)}</span><span class="text-xs text-light">${fmtHours(s)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${s / Math.max(...Object.values(day.top_apps)) * 100}%"></div></div></div>`).join('') : '<div class="text-light">No application data for this day.</div>'}
+        </div></div>
+      </div>
+      <div class="card" style="margin-top:16px"><div class="card-header"><h3>Timeline · ${fmtDate(d.selected_day)}</h3></div><div class="card-body">
+        ${d.timeline.length ? d.timeline.map(t => `<div class="flex" style="gap:10px;padding:5px 0;border-bottom:1px solid var(--border)"><span class="text-xs text-light" style="width:120px">${new Date(t.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} – ${new Date(t.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span><span style="color:${CAT[t.category]}">●</span><span class="text-sm" style="flex:1">${esc(t.app)}</span><span class="text-xs text-light">${fmtHours(t.active_seconds)} active</span></div>`).join('') : '<div class="text-light">Nothing recorded.</div>'}
+      </div></div>
+      <div class="card" style="margin-top:16px"><div class="card-header"><h3>Last 14 days</h3></div><div class="table-wrapper"><table>
+        <thead><tr><th>Day</th><th>Active</th><th>Idle</th><th>Activity</th><th>Focus</th><th>Keys</th><th>Clicks</th><th>Shots</th></tr></thead>
+        <tbody>${d.days.map(x => `<tr style="cursor:pointer" onclick="document.getElementById('eDay').value='${x.date}';loadEmployee()"><td>${fmtDate(x.date)}</td><td>${fmtHours(x.active_seconds)}</td><td>${fmtHours(x.idle_seconds)}</td><td>${pct(x.activity_pct)}</td><td>${pct(x.focus_pct)}</td><td>${x.keystrokes}</td><td>${x.clicks}</td><td>${x.screenshots}</td></tr>`).join('') || '<tr><td colspan="8" style="text-align:center;padding:20px">No activity recorded yet</td></tr>'}</tbody></table></div></div>
+      <div class="card" style="margin-top:16px"><div class="card-header"><h3><i class="fas fa-camera"></i> Screenshots</h3><button class="btn btn-secondary btn-sm" onclick="loadShots()">Load for this day</button></div><div class="card-body" id="shotBox"><span class="text-light">Opening screenshots is recorded in the audit log.</span></div></div>`;
+  } catch (e) { box.innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`; }
+}
+async function loadShots() {
+  const box = document.getElementById('shotBox'); box.innerHTML = 'Loading...';
+  try {
+    const shots = await API.get(`/api/monitoring/employee/${currentEmp}/screenshots?day=${document.getElementById('eDay').value}`);
+    if (!shots.length) { box.innerHTML = '<span class="text-light">No screenshots for this day.</span>'; return; }
+    box.innerHTML = `<div class="shots">${shots.map(s => `<figure onclick="bigShot(${s.id}, '${new Date(s.taken_at).toLocaleTimeString()}')"><img id="sh${s.id}" alt=""><figcaption>${new Date(s.taken_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${s.app_name ? ' · ' + esc(s.app_name) : ''}</figcaption></figure>`).join('')}</div>`;
+    const queue = shots.slice(); const worker = async () => { while (queue.length) { const s = queue.shift(); try { document.getElementById('sh' + s.id).src = URL.createObjectURL(await API.blob(`/api/monitoring/screenshots/${s.id}/image`)); } catch (e) {} } };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  } catch (e) { box.innerHTML = `<span class="text-light">${esc(e.message)}</span>`; }
+}
+async function bigShot(id, time) { document.getElementById('shotTitle').textContent = 'Screenshot · ' + time; document.getElementById('shotBig').src = document.getElementById('sh' + id).src; openModal('shotModal'); }
+
+// ── monthly report ─────────────────────────────────────
+async function loadReport() {
+  const g = document.getElementById('rGroup').value;
+  try {
+    reportData = await API.get(`/api/monitoring/report?month=${document.getElementById('rMonth').value}&group_by=${g}`);
+    document.getElementById('rFirst').textContent = g[0].toUpperCase() + g.slice(1);
+    document.getElementById('rBody').innerHTML = reportData.rows.map(r => `<tr><td class="font-bold">${esc(r.group)}</td><td>${r.employees}</td><td>${r.days_tracked}</td><td>${r.active_hours}</td><td>${r.idle_hours}</td><td>${pct(r.activity_pct)}</td><td>${pct(r.focus_pct)}</td><td>${r.keystrokes}</td><td>${r.clicks}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;padding:30px">No activity recorded for this month</td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function exportReport() {
+  if (!reportData || !reportData.rows.length) return showToast('Nothing to export', 'warning');
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = [reportData.group_by, 'Employees', 'Days tracked', 'Active hours', 'Idle hours', 'Activity %', 'Focus %', 'Keystrokes', 'Clicks'];
+  const lines = reportData.rows.map(r => [r.group, r.employees, r.days_tracked, r.active_hours, r.idle_hours, r.activity_pct ?? '', r.focus_pct ?? '', r.keystrokes, r.clicks].map(q).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([[head.map(q).join(',')].concat(lines).join('\n')], { type: 'text/csv' })); a.download = `activity_${reportData.group_by}_${reportData.month}.csv`; a.click();
+}
+
+// ── settings + rules ───────────────────────────────────
+async function loadSettings() {
+  try {
+    const s = await API.get('/api/monitoring/settings');
+    const set = (id, v) => { const el = document.getElementById(id); el.type === 'checkbox' ? el.checked = !!v : el.value = v; };
+    set('sEnabled', s.enabled); set('sInput', s.track_input); set('sApps', s.track_apps); set('sTitles', s.track_window_titles); set('sShots', s.screenshots_enabled);
+    set('sShotMin', s.screenshot_interval_minutes); set('sBlur', s.blur_screenshots); set('sIdle', s.idle_threshold_seconds); set('sIdleAlert', s.long_idle_alert_minutes);
+    set('sRet', s.retention_days); set('sShotRet', s.screenshot_retention_days);
+    document.getElementById('sExempt').innerHTML = employees.map(e => `<label><input type="checkbox" class="ex" value="${e.id}" ${s.exempt_employee_ids.includes(e.id) ? 'checked' : ''}> ${esc(e.full_name)}</label>`).join('');
+    const r = await API.get('/api/monitoring/app-rules');
+    document.getElementById('ruleBody').innerHTML = ''; r.custom.forEach(addRule);
+    document.getElementById('builtIn').innerHTML = `<b>Productive:</b> ${r.built_in.productive.join(', ')}<br><br><b>Unproductive:</b> ${r.built_in.unproductive.join(', ')}`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function saveSettings() {
+  const v = id => document.getElementById(id), n = id => Number(v(id).value);
+  try {
+    await API.put('/api/monitoring/settings', { enabled: v('sEnabled').checked, track_input: v('sInput').checked, track_apps: v('sApps').checked, track_window_titles: v('sTitles').checked,
+      screenshots_enabled: v('sShots').checked, screenshot_interval_minutes: n('sShotMin'), blur_screenshots: v('sBlur').checked, idle_threshold_seconds: n('sIdle'),
+      long_idle_alert_minutes: n('sIdleAlert'), retention_days: n('sRet'), screenshot_retention_days: n('sShotRet'),
+      exempt_employee_ids: [...document.querySelectorAll('.ex:checked')].map(c => Number(c.value)) });
+    showToast('Settings saved. Employees' + "'" + ' apps pick up changes within a few minutes.'); loadLive();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function addRule(r = {}) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input type="text" class="r-pat" value="${esc(r.pattern || '')}" placeholder="text to match"></td><td><select class="r-cat"><option value="productive">Productive</option><option value="neutral">Neutral</option><option value="unproductive">Unproductive</option></select></td><td><button class="btn btn-secondary btn-sm" onclick="this.closest('tr').remove()"><i class="fas fa-times"></i></button></td>`;
+  tr.querySelector('.r-cat').value = r.category || 'productive'; document.getElementById('ruleBody').appendChild(tr);
+}
+async function saveRules() {
+  const rules = [...document.querySelectorAll('#ruleBody tr')].map(tr => ({ pattern: tr.querySelector('.r-pat').value, category: tr.querySelector('.r-cat').value }));
+  try { const r = await API.put('/api/monitoring/app-rules', { rules }); showToast(`${r.count} rule(s) saved`); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── audit ──────────────────────────────────────────────
+async function loadAudit() {
+  const a = document.getElementById('aAction').value;
+  try {
+    const rows = await API.get('/api/audit-log?limit=200' + (a ? '&action=' + a : ''));
+    document.getElementById('aBody').innerHTML = rows.map(r => `<tr><td class="text-sm">${fmtDateTime(r.created_at)}</td><td>${esc(r.actor_name || r.actor_type)}</td><td>${esc(r.action.replace(/_/g, ' '))}</td><td>${esc(r.target_name || '-')}</td><td class="text-sm text-light">${esc(r.detail || '')}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;padding:30px">Nothing logged yet</td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+init();
+
+</script>
+</body>
+</html>
