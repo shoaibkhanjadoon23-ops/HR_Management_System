@@ -54,6 +54,10 @@
       <div class="nav-section-title">HR</div>
       <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
       <a href="/payroll.html" class="nav-item active" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Account</div>
@@ -82,6 +86,7 @@
   <div class="page-header">
     <div><h1>Payroll Management</h1><p>Manage employee salaries, deductions, and payslips</p></div>
     <div class="flex gap-2">
+      <button class="btn btn-secondary" onclick="openAttPay()"><i class="fas fa-calendar-check"></i> Attendance-linked pay</button>
       <button class="btn btn-secondary" onclick="openBulkModal()"><i class="fas fa-bolt"></i> Bulk Generate</button>
     </div>
   </div>
@@ -159,6 +164,43 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('bulkModal')">Cancel</button>
       <button class="btn btn-primary" onclick="bulkGenerate()"><i class="fas fa-bolt"></i> Generate</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Attendance-linked pay -->
+<div id="attPayModal" class="modal-overlay" style="display:none">
+  <div class="modal modal-lg" style="max-width:1100px">
+    <div class="modal-header"><h3><i class="fas fa-calendar-check"></i> Attendance-linked pay</h3>
+      <button class="modal-close" onclick="closeModal('attPayModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <div class="flex gap-2" style="align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">
+        <div class="form-group" style="margin:0"><label>Month</label><input type="month" id="apMonth" onchange="loadAttPay()"></div>
+        <button class="btn btn-secondary" onclick="document.getElementById('apRules').style.display = document.getElementById('apRules').style.display === 'none' ? 'block' : 'none'"><i class="fas fa-sliders-h"></i> Rules</button>
+        <div id="apNote" class="text-xs text-light" style="flex:1;min-width:240px"></div>
+      </div>
+      <div id="apRules" style="display:none;border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px">
+        <div class="grid-2">
+          <label><input type="checkbox" id="rlAbsent"> Deduct a full day's pay for each absent day</label>
+          <label><input type="checkbox" id="rlUnpaid"> Deduct unpaid leave days</label>
+          <div class="form-group"><label>Every N late arrivals…</label><input type="number" id="rlLateN" min="0" max="240"></div>
+          <div class="form-group"><label>…deduct this many days of pay (0 = never)</label><input type="number" id="rlLateD" min="0" max="5" step="0.25"></div>
+          <label><input type="checkbox" id="rlOt"> Pay overtime</label>
+          <div class="form-group"><label>Overtime rate (× hourly rate)</label><input type="number" id="rlOtX" min="0" max="5" step="0.25"></div>
+          <div class="form-group"><label>Ignore the first N minutes beyond duty hours</label><input type="number" id="rlOtMin" min="0" max="240"></div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveAttRules()">Save rules</button>
+        <div class="text-xs text-light" style="margin-top:8px">Daily rate = monthly salary ÷ working days in the month (weekends and company holidays excluded). Hourly rate = daily rate ÷ the employee's duty hours.</div>
+      </div>
+      <div class="table-wrapper"><table>
+        <thead><tr><th>Employee</th><th>Salary</th><th>Absent</th><th>Unpaid leave</th><th>Late</th><th>Overtime</th><th>Deduction</th><th>Overtime pay</th><th>Net effect</th><th>Payroll</th></tr></thead>
+        <tbody id="apBody"></tbody></table></div>
+    </div>
+    <div class="modal-footer">
+      <span class="text-xs text-light" style="margin-right:auto">Applying creates the month's payroll record if missing and updates unpaid ones. Paid records are never changed.</span>
+      <button class="btn btn-secondary" onclick="closeModal('attPayModal')">Close</button>
+      <button class="btn btn-primary" onclick="applyAttPay()"><i class="fas fa-check"></i> Apply to payroll</button>
     </div>
   </div>
 </div>
@@ -380,6 +422,49 @@ async function bulkGenerate() {
     closeModal('bulkModal');
     loadPayroll();
   } catch(e) { showToast('Error: ' + e.message, 'error'); }
+}
+
+// ── Attendance-linked pay ───────────────────────────────
+let attPay = null;
+const escAP = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+function openAttPay() { document.getElementById('apMonth').value = new Date().toISOString().slice(0, 7); openModal('attPayModal'); loadAttRules(); loadAttPay(); }
+async function loadAttRules() {
+  try {
+    const r = await API.get('/api/payroll/rules');
+    document.getElementById('rlAbsent').checked = r.deduct_absent; document.getElementById('rlUnpaid').checked = r.deduct_unpaid_leave;
+    document.getElementById('rlLateN').value = r.late_days_per_deduction; document.getElementById('rlLateD').value = r.late_deduction_days;
+    document.getElementById('rlOt').checked = r.overtime_enabled; document.getElementById('rlOtX').value = r.overtime_multiplier; document.getElementById('rlOtMin').value = r.overtime_min_minutes;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function saveAttRules() {
+  try {
+    await API.put('/api/payroll/rules', { deduct_absent: document.getElementById('rlAbsent').checked, deduct_unpaid_leave: document.getElementById('rlUnpaid').checked,
+      late_days_per_deduction: Number(document.getElementById('rlLateN').value), late_deduction_days: Number(document.getElementById('rlLateD').value),
+      overtime_enabled: document.getElementById('rlOt').checked, overtime_multiplier: Number(document.getElementById('rlOtX').value), overtime_min_minutes: Number(document.getElementById('rlOtMin').value) });
+    showToast('Rules saved'); loadAttPay();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function loadAttPay() {
+  const body = document.getElementById('apBody'); body.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px">Calculating...</td></tr>';
+  try {
+    attPay = await API.get('/api/payroll/attendance-preview?month=' + document.getElementById('apMonth').value);
+    document.getElementById('apNote').textContent = `${attPay.working_days_in_month} working days in ${attPay.month}.` + (attPay.month_finished ? '' : ' This month is not finished, so absences so far are partial. Apply it again after month-end.');
+    body.innerHTML = attPay.rows.map(r => `<tr>
+      <td><b>${escAP(r.full_name)}</b><div class="text-xs text-light">${escAP(r.department || '')}</div></td>
+      <td>${r.monthly_salary ? money(r.monthly_salary) : '<span class="badge badge-rejected">not set</span>'}</td>
+      <td>${r.absent_days}${r.absent_deduction ? `<div class="text-xs text-light">-${money(r.absent_deduction)}</div>` : ''}</td>
+      <td>${r.unpaid_leave_days}${r.unpaid_leave_deduction ? `<div class="text-xs text-light">-${money(r.unpaid_leave_deduction)}</div>` : ''}</td>
+      <td>${r.late_days}${r.late_deduction ? `<div class="text-xs text-light">-${money(r.late_deduction)}</div>` : ''}</td>
+      <td>${r.overtime_hours} h</td><td style="color:#dc2626">${r.attendance_deduction ? '-' + money(r.attendance_deduction) : '0'}</td>
+      <td style="color:#16a34a">${r.overtime_pay ? '+' + money(r.overtime_pay) : '0'}</td><td><b>${r.net_effect >= 0 ? '+' : ''}${money(r.net_effect)}</b></td>
+      <td>${r.payroll_status ? `<span class="badge ${r.payroll_status === 'paid' ? 'badge-paid' : 'badge-pending'}">${r.payroll_status}</span>` : '<span class="text-light">none yet</span>'}</td></tr>`).join('') || '<tr><td colspan="10" style="text-align:center;padding:30px">No employees</td></tr>';
+  } catch (e) { body.innerHTML = ''; showToast(e.message, 'error'); }
+}
+async function applyAttPay() {
+  if (!attPay || !confirm(`Write these attendance deductions and overtime amounts into ${attPay.month} payroll?`)) return;
+  try { const r = await API.post('/api/payroll/apply-attendance', { month: attPay.month }); showToast(r.message, 'success', 7000); loadAttPay(); loadPayroll(); }
+  catch (e) { showToast(e.message, 'error'); }
 }
 
 loadPayroll();
