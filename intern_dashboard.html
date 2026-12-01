@@ -80,6 +80,13 @@
       <nav class="emp-nav" id="internNav">
         <button class="active" data-sec="home"><i class="fas fa-home"></i> Overview</button>
         <button data-sec="material"><i class="fas fa-book-open"></i> Course material</button>
+        <button data-sec="announcements"><i class="fas fa-bullhorn"></i> Announcements</button>
+        <button data-sec="tasks"><i class="fas fa-tasks"></i> My tasks</button>
+        <button data-sec="discussion"><i class="fas fa-comments"></i> Discussion</button>
+        <button data-sec="assessments"><i class="fas fa-clipboard-check"></i> Assessments</button>
+        <button data-sec="attendance"><i class="fas fa-calendar-check"></i> Attendance</button>
+        <button data-sec="requests"><i class="fas fa-file-upload"></i> File requests</button>
+        <button data-sec="certificates"><i class="fas fa-award"></i> Certificates</button>
       </nav>
 
       <section id="sec-home" class="sec active"><div class="stack">
@@ -95,6 +102,17 @@
         <div class="card-header"><h3><i class="fas fa-book-open"></i> Course material</h3></div>
         <div class="card-body"><div id="matGrid" class="mat-grid"></div></div>
       </div></section>
+      <section id="sec-announcements" class="sec"><div class="card"><div class="card-header"><h3>Announcements</h3></div><div class="card-body" id="announcementList"></div></div></section>
+      <section id="sec-tasks" class="sec"><div class="card"><div class="card-header"><h3>My assigned tasks</h3></div><div class="card-body" id="taskList"></div></div></section>
+      <section id="sec-discussion" class="sec"><div class="card"><div class="card-header"><h3>Start a discussion</h3></div><div class="card-body">
+        <div class="form-group"><label>Topic</label><input id="discussionTitle" maxlength="200" placeholder="What would you like to discuss?"></div>
+        <div class="form-group"><label>Message</label><textarea id="discussionBody" rows="3" placeholder="Write your message..."></textarea></div>
+        <button class="btn btn-primary" onclick="createDiscussion()">Post discussion</button>
+      </div></div><div id="discussionList" class="stack" style="margin-top:14px"></div></section>
+      <section id="sec-assessments" class="sec"><div class="card"><div class="card-header"><h3>My assessments</h3></div><div class="card-body" id="assessmentList"></div></div></section>
+      <section id="sec-attendance" class="sec"><div class="card"><div class="card-header"><h3>Attendance</h3></div><div class="card-body"><p class="text-sm text-light">After completing a video or submitting a task, mark attendance for that activity here.</p><div id="attendanceEligible"></div><hr style="margin:16px 0;border:0;border-top:1px solid var(--border)"><h4>Attendance history</h4><div id="attendanceHistory"></div></div></div></section>
+      <section id="sec-requests" class="sec"><div class="card"><div class="card-header"><h3>Documents requested by HR</h3></div><div class="card-body" id="fileRequestList"></div></div></section>
+      <section id="sec-certificates" class="sec"><div class="card"><div class="card-header"><h3>My certificates</h3></div><div class="card-body" id="certificateList"></div></div></section>
     </div>
   </div>
 </div>
@@ -192,9 +210,10 @@ function showJoined() {
   $('jobTitle').textContent = joined.title;
   $('jobMeta').textContent = [joined.department, joined.location, joined.is_remote ? 'Remote' : ''].filter(Boolean).join(' · ');
   $('jobDesc').textContent = joined.description || '';
+  if (joined.status === 'completed') $('jobMeta').textContent += ' · Internship finalized (read-only)';
   showSection('home');
 }
-const LOADERS = { home: () => loadHome(), material: () => loadMaterial() };
+const LOADERS = { home: () => loadHome(), material: () => loadMaterial(), announcements: () => loadAnnouncements(), tasks: () => loadTasks(), discussion: () => loadDiscussions(), assessments: () => loadAssessments(), attendance: () => loadAttendance(), requests: () => loadFileRequests(), certificates: () => loadCertificates() };
 function showSection(name) {
   document.querySelectorAll('#internNav button').forEach(b => b.classList.toggle('active', b.dataset.sec === name));
   document.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
@@ -204,19 +223,24 @@ document.querySelectorAll('#internNav button').forEach(b => b.addEventListener('
 
 async function loadHome() {
   try {
-    const mats = await iReq('GET', '/api/intern/materials');
+    const [mats, progress] = await Promise.all([iReq('GET', '/api/intern/materials'), iReq('GET', '/api/intern/progress')]);
     const ready = mats.filter(m => m.status === 'ready'), done = ready.filter(m => m.progress.completed).length;
     const watched = mats.reduce((a, m) => a + (m.kind === 'video' || m.kind === 'audio' ? m.progress.watched_seconds : 0), 0);
-    $('homeStats').innerHTML = [['fa-book-open', `${done} / ${ready.length}`, 'Materials completed'], ['fa-clock', mmss(watched), 'Video time watched']]
+    $('homeStats').innerHTML = [['fa-book-open', `${done} / ${ready.length}`, 'Materials completed'], ['fa-clock', mmss(watched), 'Video time watched'],
+      ['fa-tasks', `${progress.tasks_submitted} / ${progress.tasks_total}`, 'Tasks submitted'], ['fa-clipboard-check', `${progress.assessments_graded} / ${progress.assessments_total}`, 'Assessments graded'],
+      ['fa-calendar-check', progress.attendance_activities, 'Attendance activities']]
       .map(([ic, v, l]) => `<div class="stat-card"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
   } catch (e) { /* shown elsewhere */ }
 }
 
 // ───────────── course material ─────────────
-let mats = [];
+let mats = [], eligibleAttendance = [];
+async function refreshEligibleAttendance() { try { eligibleAttendance = await iReq('GET', '/api/intern/attendance/eligible'); } catch(e) { eligibleAttendance=[]; } }
+async function markAttendance(type,id) { try { await iReq('POST', '/api/intern/attendance/mark', {source_type:type,source_id:id}); toast('Attendance marked'); await refreshEligibleAttendance(); if($('sec-attendance').classList.contains('active')) loadAttendance(); if($('sec-material').classList.contains('active')) loadMaterial(); if($('sec-tasks').classList.contains('active')) loadTasks(); } catch(e) { toast(e.message); } }
 async function loadMaterial() {
   try {
     mats = await iReq('GET', '/api/intern/materials');
+    await refreshEligibleAttendance();
     $('matGrid').innerHTML = mats.length ? mats.map(m => {
       const p = m.progress, tracked = m.kind === 'video' || m.kind === 'audio', busy = m.status !== 'ready';
       const pct = p.completed ? 100 : p.percent;
@@ -226,6 +250,7 @@ async function loadMaterial() {
         <h4>${esc(m.title)}</h4>${m.description ? `<p>${esc(m.description)}</p>` : ''}
         <div class="meta"><span style="text-transform:capitalize">${m.kind}</span>${m.duration_seconds ? `<span>${mmss(m.duration_seconds)}</span>` : ''}<span>${mb(m.stored_size)}</span></div>
         ${tracked && !busy ? `<div class="bar ${p.completed ? 'done' : ''}"><i style="width:${pct}%"></i></div><div class="text-xs text-light">${pct}% watched</div>` : ''}
+        ${m.kind === 'video' && eligibleAttendance.some(a => a.source_type === 'video' && a.source_id === m.id) ? `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();markAttendance('video',${m.id})">Mark attendance</button>` : ''}
       </div>`;
     }).join('') : '<div class="empty-state"><i class="fas fa-book-open"></i><h3>No course material yet</h3><p>HR will add videos, pictures and documents here.</p></div>';
   } catch (e) { if (e.message !== 'password_change_required') toast(e.message); }
@@ -280,7 +305,7 @@ async function flushProgress(keepalive) {
     });
     const p = await res.json().catch(() => null);
     const note = $('watchNote');
-    if (res.ok && p && note) note.innerHTML = p.completed ? '<i class="fas fa-check-circle" style="color:#059669"></i> Completed. Well done!' : `Watched ${p.percent}%`;
+    if (res.ok && p && note) note.innerHTML = p.completed ? '<i class="fas fa-check-circle" style="color:#059669"></i> Completed. Well done! <button class="btn btn-sm btn-primary" onclick="markAttendance(\'video\',' + t.id + ')">Mark attendance</button>' : `Watched ${p.percent}%`;
   } catch (e) { t.acc += delta; }
 }
 function closeViewer(silent) {
@@ -291,6 +316,25 @@ function closeViewer(silent) {
 }
 window.addEventListener('pagehide', () => flushProgress(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(true); });
+
+// ───────────── internship learning features ─────────────
+async function loadAnnouncements() {
+  try { const rows=await iReq('GET','/api/intern/announcements'); $('announcementList').innerHTML=rows.length?rows.map(a=>`<article class="sub-box"><h4>${esc(a.title)}</h4><p style="white-space:pre-wrap;margin:8px 0">${esc(a.body)}</p><small class="text-xs text-light">${new Date(a.created_at).toLocaleString()}</small></article>`).join(''):'<p class="text-sm text-light">No announcements yet.</p>'; } catch(e){toast(e.message);}
+}
+async function loadTasks() {
+  try { const rows=await iReq('GET','/api/intern/tasks'); await refreshEligibleAttendance(); $('taskList').innerHTML=rows.length?rows.map(t=>{const s=t.submission;const canSubmit=!s||s.status==='revision_requested';const eligible=eligibleAttendance.some(a=>a.source_type==='task'&&a.source_id===t.id);return `<article class="sub-box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h4>${esc(t.title)}</h4><span class="badge ${t.is_overdue?'badge-rejected':'badge-pending'}">${t.is_overdue?'Overdue':t.due_at?'Due '+new Date(t.due_at).toLocaleString():'No deadline'}</span></div><p style="white-space:pre-wrap;margin:8px 0">${esc(t.description||'')}</p>${s?`<p class="text-sm">Submission #${s.revision_number}: <b>${esc(s.status.replace('_',' '))}</b> ${s.file_name?'· '+esc(s.file_name):''}</p>${s.feedback?`<p class="text-sm" style="margin-top:6px">HR feedback: ${esc(s.feedback)}</p>`:''}`:'<p class="text-sm text-light">Not submitted yet</p>'}${canSubmit?`<div class="form-group"><label>Written response (optional if attaching a file)</label><textarea id="taskText${t.id}" rows="2"></textarea></div><div class="form-group"><label>Attach file</label><input type="file" id="taskFile${t.id}"></div><button class="btn btn-primary btn-sm" onclick="submitTask(${t.id})">${s?'Submit revision':'Submit task'}</button>`:''}${eligible?`<button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="markAttendance('task',${t.id})">Mark attendance</button>`:''}</article>`}).join(''):'<p class="text-sm text-light">No tasks assigned yet.</p>'; } catch(e){toast(e.message);}
+}
+async function submitTask(id){const fd=new FormData();fd.append('text_response',$('taskText'+id)?.value||'');const f=$('taskFile'+id)?.files?.[0];if(f)fd.append('file',f);try{const r=await fetch(BACKEND_URL+'/api/intern/tasks/'+id+'/submit',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Submission failed');toast(d.message+(d.is_late?' (late submission)':''));loadTasks();}catch(e){toast(e.message);}}
+async function loadDiscussions(){try{const rows=await iReq('GET','/api/intern/discussions');$('discussionList').innerHTML=rows.length?rows.map(p=>`<article class="card"><div class="card-body"><h4>${esc(p.title)} ${p.is_pinned?'📌':''}</h4><div class="text-xs text-light">${esc(p.author_name)} · ${new Date(p.created_at).toLocaleString()}</div><p style="white-space:pre-wrap;margin:10px 0">${esc(p.body)}</p><div>${p.replies.map(r=>`<div class="sub-box"><b>${esc(r.author_name)}</b><p style="white-space:pre-wrap">${esc(r.body)}</p></div>`).join('')}</div><div class="form-group"><textarea id="reply${p.id}" rows="2" placeholder="Write a reply"></textarea></div><button class="btn btn-secondary btn-sm" onclick="replyDiscussion(${p.id})">Reply</button></div></article>`).join(''):'<p class="text-sm text-light">No discussions yet. Start the first conversation.</p>';}catch(e){toast(e.message);}}
+async function createDiscussion(){const title=$('discussionTitle').value.trim(),body=$('discussionBody').value.trim();if(!title||!body)return toast('Enter a topic and message');try{await iReq('POST','/api/intern/discussions',{title,body});$('discussionTitle').value='';$('discussionBody').value='';loadDiscussions();}catch(e){toast(e.message);}}
+async function replyDiscussion(id){const body=$('reply'+id).value.trim();if(!body)return toast('Write a reply first');try{await iReq('POST',`/api/intern/discussions/${id}/replies`,{body});loadDiscussions();}catch(e){toast(e.message);}}
+async function loadAssessments(){try{const rows=await iReq('GET','/api/intern/assessments');$('assessmentList').innerHTML=rows.length?rows.map(a=>`<article class="sub-box"><h4>${esc(a.title)}</h4><p class="text-sm">${esc(a.description||'')}</p>${a.due_at?`<p class="text-xs text-light">Deadline: ${new Date(a.due_at).toLocaleString()}</p>`:''}${a.latest_result?`<p class="text-sm">Latest attempt: ${esc(a.latest_result.status)} ${a.latest_result.score!==null&&a.latest_result.score!==undefined?'· '+a.latest_result.score+'/'+a.latest_result.max_score:''}</p>`:''}<form id="assessmentForm${a.id}" onsubmit="event.preventDefault();submitAssessment(${a.id})">${a.questions.map(q=>`<div class="form-group"><label>${esc(q.prompt)} (${q.points} points)</label>${q.type==='mcq'?q.options.map(o=>`<label style="display:block;font-weight:400"><input type="radio" name="q${q.id}" value="${esc(o)}" required> ${esc(o)}</label>`).join(''):`<textarea name="q${q.id}" rows="2" required></textarea>`}</div>`).join('')}<button class="btn btn-primary btn-sm" type="submit">Submit assessment</button></form></article>`).join(''):'<p class="text-sm text-light">No assessments assigned yet.</p>';}catch(e){toast(e.message);}}
+async function submitAssessment(id){const form=$('assessmentForm'+id),answers={};form.querySelectorAll('[name^="q"]').forEach(el=>{if((el.type==='radio'&&el.checked)||el.tagName==='TEXTAREA')answers[el.name.slice(1)]=el.value;});try{const r=await iReq('POST',`/api/intern/assessments/${id}/submit`,{answers});toast(r.status==='graded'?`Assessment submitted. Score ${r.score}/${r.max_score}`:'Assessment submitted for HR review');loadAssessments();}catch(e){toast(e.message);}}
+async function loadAttendance(){try{await refreshEligibleAttendance();const history=await iReq('GET','/api/intern/attendance');$('attendanceEligible').innerHTML=eligibleAttendance.length?eligibleAttendance.map(a=>`<div class="sub-box"><b>${esc(a.title)}</b><span class="text-xs text-light"> · ${a.source_type==='video'?'Video completed':'Task submitted'}</span><button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="markAttendance('${a.source_type}',${a.source_id})">Mark attendance</button></div>`).join(''):'<p class="text-sm text-light">No activities are waiting for attendance.</p>';$('attendanceHistory').innerHTML=history.length?`<div class="table-wrapper"><table><thead><tr><th>Date</th><th>Activity</th><th>Marked at</th></tr></thead><tbody>${history.map(a=>`<tr><td>${esc(a.attendance_date)}</td><td>${a.source_type==='video'?'Course video':'Task submission'}</td><td>${new Date(a.marked_at).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="text-sm text-light">No attendance marked yet.</p>';}catch(e){toast(e.message);}}
+async function loadFileRequests(){try{const rows=await iReq('GET','/api/intern/file-requests');$('fileRequestList').innerHTML=rows.length?rows.map(r=>`<article class="sub-box"><h4>${esc(r.title)}</h4><p style="white-space:pre-wrap">${esc(r.instructions||'')}</p>${r.due_at?`<p class="text-xs text-light">Due: ${new Date(r.due_at).toLocaleString()}</p>`:''}<p class="text-sm">Status: <b>${esc(r.status)}</b>${r.feedback?' · HR: '+esc(r.feedback):''}</p>${['requested','revision_requested'].includes(r.status)?`<textarea id="reqText${r.id}" rows="2" placeholder="Optional response"></textarea><input type="file" id="reqFile${r.id}" style="margin:8px 0"><button class="btn btn-primary btn-sm" onclick="submitFileRequest(${r.id})">Submit requested file</button>`:''}</article>`).join(''):'<p class="text-sm text-light">No document requests from HR.</p>';}catch(e){toast(e.message);}}
+async function submitFileRequest(id){const fd=new FormData();fd.append('response_text',$('reqText'+id).value||'');const f=$('reqFile'+id).files[0];if(f)fd.append('file',f);try{const r=await fetch(BACKEND_URL+`/api/intern/file-requests/${id}/submit`,{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');toast(d.message);loadFileRequests();}catch(e){toast(e.message);}}
+async function downloadInternFile(url,filename){try{const r=await fetch(BACKEND_URL+url,{headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')}});if(!r.ok)throw new Error('Download failed');const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename||'certificate.pdf';a.click();URL.revokeObjectURL(a.href);}catch(e){toast(e.message);}}
+async function loadCertificates(){try{const rows=await iReq('GET','/api/intern/certificates');$('certificateList').innerHTML=rows.length?rows.map(c=>`<div class="sub-box"><h4>${esc(c.internship_title)}</h4><p class="text-sm">${esc(c.certificate_number)} · Issued ${new Date(c.issued_at).toLocaleDateString()}</p><button class="btn btn-primary btn-sm" onclick="downloadInternFile('${c.download_url}','${esc(c.certificate_number)}.pdf')">Download PDF</button></div>`).join(''):'<p class="text-sm text-light">Your certificates will appear here after HR finalizes your internship.</p>';}catch(e){toast(e.message);}}
 
 // ───────────── start ─────────────
 (async function init() {
