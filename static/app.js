@@ -336,3 +336,41 @@ function drawDonutChart(canvasId, segments) {
   ctx.fillStyle = '#6b7280'; ctx.font = '11px system-ui';
   ctx.fillText('Total', cx, cy + 22);
 }
+
+
+// ── HR notification bell ─────────────────────────────────────────────
+// Turns the bell button in the header into a live dropdown (unread badge, click to open the related page).
+function initHrNotifications() {
+  const bell = document.querySelector('.header-btn[title="Notifications"]');
+  if (!bell || !API.token()) return;
+  bell.style.position = 'relative';
+  bell.insertAdjacentHTML('beforeend', '<span id="notifBadge" style="display:none;position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px;font-weight:700"></span>');
+  const panel = document.createElement('div');
+  panel.id = 'notifPanel';
+  panel.style.cssText = 'display:none;position:absolute;right:0;top:46px;width:340px;max-height:420px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15);z-index:999;text-align:left';
+  bell.parentElement.style.position = 'relative';
+  bell.parentElement.appendChild(panel);
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function load() {
+    try {
+      const d = await API.get('/api/notifications');
+      const b = document.getElementById('notifBadge');
+      b.textContent = d.unread > 99 ? '99+' : d.unread;
+      b.style.display = d.unread ? 'block' : 'none';
+      panel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)"><b>Notifications</b><a href="#" id="notifReadAll" style="font-size:12px">Mark all read</a></div>` +
+        (d.items.length ? d.items.map(n => `<div data-id="${n.id}" data-link="${esc(n.link || '')}" style="padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;${n.is_read ? 'opacity:.6' : 'background:#f5f7ff'}"><div style="font-weight:600;font-size:13px">${esc(n.title)}</div>${n.body ? `<div style="font-size:12px;color:var(--text-light)">${esc(n.body)}</div>` : ''}<div style="font-size:11px;color:var(--text-light);margin-top:2px">${fmtDateTime(n.created_at)}</div></div>`).join('') : '<div style="padding:24px;text-align:center;color:var(--text-light)">You are all caught up.</div>');
+      document.getElementById('notifReadAll').onclick = async e => { e.preventDefault(); await API.post('/api/notifications/read', { all: true }); load(); };
+      panel.querySelectorAll('[data-id]').forEach(el => el.onclick = async () => {
+        await API.post('/api/notifications/read', { ids: [Number(el.dataset.id)] });
+        if (el.dataset.link) window.location.href = '/' + el.dataset.link.replace(/^\//, '');
+        else load();
+      });
+    } catch (e) { /* not logged in or offline: ignore */ }
+  }
+  bell.addEventListener('click', e => { e.stopPropagation(); panel.style.display = panel.style.display === 'block' ? 'none' : 'block'; });
+  document.addEventListener('click', e => { if (!panel.contains(e.target)) panel.style.display = 'none'; });
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+}
+document.addEventListener('DOMContentLoaded', initHrNotifications);
