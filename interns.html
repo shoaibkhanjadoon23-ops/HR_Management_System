@@ -242,6 +242,9 @@ async function init() {
     ['taskJob','announcementJob','discussionJob','requestJob','assessmentJob','attendanceJob','progressJob','certificateJob'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts||'<option value="">No internships yet</option>';});
     if (!jobs.length) document.getElementById('internBody').innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-graduation-cap"></i><h3>No internships yet</h3><p>Create a job in Job Postings and set its type to <b>Internship</b>.</p></div></td></tr>';
     else loadInterns();
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    const allowedTabs = ['interns','material','tasks','announcements','discussions','requests','assessments','attendance','progress','certificates'];
+    if (requestedTab && allowedTabs.includes(requestedTab)) switchTab(requestedTab);
   } catch (e) { showToast(e.message, 'error'); }
 }
 
