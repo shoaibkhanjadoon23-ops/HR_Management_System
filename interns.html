@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interns - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
+  .tab:hover { color: var(--primary); }
+  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .thread { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .msg.hr { background:#eef2ff; align-self:flex-end; }
+  .msg.employee { background:#f3f4f6; align-self:flex-start; }
+  .msg small { display:block; color:var(--text-light); font-size:11px; margin-bottom:2px; }
+  .sub-box { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .picklist { max-height:200px; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:6px 10px; }
+  .picklist label { display:flex; align-items:center; gap:8px; padding:4px 0; font-weight:400; font-size:14px; }
+  .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
+  .bar-fill { height:100%; background:var(--primary); }
+  .viewer { width:100%; max-height:65vh; background:#000; border-radius:10px; }
+  .doc-frame { width:100%; height:65vh; border:1px solid var(--border); border-radius:10px; }
+  .mini-bar { background:#eef0f4; border-radius:999px; height:8px; overflow:hidden; min-width:90px; }
+  .mini-bar > i { display:block; height:100%; background:var(--primary); }
+  .mini-bar.done > i { background:#059669; }
+  .code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#f3f4f6; padding:2px 6px; border-radius:6px; font-size:12px; }
+  .up-progress { display:none; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">HR</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
+      <a href="/interns.html" class="nav-item active" data-path="/interns"><i class="fas fa-graduation-cap"></i> Interns</a>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+<div class="main-content">
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="sidebar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="header-title">
+      <h2 id="pageTitle">Interns</h2>
+      <p id="pageSubtitle">Selected interns and their course material</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="header-btn" title="Notifications"><i class="fas fa-bell"></i></button>
+    <button class="header-btn" title="Profile" onclick="navigate('/dashboard.html')">
+      <i class="fas fa-user-circle"></i>
+    </button>
+  </div>
+</header>
+<div class="page-content">
+  <div class="page-header">
+    <div><h1>Interns</h1><p>Select applicants for an internship, share course material and see who is learning</p></div>
+    <div class="flex gap-2"><button class="btn btn-primary" onclick="openSelect()"><i class="fas fa-user-plus"></i> Select interns</button></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="interns" onclick="switchTab('interns')"><i class="fas fa-users"></i> Interns</div>
+    <div class="tab" data-tab="material" onclick="switchTab('material')"><i class="fas fa-book-open"></i> Course material</div>
+  </div>
+
+  <!-- ───── Interns ───── -->
+  <div id="internsTab" class="tab-content active">
+    <div class="filters-bar">
+      <div class="filter-group"><label>Internship</label><select id="fJob" onchange="loadInterns()"><option value="">All internships</option></select></div>
+      <div class="filter-group"><label>Status</label><select id="fStatus" onchange="loadInterns()"><option value="">All</option><option value="selected">Selected (not joined)</option><option value="joined">Joined</option><option value="completed">Completed</option></select></div>
+      <div class="filter-group" style="flex:2 1 260px"><label>Search name, email, phone or Intern ID</label><input type="text" id="fQ" placeholder="Type to search..." oninput="debounceLoad()"></div>
+      <button class="btn btn-secondary btn-sm" onclick="clearFilters()"><i class="fas fa-times"></i> Clear</button>
+    </div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th>Intern</th><th>Intern ID</th><th>Internship</th><th>Status</th><th>Selected</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody id="internBody"><tr><td colspan="7" style="text-align:center;padding:40px">Loading...</td></tr></tbody>
+    </table></div></div>
+  </div>
+
+  <!-- ───── Course material ───── -->
+  <div id="materialTab" class="tab-content">
+    <div class="filters-bar">
+      <div class="filter-group" style="flex:2 1 260px"><label>Internship</label><select id="mJob" onchange="loadMaterials()"></select></div>
+      <div class="text-sm text-light" style="flex:3 1 300px">Videos and pictures are compressed automatically (no visible quality loss) before they are stored. Interns of this internship can view everything you add.</div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><div class="card-header"><h3><i class="fas fa-upload"></i> Add material</h3></div><div class="card-body">
+      <div class="grid-2">
+        <div class="form-group"><label>Title *</label><input type="text" id="mTitle" maxlength="200" placeholder="e.g. Week 1: Introduction"></div>
+        <div class="form-group"><label>File * (video, picture, audio, PDF, Word, Excel, PowerPoint, text, zip)</label><input type="file" id="mFile"></div>
+      </div>
+      <div class="form-group"><label>Description (optional)</label><textarea id="mDesc" rows="2"></textarea></div>
+      <button class="btn btn-primary" id="mBtn" onclick="uploadMaterial()"><i class="fas fa-cloud-upload-alt"></i> Upload</button>
+      <div class="up-progress" id="upProg"><div class="bar-wrap"><div class="bar-fill" id="upBar" style="width:0%"></div></div><div class="text-xs text-light" id="upText" style="margin-top:4px"></div></div>
+    </div></div>
+    <div class="card"><div class="table-wrapper"><table>
+      <thead><tr><th>#</th><th>Material</th><th>Size (original → stored)</th><th>Status</th><th>Seen by</th><th></th></tr></thead>
+      <tbody id="matBody"><tr><td colspan="6" style="text-align:center;padding:40px">Choose an internship</td></tr></tbody>
+    </table></div></div>
+  </div>
+</div>
+</div>
+
+<!-- Select interns -->
+<div id="selectModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3><i class="fas fa-user-plus"></i> Select interns</h3><button class="modal-close" onclick="closeModal('selectModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body">
+    <p class="text-sm text-light" style="margin-bottom:12px">Pick an internship, tick the applicants you chose. Each one gets an Intern ID by email and can then sign in to the intern portal and join. Only internships (Job Postings with type <b>Internship</b>) appear here.</p>
+    <div class="grid-2">
+      <div class="form-group"><label>Internship</label><select id="sJob" onchange="loadCandidates()"></select></div>
+      <div class="form-group"><label>Search applicants</label><input type="text" id="sQ" oninput="debounceCand()" placeholder="name, email or phone"></div>
+    </div>
+    <label style="font-weight:400;display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="checkbox" id="sAll" onchange="toggleAll(this.checked)"> Select all shown</label>
+    <div class="picklist" id="candList" style="max-height:300px">Choose an internship</div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('selectModal')">Cancel</button><button class="btn btn-primary" id="sBtn" onclick="doSelect()"><i class="fas fa-paper-plane"></i> Select and send Intern IDs</button></div>
+</div></div>
+
+<!-- Result -->
+<div id="resultModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3>Intern IDs</h3><button class="modal-close" onclick="closeModal('resultModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body" id="resultBody"></div>
+  <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('resultModal')">Done</button></div>
+</div></div>
+
+<!-- Watch stats -->
+<div id="statsModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3 id="stTitle">Watch time</h3><button class="modal-close" onclick="closeModal('statsModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body" id="stBody"></div>
+</div></div>
+
+<!-- Preview -->
+<div id="previewModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3 id="pvTitle">Preview</h3><button class="modal-close" onclick="closePreview()"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body" id="pvBody"></div>
+</div></div>
+
+<script src="/static/app.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])).replace(/\n/g,' ');
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
+const ST = { selected: ['Selected', 'badge-pending'], joined: ['Joined', 'badge-active'], completed: ['Completed', 'badge-passed'] };
+const KIND_ICON = { video: 'fa-play-circle', image: 'fa-image', audio: 'fa-headphones', document: 'fa-file-alt' };
+let jobs = [], pollTimer = null;
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
+  document.querySelectorAll('.tab-content').forEach(x => x.classList.toggle('active', x.id === t + 'Tab'));
+  if (t === 'material') loadMaterials(); else { clearTimeout(pollTimer); loadInterns(); }
+}
+async function init() {
+  try {
+    jobs = await API.get('/api/internships');
+    const opts = jobs.map(j => `<option value="${j.id}">${esc(j.title)}${j.status !== 'active' ? ' (' + j.status + ')' : ''}</option>`).join('');
+    document.getElementById('fJob').innerHTML = '<option value="">All internships</option>' + opts;
+    document.getElementById('mJob').innerHTML = opts || '<option value="">No internships yet</option>';
+    document.getElementById('sJob').innerHTML = opts || '<option value="">No internships yet</option>';
+    if (!jobs.length) document.getElementById('internBody').innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-graduation-cap"></i><h3>No internships yet</h3><p>Create a job in Job Postings and set its type to <b>Internship</b>.</p></div></td></tr>';
+    else loadInterns();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ───────── interns ─────────
+let qTimer = null;
+function debounceLoad() { clearTimeout(qTimer); qTimer = setTimeout(loadInterns, 300); }
+function clearFilters() { ['fJob', 'fStatus', 'fQ'].forEach(i => document.getElementById(i).value = ''); loadInterns(); }
+async function loadInterns() {
+  const p = new URLSearchParams({ job_id: document.getElementById('fJob').value, status: document.getElementById('fStatus').value, q: document.getElementById('fQ').value.trim() });
+  for (const [k, v] of [...p]) if (!v) p.delete(k);
+  try {
+    const rows = await API.get('/api/interns?' + p);
+    document.getElementById('internBody').innerHTML = rows.length ? rows.map(r => `<tr>
+      <td><div class="font-bold">${esc(r.full_name)}</div><div class="text-xs text-light">${esc(r.email)}</div><div class="text-xs text-light">${esc(r.phone || '')}</div></td>
+      <td><span class="code">${esc(r.intern_code)}</span>${r.password_set ? '' : '<div class="text-xs text-light">first sign-in pending</div>'}</td>
+      <td class="text-sm">${esc(r.internship)}</td>
+      <td><span class="badge ${ST[r.status][1]}">${ST[r.status][0]}</span>${r.joined_at ? `<div class="text-xs text-light">${fmtDate(r.joined_at)}</div>` : ''}</td>
+      <td class="text-xs text-light">${fmtDate(r.selected_at)}</td>
+      <td class="text-xs text-light">${r.last_login_at ? fmtDateTime(r.last_login_at) : 'never'}</td>
+      <td><div class="table-actions">
+        <button class="btn btn-sm btn-secondary" title="Reset sign-in (back to the Intern ID)" onclick="resetLogin(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-key"></i></button>
+        <button class="btn btn-sm btn-danger" title="Remove from this internship" onclick="removeIntern(${r.enrollment_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
+      </div></td></tr>`).join('')
+      : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><h3>No interns found</h3><p>Use <b>Select interns</b> to add some.</p></div></td></tr>';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function resetLogin(id, name) {
+  if (!confirm(`Reset the sign-in of ${name}? They will have to use their Intern ID again and choose a new password.`)) return;
+  try { const r = await API.post(`/api/interns/${id}/reset-login`, {}); showToast(r.message); loadInterns(); } catch (e) { showToast(e.message, 'error'); }
+}
+async function removeIntern(id, name) {
+  if (!confirm(`Remove ${name} from this internship?\n\nIf it is their only internship, their intern account and watch data are deleted too. This cannot be undone.`)) return;
+  try { await API.delete('/api/interns/enrollments/' + id); showToast('Removed'); init(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ───────── select interns ─────────
+let cTimer = null;
+function debounceCand() { clearTimeout(cTimer); cTimer = setTimeout(loadCandidates, 300); }
+function openSelect() { document.getElementById('sAll').checked = false; openModal('selectModal'); loadCandidates(); }
+async function loadCandidates() {
+  const job = document.getElementById('sJob').value, box = document.getElementById('candList');
+  if (!job) { box.textContent = 'Choose an internship'; return; }
+  try {
+    const rows = await API.get(`/api/interns/candidates?job_id=${job}&q=${encodeURIComponent(document.getElementById('sQ').value.trim())}`);
+    box.innerHTML = rows.length ? rows.map(c => `<label><input type="checkbox" class="cand" value="${c.application_id}"> <span><b>${esc(c.name)}</b> <span class="text-xs text-light">${esc(c.email)} · ${esc(c.phone || '')} · ${esc((c.status || '').replace(/_/g, ' '))}</span></span></label>`).join('')
+      : '<div class="text-sm text-light" style="padding:10px">No applicants left to select for this internship.</div>';
+  } catch (e) { box.textContent = e.message; }
+}
+function toggleAll(on) { document.querySelectorAll('.cand').forEach(c => c.checked = on); }
+async function doSelect() {
+  const ids = [...document.querySelectorAll('.cand:checked')].map(c => +c.value);
+  if (!ids.length) return showToast('Tick at least one applicant', 'warning');
+  const btn = document.getElementById('sBtn'); btn.disabled = true;
+  try {
+    const r = await API.post('/api/interns/select', { application_ids: ids });
+    closeModal('selectModal');
+    document.getElementById('resultBody').innerHTML = `<p class="text-sm text-light" style="margin-bottom:10px">${esc(r.message)}. Keep this list: if an email did not arrive, give the person their Intern ID yourself.</p>
+      <table><thead><tr><th>Name</th><th>Email</th><th>Intern ID</th><th>Email</th></tr></thead><tbody>${r.results.map(x => `<tr><td>${esc(x.name)}</td><td class="text-sm">${esc(x.email || '')}</td>
+      <td>${x.intern_code ? `<span class="code">${esc(x.intern_code)}</span>` : '-'}</td><td class="text-sm">${x.error ? esc(x.error) : x.already ? 'already selected' : x.email_sent ? 'sent' : '<span style="color:#dc2626">not sent</span>'}</td></tr>`).join('')}</tbody></table>`;
+    openModal('resultModal'); init();
+  } catch (e) { showToast(e.message, 'error'); } finally { btn.disabled = false; }
+}
+
+// ───────── course material ─────────
+async function loadMaterials() {
+  clearTimeout(pollTimer);
+  const job = document.getElementById('mJob').value, body = document.getElementById('matBody');
+  if (!job) { body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px">Choose an internship</td></tr>'; return; }
+  try {
+    const rows = await API.get(`/api/internships/${job}/materials`);
+    body.innerHTML = rows.length ? rows.map(m => `<tr>
+      <td class="text-sm">${m.sort_order}</td>
+      <td><div class="font-bold"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}" style="color:var(--primary)"></i> ${esc(m.title)}</div>
+        <div class="text-xs text-light">${esc(m.kind)}${m.duration_seconds ? ' · ' + mmss(m.duration_seconds) : ''} · ${fmtDate(m.created_at)}</div>${m.description ? `<div class="text-xs text-light">${esc(m.description)}</div>` : ''}</td>
+      <td class="text-sm">${m.status === 'ready' ? `${mb(m.original_size)} → <b>${mb(m.stored_size)}</b>` : mb(m.original_size)}<div class="text-xs text-light">${esc(m.note || '')}</div></td>
+      <td>${m.status === 'ready' ? '<span class="badge badge-active">Ready</span>' : m.status === 'failed' ? '<span class="badge badge-rejected">Failed</span>' : '<span class="badge badge-pending"><i class="fas fa-spinner fa-spin"></i> Compressing</span>'}</td>
+      <td class="text-sm">${m.status === 'ready' ? `${m.viewers} / ${m.interns} opened<div class="text-xs text-light">${m.completed_by} completed</div>` : '-'}</td>
+      <td><div class="table-actions">
+        ${m.status === 'ready' ? `<button class="btn btn-sm btn-secondary" title="Preview" onclick="preview(${m.id})"><i class="fas fa-eye"></i></button>
+        <button class="btn btn-sm btn-secondary" title="Who watched / for how long" onclick="showStats(${m.id})"><i class="fas fa-chart-bar"></i></button>` : ''}
+        <button class="btn btn-sm btn-secondary" title="Edit title / order" onclick="editMaterial(${m.id}, '${esc(m.title).replace(/'/g, '')}', ${m.sort_order})"><i class="fas fa-edit"></i></button>
+        <button class="btn btn-sm btn-danger" title="Delete (frees the space)" onclick="delMaterial(${m.id}, '${esc(m.title).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
+      </div></td></tr>`).join('') : '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-book-open"></i><h3>No material yet</h3><p>Add your first video, picture or document above.</p></div></td></tr>';
+    if (rows.some(m => m.status === 'processing') && document.getElementById('materialTab').classList.contains('active')) pollTimer = setTimeout(loadMaterials, 5000);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function uploadMaterial() {
+  const job = document.getElementById('mJob').value, title = document.getElementById('mTitle').value.trim(), f = document.getElementById('mFile').files[0];
+  if (!job) return showToast('Choose an internship first', 'warning');
+  if (!title || !f) return showToast('Add a title and choose a file', 'warning');
+  const fd = new FormData(); fd.append('title', title); fd.append('description', document.getElementById('mDesc').value); fd.append('file', f);
+  const btn = document.getElementById('mBtn'), box = document.getElementById('upProg'), bar = document.getElementById('upBar'), txt = document.getElementById('upText');
+  btn.disabled = true; box.style.display = 'block'; bar.style.width = '0%'; txt.textContent = 'Uploading...';
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `${BACKEND_URL}/api/internships/${job}/materials`);
+  xhr.setRequestHeader('Authorization', 'Bearer ' + API.token());
+  xhr.upload.onprogress = e => { if (e.lengthComputable) { const p = Math.round(e.loaded / e.total * 100); bar.style.width = p + '%'; txt.textContent = `Uploading ${p}% (${mb(e.loaded)} of ${mb(e.total)})`; } };
+  xhr.onload = () => {
+    btn.disabled = false;
+    let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
+    if (xhr.status >= 200 && xhr.status < 300) {
+      txt.textContent = d.message || 'Uploaded'; showToast('Uploaded. Compressing now.');
+      ['mTitle', 'mDesc', 'mFile'].forEach(i => document.getElementById(i).value = ''); loadMaterials();
+      setTimeout(() => box.style.display = 'none', 4000);
+    } else { box.style.display = 'none'; showToast(typeof d.detail === 'string' ? d.detail : 'Upload failed (' + xhr.status + ')', 'error'); }
+  };
+  xhr.onerror = () => { btn.disabled = false; box.style.display = 'none'; showToast('Upload failed. The connection was lost or the file is too large for the server.', 'error'); };
+  xhr.send(fd);
+}
+async function editMaterial(id, title, order) {
+  const t = prompt('Title:', title); if (t === null) return;
+  const o = prompt('Order (1 = first):', order); if (o === null) return;
+  try { await API.put('/api/internships/materials/' + id, { title: t, sort_order: o }); loadMaterials(); } catch (e) { showToast(e.message, 'error'); }
+}
+async function delMaterial(id, title) {
+  if (!confirm(`Delete "${title}"?\n\nThe file is removed from the database and the watch records of the interns are deleted. This cannot be undone.`)) return;
+  try { await API.delete('/api/internships/materials/' + id); showToast('Deleted'); loadMaterials(); init2(); } catch (e) { showToast(e.message, 'error'); }
+}
+function init2() { API.get('/api/internships').then(j => jobs = j).catch(() => {}); }
+async function showStats(id) {
+  try {
+    const d = await API.get(`/api/internships/materials/${id}/progress`), m = d.material, tracked = m.kind === 'video' || m.kind === 'audio';
+    document.getElementById('stTitle').textContent = m.title;
+    document.getElementById('stBody').innerHTML = (tracked ? `<p class="text-sm text-light" style="margin-bottom:10px">Length ${mmss(m.duration_seconds)}. Watch time counts only real playback, so skipping ahead adds nothing.</p>` : '<p class="text-sm text-light" style="margin-bottom:10px">Pictures and documents count as seen when opened.</p>') +
+      (d.rows.length ? `<table><thead><tr><th>Intern</th><th>Intern ID</th><th>${tracked ? 'Watched' : 'Seen'}</th>${tracked ? '<th>Progress</th>' : ''}<th>Opened</th><th>Last</th></tr></thead><tbody>` +
+      d.rows.map(r => `<tr><td><div class="font-bold">${esc(r.full_name)}</div><div class="text-xs text-light">${esc(r.email)}</div></td><td><span class="code">${esc(r.intern_code)}</span></td>
+        <td>${tracked ? `${mmss(r.watched_seconds)} of ${mmss(m.duration_seconds)}` : (r.completed ? 'Yes' : 'No')}</td>
+        ${tracked ? `<td><div class="mini-bar ${r.completed ? 'done' : ''}"><i style="width:${r.percent}%"></i></div><div class="text-xs text-light">${r.percent}%${r.completed ? ' · completed' : ''}</div></td>` : ''}
+        <td class="text-sm">${r.opens}×</td><td class="text-xs text-light">${r.last_seen_at ? fmtDateTime(r.last_seen_at) : '-'}</td></tr>`).join('') + '</tbody></table>'
+        : '<div class="empty-state"><i class="fas fa-users"></i><h3>No interns have joined this internship yet</h3></div>');
+    openModal('statsModal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function preview(id) {
+  try {
+    const d = await API.post(`/api/internships/materials/${id}/stream-url`, {}), m = d.material, src = BACKEND_URL + d.url;
+    document.getElementById('pvTitle').textContent = m.title;
+    document.getElementById('pvBody').innerHTML = m.kind === 'video' ? `<video class="viewer" controls src="${src}"></video>` : m.kind === 'audio' ? `<audio controls style="width:100%" src="${src}"></audio>`
+      : m.kind === 'image' ? `<img src="${src}" style="max-width:100%">` : m.mime_type === 'application/pdf' ? `<iframe class="doc-frame" src="${src}"></iframe>` : `<a class="btn btn-primary" href="${src}&dl=1"><i class="fas fa-download"></i> Download</a>`;
+    openModal('previewModal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function closePreview() { document.getElementById('pvBody').innerHTML = ''; closeModal('previewModal'); }
+init();
+</script>
+</body>
+</html>

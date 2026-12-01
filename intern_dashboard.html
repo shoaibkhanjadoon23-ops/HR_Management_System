@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internship Portal - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  .emp-shell { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  .emp-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .emp-top h1 { font-size:1.4rem; color: var(--dark); }
+  .pw-card { max-width: 460px; margin: 40px auto; }
+  .hidden { display:none !important; }
+  .stack { display:grid; gap:16px; }
+  .emp-nav { display:flex; gap:4px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:4px; margin-bottom:20px; overflow-x:auto; }
+  .emp-nav button { border:0; background:transparent; padding:10px 16px; border-radius:9px; font-weight:600; font-size:14px; color:var(--text-light); cursor:pointer; white-space:nowrap; }
+  .emp-nav button.active { background:var(--primary-light); color:var(--primary-dark); }
+  .sec { display:none; } .sec.active { display:block; }
+  .job-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+  .job-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; }
+  .job-card h3 { font-size:1.05rem; color:var(--dark); }
+  .job-card p { color:var(--text-light); font-size:.9rem; flex:1; white-space:pre-wrap; max-height:96px; overflow:hidden; }
+  .mat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
+  .mat { background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:8px; transition:box-shadow .15s; }
+  .mat:hover { box-shadow:0 6px 18px rgba(0,0,0,.08); }
+  .mat.busy { cursor:default; opacity:.7; }
+  .mat-ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--primary-light); color:var(--primary-dark); }
+  .mat h4 { font-size:1rem; color:var(--dark); }
+  .mat p { font-size:.85rem; color:var(--text-light); white-space:pre-wrap; }
+  .mat .meta { display:flex; gap:10px; font-size:.78rem; color:var(--text-light); flex-wrap:wrap; }
+  .bar { background:#eef0f4; border-radius:999px; height:8px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--primary); border-radius:999px; }
+  .bar.done > i { background:#059669; }
+  .viewer { width:100%; max-height:70vh; background:#000; border-radius:10px; }
+  .doc-frame { width:100%; height:70vh; border:1px solid var(--border); border-radius:10px; }
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+</style>
+</head>
+<body style="background:var(--bg)">
+<div class="emp-shell">
+
+  <!-- Forced password change (first login / after HR reset) -->
+  <div id="pwGate" class="hidden">
+    <div class="card pw-card">
+      <div class="card-header"><h3><i class="fas fa-key"></i> Set your password</h3></div>
+      <div class="card-body">
+        <p class="text-sm text-light" style="margin-bottom:16px">You signed in with your Intern ID. Choose your own password to continue (at least 8 characters).</p>
+        <div class="form-group"><label>Current password (your Intern ID)</label><input type="password" id="curPw" autocomplete="current-password"></div>
+        <div class="form-group"><label>New password</label><input type="password" id="newPw" autocomplete="new-password"></div>
+        <div class="form-group"><label>Confirm new password</label><input type="password" id="newPw2" autocomplete="new-password"></div>
+        <div id="pwError" class="alert alert-error hidden" role="alert"></div>
+        <button class="btn btn-primary btn-full" onclick="changePassword()">Save password</button>
+        <button class="btn btn-secondary btn-full" style="margin-top:8px" onclick="signOut()">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div class="emp-top">
+      <div>
+        <h1 id="hello">Welcome</h1>
+        <div class="text-sm text-light" id="subhello"></div>
+      </div>
+      <button class="btn btn-secondary" onclick="signOut()"><i class="fas fa-sign-out-alt"></i> Sign out</button>
+    </div>
+
+    <!-- Step 1: choose an internship (until the intern joins one) -->
+    <div id="pickView" class="hidden">
+      <div class="card"><div class="card-header"><h3><i class="fas fa-briefcase"></i> Active internships</h3></div>
+        <div class="card-body">
+          <p class="text-sm text-light" style="margin-bottom:14px">Click <b>Join</b> on the internship you were selected for. We check your selection first. Once you join, the other internships are hidden.</p>
+          <div id="jobGrid" class="job-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: the joined internship -->
+    <div id="joinedView" class="hidden">
+      <nav class="emp-nav" id="internNav">
+        <button class="active" data-sec="home"><i class="fas fa-home"></i> Overview</button>
+        <button data-sec="material"><i class="fas fa-book-open"></i> Course material</button>
+      </nav>
+
+      <section id="sec-home" class="sec active"><div class="stack">
+        <div class="card"><div class="card-body">
+          <h2 id="jobTitle" style="color:var(--dark)"></h2>
+          <div class="text-sm text-light" id="jobMeta" style="margin:4px 0 12px"></div>
+          <p id="jobDesc" style="white-space:pre-wrap"></p>
+        </div></div>
+        <div class="stats-row" id="homeStats"></div>
+      </div></section>
+
+      <section id="sec-material" class="sec"><div class="card">
+        <div class="card-header"><h3><i class="fas fa-book-open"></i> Course material</h3></div>
+        <div class="card-body"><div id="matGrid" class="mat-grid"></div></div>
+      </div></section>
+    </div>
+  </div>
+</div>
+
+<!-- Material viewer -->
+<div id="viewModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
+  <div class="modal-header"><h3 id="vmTitle">Material</h3><button class="modal-close" onclick="closeViewer()"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body" id="vmBody"></div>
+</div></div>
+
+<script>
+const BACKEND_URL = "https://hrhiringpro-hrpro.hf.space";
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function openModal(id) { $(id).style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+function closeModal(id) { $(id).style.display = 'none'; document.body.style.overflow = ''; }
+function toast(msg) {
+  let t = $('internToast');
+  if (!t) { t = document.createElement('div'); t.id = 'internToast'; t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:12px 20px;border-radius:10px;z-index:9999;max-width:90vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
+}
+
+async function iReq(method, url, body) {
+  const res = await fetch(`${BACKEND_URL}${url}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { signOut(); throw new Error('Session expired'); }
+  if (res.status === 403 && data.detail === 'password_change_required') {
+    const u = JSON.parse(localStorage.getItem('intern_user') || '{}');
+    render({ ...u, must_change_password: true });
+    throw new Error('password_change_required');
+  }
+  if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed');
+  return data;
+}
+function signOut() {
+  localStorage.removeItem('intern_token');
+  localStorage.removeItem('intern_user');
+  window.location.href = '/intern_login.html';
+}
+
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const KIND_ICON = { video: 'fa-play-circle', image: 'fa-image', audio: 'fa-headphones', document: 'fa-file-alt' };
+
+// ───────────── sign-in state ─────────────
+let started = false, intern = null, joined = null;
+function render(u) {
+  intern = u;
+  localStorage.setItem('intern_user', JSON.stringify(u));
+  if (u.must_change_password) {
+    $('dash').classList.add('hidden'); $('pwGate').classList.remove('hidden'); return;
+  }
+  $('pwGate').classList.add('hidden'); $('dash').classList.remove('hidden');
+  $('hello').textContent = `Welcome, ${u.full_name}`;
+  $('subhello').textContent = `Intern ID ${u.intern_code} · ${u.email}`;
+  if (!started) { started = true; loadInternships(); }
+}
+async function changePassword() {
+  const err = $('pwError'); err.classList.add('hidden');
+  if ($('newPw').value !== $('newPw2').value) { err.textContent = 'The new passwords do not match.'; err.classList.remove('hidden'); return; }
+  try {
+    const r = await iReq('POST', '/api/intern/change-password', { current_password: $('curPw').value, new_password: $('newPw').value });
+    localStorage.setItem('intern_token', r.access_token);
+    render(r.intern);
+  } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
+}
+
+// ───────────── internships: pick + join ─────────────
+async function loadInternships() {
+  try {
+    const d = await iReq('GET', '/api/intern/internships');
+    joined = d.joined;
+    if (joined) { showJoined(); return; }
+    $('joinedView').classList.add('hidden'); $('pickView').classList.remove('hidden');
+    $('jobGrid').innerHTML = d.internships.length ? d.internships.map(j => `<div class="job-card">
+      <h3>${esc(j.title)}</h3>
+      <div class="text-xs text-light">${esc(j.department || '')}${j.location ? ' · ' + esc(j.location) : ''}${j.is_remote ? ' · Remote' : ''}</div>
+      <p>${esc(j.description || '')}</p>
+      <button class="btn btn-primary" onclick="joinInternship(${j.id}, this)"><i class="fas fa-sign-in-alt"></i> Join</button></div>`).join('')
+      : '<div class="empty-state"><i class="fas fa-briefcase"></i><h3>No active internships right now</h3><p>Check again later.</p></div>';
+  } catch (e) { if (e.message !== 'password_change_required') toast(e.message); }
+}
+async function joinInternship(id, btn) {
+  btn.disabled = true;
+  try { await iReq('POST', `/api/intern/internships/${id}/join`); toast('You joined the internship'); loadInternships(); }
+  catch (e) { toast(e.message); btn.disabled = false; }
+}
+
+function showJoined() {
+  $('pickView').classList.add('hidden'); $('joinedView').classList.remove('hidden');
+  $('jobTitle').textContent = joined.title;
+  $('jobMeta').textContent = [joined.department, joined.location, joined.is_remote ? 'Remote' : ''].filter(Boolean).join(' · ');
+  $('jobDesc').textContent = joined.description || '';
+  showSection('home');
+}
+const LOADERS = { home: () => loadHome(), material: () => loadMaterial() };
+function showSection(name) {
+  document.querySelectorAll('#internNav button').forEach(b => b.classList.toggle('active', b.dataset.sec === name));
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
+  (LOADERS[name] || (() => {}))();
+}
+document.querySelectorAll('#internNav button').forEach(b => b.addEventListener('click', () => showSection(b.dataset.sec)));
+
+async function loadHome() {
+  try {
+    const mats = await iReq('GET', '/api/intern/materials');
+    const ready = mats.filter(m => m.status === 'ready'), done = ready.filter(m => m.progress.completed).length;
+    const watched = mats.reduce((a, m) => a + (m.kind === 'video' || m.kind === 'audio' ? m.progress.watched_seconds : 0), 0);
+    $('homeStats').innerHTML = [['fa-book-open', `${done} / ${ready.length}`, 'Materials completed'], ['fa-clock', mmss(watched), 'Video time watched']]
+      .map(([ic, v, l]) => `<div class="stat-card"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
+  } catch (e) { /* shown elsewhere */ }
+}
+
+// ───────────── course material ─────────────
+let mats = [];
+async function loadMaterial() {
+  try {
+    mats = await iReq('GET', '/api/intern/materials');
+    $('matGrid').innerHTML = mats.length ? mats.map(m => {
+      const p = m.progress, tracked = m.kind === 'video' || m.kind === 'audio', busy = m.status !== 'ready';
+      const pct = p.completed ? 100 : p.percent;
+      return `<div class="mat ${busy ? 'busy' : ''}" ${busy ? '' : `onclick="openMaterial(${m.id})"`}>
+        <div class="flex" style="justify-content:space-between;align-items:center"><div class="mat-ic"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}"></i></div>
+          ${p.completed ? '<span class="badge badge-active"><i class="fas fa-check"></i> ' + (tracked ? 'Completed' : 'Seen') + '</span>' : (busy ? `<span class="badge badge-pending">${m.status === 'failed' ? 'Unavailable' : 'Preparing…'}</span>` : '')}</div>
+        <h4>${esc(m.title)}</h4>${m.description ? `<p>${esc(m.description)}</p>` : ''}
+        <div class="meta"><span style="text-transform:capitalize">${m.kind}</span>${m.duration_seconds ? `<span>${mmss(m.duration_seconds)}</span>` : ''}<span>${mb(m.stored_size)}</span></div>
+        ${tracked && !busy ? `<div class="bar ${p.completed ? 'done' : ''}"><i style="width:${pct}%"></i></div><div class="text-xs text-light">${pct}% watched</div>` : ''}
+      </div>`;
+    }).join('') : '<div class="empty-state"><i class="fas fa-book-open"></i><h3>No course material yet</h3><p>HR will add videos, pictures and documents here.</p></div>';
+  } catch (e) { if (e.message !== 'password_change_required') toast(e.message); }
+}
+
+// ───────────── viewer + watch-time tracking ─────────────
+let trk = null;
+async function openMaterial(id) {
+  closeViewer(true);
+  try {
+    const o = await iReq('POST', `/api/intern/materials/${id}/open`);
+    const m = o.material, src = BACKEND_URL + o.url;
+    $('vmTitle').textContent = m.title;
+    let html = '';
+    if (m.kind === 'video') html = `<video id="mediaEl" class="viewer" controls controlsList="nodownload" playsinline preload="metadata" src="${src}"></video>`;
+    else if (m.kind === 'audio') html = `<audio id="mediaEl" controls style="width:100%" src="${src}"></audio>`;
+    else if (m.kind === 'image') html = `<img src="${src}" style="max-width:100%;border-radius:10px">`;
+    else if (m.mime_type === 'application/pdf') html = `<iframe class="doc-frame" src="${src}"></iframe>`;
+    else html = `<div class="alert alert-info">This file can't be previewed here.</div>`;
+    if (m.kind === 'document' || m.kind === 'image') html += `<div style="margin-top:12px"><a class="btn btn-secondary" href="${src}&dl=1"><i class="fas fa-download"></i> Download</a></div>`;
+    if (m.description) html += `<p class="text-sm text-light" style="margin-top:12px;white-space:pre-wrap">${esc(m.description)}</p>`;
+    if (m.kind === 'video' || m.kind === 'audio') html += `<div class="text-xs text-light" style="margin-top:10px" id="watchNote">Your watch time is recorded while the video plays.</div>`;
+    $('vmBody').innerHTML = html;
+    openModal('viewModal');
+    const el = $('mediaEl');
+    if (el) startTracking(m, el);
+  } catch (e) { toast(e.message); }
+}
+function startTracking(m, el) {
+  const t = trk = { id: m.id, el, lastPos: null, acc: 0, timer: null };
+  const live = () => trk === t;                   // ignore events that arrive after the viewer was closed
+  el.addEventListener('timeupdate', () => {
+    if (!live()) return;
+    if (!el.paused && !el.seeking && t.lastPos !== null) {
+      const d = el.currentTime - t.lastPos;
+      if (d > 0 && d < 3) t.acc += d;             // real playback only: jumps and skips add nothing
+    }
+    t.lastPos = el.currentTime;
+  });
+  ['seeking', 'seeked', 'play'].forEach(ev => el.addEventListener(ev, () => { if (live()) t.lastPos = el.currentTime; }));
+  ['pause', 'ended'].forEach(ev => el.addEventListener(ev, () => { if (live()) flushProgress(); }));
+  t.timer = setInterval(() => { if (live() && !el.paused) flushProgress(); }, 10000);
+}
+async function flushProgress(keepalive) {
+  if (!trk || trk.acc <= 0.2) return;
+  const t = trk, delta = t.acc; t.acc = 0;
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/intern/materials/${t.id}/progress`, {
+      method: 'POST', keepalive: !!keepalive,
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
+      body: JSON.stringify({ position: t.el.currentTime, delta, duration: isFinite(t.el.duration) ? t.el.duration : 0 })
+    });
+    const p = await res.json().catch(() => null);
+    const note = $('watchNote');
+    if (res.ok && p && note) note.innerHTML = p.completed ? '<i class="fas fa-check-circle" style="color:#059669"></i> Completed. Well done!' : `Watched ${p.percent}%`;
+  } catch (e) { t.acc += delta; }
+}
+function closeViewer(silent) {
+  if (trk) { flushProgress(true); clearInterval(trk.timer); trk = null; }
+  $('vmBody').innerHTML = '';
+  closeModal('viewModal');
+  if (!silent) { if ($('sec-material').classList.contains('active')) loadMaterial(); else loadHome(); }
+}
+window.addEventListener('pagehide', () => flushProgress(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(true); });
+
+// ───────────── start ─────────────
+(async function init() {
+  if (!localStorage.getItem('intern_token')) { window.location.href = '/intern_login.html'; return; }
+  try { render(await iReq('GET', '/api/intern/me')); }
+  catch (e) { if (!['Session expired', 'password_change_required'].includes(e.message)) signOut(); }
+})();
+</script>
+</body>
+</html>
