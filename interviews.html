@@ -194,8 +194,11 @@ function renderAll() {
     const isAi = i.type === 'ai';
     const d = i.scheduled_date ? new Date(i.scheduled_date) : null;
     const app = findApp(i.application_id);
-    const isFinalized = app && ['hired','rejected','offer_sent'].includes(app.status);
+    const isHired = !!(app && app.status === 'hired') || i.application_status === 'hired' || i.status === 'hired';
+    const isFinalized = isHired || (app && ['rejected','offer_sent','offer_accepted'].includes(app.status));
     const offerEnabled = app && app.status === 'interview_passed';
+    const visibleStatus = isHired ? 'hired' : (app && app.status === 'rejected' ? 'rejected' : i.status);
+    const visibleStatusLabel = visibleStatus.replace(/_/g,' ').toUpperCase();
 
     return `
       <div class="card mb-4">
@@ -206,7 +209,8 @@ function renderAll() {
               <div class="text-sm text-light">${escapeHtml(i.job_title)}</div>
               <div class="mt-2 flex gap-2" style="flex-wrap:wrap">
                 <span class="badge ${isAi ? 'badge-interview' : 'badge-shortlisted'}">${isAi ? '🤖 AI Video' : '💼 Custom'}</span>
-                <span class="badge ${(i.status === 'completed' || i.status === 'passed') ? 'badge-active' : (i.status === 'auto_submitted' || i.status === 'failed') ? 'badge-rejected' : 'badge-pending'}">${i.status.replace('_',' ').toUpperCase()}</span>
+                <span class="badge ${visibleStatus === 'hired' ? 'badge-active' : (visibleStatus === 'completed' || visibleStatus === 'passed' || visibleStatus === 'interview_passed') ? 'badge-active' : (visibleStatus === 'auto_submitted' || visibleStatus === 'failed' || visibleStatus === 'rejected') ? 'badge-rejected' : 'badge-pending'}">${visibleStatusLabel}</span>
+                ${i.job_type && String(i.job_type).toLowerCase().includes('intern') ? '<span class="badge badge-interview">INTERNSHIP</span>' : ''}
                 ${d ? `<span class="text-xs text-light"><i class="fas fa-clock"></i> ${d.toLocaleString()}</span>` : ''}
               </div>
               ${isAi && (i.status === 'completed' || i.status === 'auto_submitted') ? renderInterviewReason(i.status, i.submission_reason) : ''}
@@ -215,7 +219,7 @@ function renderAll() {
               ${isAi && (i.status === 'completed' || i.status === 'auto_submitted') ? `
                 <button class="btn btn-sm btn-primary" onclick="viewMarksheet(${i.id})"><i class="fas fa-list"></i> Marksheet</button>
               ` : ''}
-              ${isAi && i.status === 'completed' && i.application_status !== 'interview_passed' ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'ai','passed')"><i class="fas fa-check"></i> Confirm Pass</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'ai','failed')"><i class="fas fa-times"></i> Confirm Fail</button>` : ''}
+              ${!isHired && isAi && i.status === 'completed' && i.application_status !== 'interview_passed' ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'ai','passed')"><i class="fas fa-check"></i> Confirm Pass</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'ai','failed')"><i class="fas fa-times"></i> Confirm Fail</button>` : ''}
               ${!isFinalized ? `
                 <button class="btn btn-sm btn-warning" onclick="openRescheduleModal(${i.application_id}, '${i.type}')" title="Reschedule"><i class="fas fa-redo"></i> Reschedule</button>
                 ${i.application_status !== 'interview_passed' ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>` : `<button class="btn btn-sm btn-success" onclick="moveToOffer(${i.application_id})"><i class="fas fa-arrow-right"></i> Move to Offer</button>`}
@@ -224,7 +228,7 @@ function renderAll() {
               ${!isFinalized ? `
                 <button class="btn btn-sm btn-danger" onclick="openRejectInt(${i.application_id})" title="Reject"><i class="fas fa-times"></i> Reject</button>
               ` : ''}
-              <button class="btn btn-sm btn-secondary" onclick="deleteInt(${i.id}, '${i.type}')" title="Delete interview"><i class="fas fa-trash"></i></button>
+              ${i.type !== 'application' ? `<button class="btn btn-sm btn-secondary" onclick="deleteInt(${i.id}, '${i.type}')" title="Delete interview"><i class="fas fa-trash"></i></button>` : ''}
             </div>
           </div>
         </div>
