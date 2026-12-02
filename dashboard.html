@@ -19,6 +19,8 @@
       <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+      <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Recruitment</div>
@@ -29,7 +31,6 @@
       <div class="nav-section-title">HR</div>
       <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
       <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
-      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Account</div>
@@ -85,21 +86,6 @@
       <div class="stat-card"><div class="stat-icon pink"><i class="fas fa-star"></i></div><div><div class="stat-value" id="shortlistedApps">-</div><div class="stat-label">Shortlisted</div></div></div>
     </div>
 
-    <div class="card mb-4" style="border-left:4px solid var(--primary)">
-      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <div><h3><i class="fas fa-graduation-cap"></i> Internship Management</h3><p class="text-sm text-light" style="margin:6px 0 0">Manage the complete internship programme from one place.</p></div>
-        <button class="btn btn-primary" onclick="navigate('/interns.html')"><i class="fas fa-arrow-right"></i> Open Internship Portal</button>
-      </div>
-      <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
-        <a class="btn btn-secondary" href="/interns.html?tab=interns"><i class="fas fa-users"></i> Review & select interns</a>
-        <a class="btn btn-secondary" href="/interns.html?tab=material"><i class="fas fa-book-open"></i> Upload course material</a>
-        <a class="btn btn-secondary" href="/interns.html?tab=tasks"><i class="fas fa-tasks"></i> Create tasks</a>
-        <a class="btn btn-secondary" href="/interns.html?tab=assessments"><i class="fas fa-clipboard-check"></i> Create assessments</a>
-        <a class="btn btn-secondary" href="/interns.html?tab=progress"><i class="fas fa-chart-line"></i> Track intern progress</a>
-        <a class="btn btn-secondary" href="/interns.html?tab=certificates"><i class="fas fa-award"></i> Issue certificates</a>
-      </div>
-    </div>
-
     <div class="grid-2 mb-4">
       <div class="card">
         <div class="card-header"><h3><i class="fas fa-chart-bar"></i> Applications (Last 6 Months)</h3></div>
@@ -140,6 +126,8 @@
             <i class="fas fa-dollar-sign" style="font-size:24px;color:var(--warning)"></i>
             <span>Payroll</span>
           </button>
+          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/interns.html')"><i class="fas fa-graduation-cap" style="font-size:24px;color:var(--success)"></i><span>Internship Portal</span></button>
+          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/email_templates.html')"><i class="fas fa-envelope-open-text" style="font-size:24px;color:var(--primary)"></i><span>Email Templates</span></button>
           <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/employees.html')">
             <i class="fas fa-users" style="font-size:24px;color:var(--danger)"></i>
             <span>Employees</span>
