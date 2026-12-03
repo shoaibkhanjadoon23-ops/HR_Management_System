@@ -4,18 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Internship Portal - HRPro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/intern.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-  .emp-shell { max-width: 1240px; margin: 0 auto; padding: 30px 24px 64px; }
-  .emp-top { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:22px; flex-wrap:wrap; padding:26px 30px; border-radius:20px; color:#fff; background:linear-gradient(118deg,#142d4e 0%,#214f78 58%,#397da4 100%); box-shadow:0 16px 36px rgba(20,45,78,.16); position:relative; overflow:hidden; }
-  .emp-top:after { content:""; position:absolute; width:260px;height:260px;border:1px solid rgba(255,255,255,.14);border-radius:50%;right:-70px;top:-145px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025);pointer-events:none; }
-  .emp-top > div,.emp-top > button { position:relative;z-index:1; }
-  .emp-top h1 { font-size:clamp(1.45rem,2.5vw,2rem); color:#fff; letter-spacing:-.6px; font-weight:800; }
-  .emp-top #subhello { color:rgba(255,255,255,.78); margin-top:6px; }
-  .emp-top .btn { background:#fff;color:#1d466d;border:0;box-shadow:0 4px 12px rgba(0,0,0,.08); }
-  #joinedView { animation:portalRise .35s ease both; }
-  @keyframes portalRise { from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:translateY(0)} }
+  .emp-shell { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  .emp-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .emp-top h1 { font-size:1.4rem; color: var(--dark); }
   .pw-card { max-width: 460px; margin: 40px auto; }
   .hidden { display:none !important; }
   .stack { display:grid; gap:16px; }
@@ -40,39 +37,10 @@
   .bar.done > i { background:#059669; }
   .viewer { width:100%; max-height:70vh; background:#000; border-radius:10px; }
   .doc-frame { width:100%; height:70vh; border:1px solid var(--border); border-radius:10px; }
-  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; }
-  body { background:#f3f6fb !important; color:#24344b; }
-  .emp-nav { position:sticky;top:8px;z-index:20;gap:6px;padding:7px;border-radius:15px;border-color:#e5ebf3;box-shadow:0 5px 20px rgba(25,45,75,.055);scrollbar-width:thin; }
-  .emp-nav button { padding:11px 15px;border-radius:10px;transition:background .18s,color .18s,transform .18s; }
-  .emp-nav button:hover { background:#f3f7fc;color:#244e78;transform:translateY(-1px); }
-  .emp-nav button.active { background:#e8f1fb;color:#174a78;box-shadow:inset 0 0 0 1px #d6e5f5; }
-  .sec > .card,.stack > .card { border:1px solid #e5ebf3;border-radius:17px;box-shadow:0 5px 22px rgba(31,51,80,.045);overflow:hidden; }
-  .sec .card-header { padding:18px 22px;background:linear-gradient(180deg,#fff,#fbfcfe); }
-  .sec .card-header h3 { color:#243b58;font-size:15px; }
-  .sec .card-body { padding:22px; }
-  #sec-home .stack > .card .card-body { padding:28px; }
-  #jobTitle { font-size:clamp(1.3rem,2vw,1.8rem);font-weight:800;letter-spacing:-.45px; }
-  #jobDesc { color:#607086;line-height:1.75;max-width:900px; }
-  .stats-row .stat-card { border:1px solid #e5ebf3;border-radius:15px;padding:19px;background:linear-gradient(145deg,#fff,#fbfcff);box-shadow:0 5px 18px rgba(31,51,80,.04); }
-  .stats-row .stat-icon { width:46px;height:46px;border-radius:13px;background:#eaf2fb;color:#245782; }
-  .stats-row .stat-value { color:#1f3857;font-size:25px; }
-  .stats-row .stat-label { color:#718096;font-weight:600; }
-  .job-card,.mat,.sub-box { border:1px solid #e5ebf3;border-radius:15px;box-shadow:0 4px 16px rgba(31,51,80,.035);transition:transform .18s,box-shadow .18s,border-color .18s; }
-  .job-card:hover,.mat:not(.busy):hover,.sub-box:hover { transform:translateY(-2px);border-color:#cbd9e9;box-shadow:0 10px 24px rgba(31,51,80,.075); }
-  .job-card { padding:21px; }
-  .job-card h3,.mat h4,.sub-box h4 { color:#243b58;font-weight:750; }
-  .mat { padding:19px; }
-  .mat-ic { background:#eaf2fb;color:#245782; }
-  .pw-card { border:1px solid #e5ebf3;border-radius:18px;box-shadow:0 14px 38px rgba(31,51,80,.09);overflow:hidden; }
-  .pw-card .card-header { background:#f8fafd;padding:18px 22px; }
-  .viewer,.doc-frame { border-radius:13px; }
-  .empty-state { background:#fff;border:1px dashed #d7e1ed;border-radius:14px;padding:34px 20px;text-align:center;color:#718096; }
-  .empty-state i { color:#5d83a8;font-size:28px;margin-bottom:10px; }
-  @media(max-width:700px){.emp-shell{padding:16px 13px 42px}.emp-top{padding:21px;border-radius:16px}.emp-nav{position:static}.sec .card-body{padding:16px}.stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(max-width:420px){.stats-row{grid-template-columns:1fr}.emp-nav button{padding:10px 12px;font-size:13px}}
+  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
 </style>
 </head>
-<body style="background:var(--bg)">
+<body class="intern-ui">
 <div class="emp-shell">
 
   <!-- Forced password change (first login / after HR reset) -->
@@ -94,8 +62,11 @@
   <div id="dash" class="hidden">
     <div class="emp-top">
       <div>
-        <h1 id="hello">Welcome</h1>
-        <div class="text-sm text-light" id="subhello"></div>
+        <span class="brand-mark"><i class="fas fa-graduation-cap"></i></span>
+        <div>
+          <h1 id="hello">Welcome</h1>
+          <div class="text-sm text-light" id="subhello"></div>
+        </div>
       </div>
       <button class="btn btn-secondary" onclick="signOut()"><i class="fas fa-sign-out-alt"></i> Sign out</button>
     </div>
@@ -170,16 +141,7 @@ function toast(msg) {
   t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
 }
 
-const internGetCache = new Map();
 async function iReq(method, url, body) {
-  const cacheKey = `${localStorage.getItem('intern_token') || ''}:${url}`;
-  if (method === 'GET') {
-    const cached = internGetCache.get(cacheKey);
-    if (cached && Date.now() - cached.at < 12000) return cached.data;
-  } else {
-    // Any state change invalidates the short-lived portal snapshot.
-    internGetCache.clear();
-  }
   const res = await fetch(`${BACKEND_URL}${url}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
@@ -193,7 +155,6 @@ async function iReq(method, url, body) {
     throw new Error('password_change_required');
   }
   if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed');
-  if (method === 'GET') internGetCache.set(cacheKey, { at: Date.now(), data });
   return data;
 }
 function signOut() {
@@ -379,7 +340,7 @@ async function loadAttendance(){try{await refreshEligibleAttendance();const hist
 async function loadFileRequests(){try{const rows=await iReq('GET','/api/intern/file-requests');$('fileRequestList').innerHTML=rows.length?rows.map(r=>`<article class="sub-box"><h4>${esc(r.title)}</h4><p style="white-space:pre-wrap">${esc(r.instructions||'')}</p>${r.due_at?`<p class="text-xs text-light">Due: ${new Date(r.due_at).toLocaleString()}</p>`:''}<p class="text-sm">Status: <b>${esc(r.status)}</b>${r.feedback?' · HR: '+esc(r.feedback):''}</p>${['requested','revision_requested'].includes(r.status)?`<textarea id="reqText${r.id}" rows="2" placeholder="Optional response"></textarea><input type="file" id="reqFile${r.id}" style="margin:8px 0"><button class="btn btn-primary btn-sm" onclick="submitFileRequest(${r.id})">Submit requested file</button>`:''}</article>`).join(''):'<p class="text-sm text-light">No document requests from HR.</p>';}catch(e){toast(e.message);}}
 async function submitFileRequest(id){const fd=new FormData();fd.append('response_text',$('reqText'+id).value||'');const f=$('reqFile'+id).files[0];if(f)fd.append('file',f);try{const r=await fetch(BACKEND_URL+`/api/intern/file-requests/${id}/submit`,{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');toast(d.message);loadFileRequests();}catch(e){toast(e.message);}}
 async function downloadInternFile(url,filename){try{const r=await fetch(BACKEND_URL+url,{headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')}});if(!r.ok)throw new Error('Download failed');const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename||'certificate.pdf';a.click();URL.revokeObjectURL(a.href);}catch(e){toast(e.message);}}
-async function loadCertificates(){try{const rows=await iReq('GET','/api/intern/certificates');$('certificateList').innerHTML=rows.length?rows.map(c=>`<div class="sub-box"><h4>${esc(c.internship_title)}</h4><p class="text-sm">${esc(c.certificate_number)} · Issued ${new Date(c.issued_at).toLocaleDateString()}</p><button class="btn btn-primary btn-sm" onclick="downloadInternFile('${c.download_url}','${esc(c.certificate_number)}.pdf')">Download PDF</button></div>`).join(''):'<p class="text-sm text-light">Your certificates will appear here after HR finalizes your internship.</p>';}catch(e){toast(e.message);}}
+async function loadCertificates(){try{const rows=await iReq('GET','/api/intern/certificates');$('certificateList').innerHTML=rows.length?`<div class="cert-grid">${rows.map(c=>`<div class="cert-card"><div class="cert-seal"><i class="fas fa-award"></i></div><h4>${esc(c.internship_title)}</h4><div class="cert-meta">Issued ${new Date(c.issued_at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</div><div><code>${esc(c.certificate_number)}</code></div><button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="downloadInternFile('${c.download_url}','${esc(c.certificate_number)}.pdf')"><i class="fas fa-download"></i> Download PDF</button></div>`).join('')}</div>`:'<div class="empty-state"><i class="fas fa-award"></i><h3>No certificates yet</h3><p>Your certificate appears here after HR finalizes your internship.</p></div>';}catch(e){toast(e.message);}}
 
 // ───────────── start ─────────────
 (async function init() {
