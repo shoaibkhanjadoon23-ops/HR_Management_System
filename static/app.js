@@ -243,11 +243,61 @@ function logout() {
   window.location.href = '/login.html';
 }
 
-// ── Sidebar toggle (mobile) ────────────────────────────────
-function toggleSidebar() {
-  const sidebar = document.getElementById('sidebar');
-  if (sidebar) sidebar.classList.toggle('open');
+// ── Sidebar open / close (mobile drawer + desktop collapse) ─────────────────
+const _isMobileView = () => window.matchMedia('(max-width: 768px)').matches;
+
+function openSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (!sb) return;
+  if (_isMobileView()) { sb.classList.add('open'); document.body.classList.add('sidebar-open'); }
+  else { document.body.classList.remove('sidebar-collapsed'); try { localStorage.setItem('sidebarCollapsed', '0'); } catch (e) {} }
 }
+function closeSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (!sb) return;
+  if (_isMobileView()) { sb.classList.remove('open'); document.body.classList.remove('sidebar-open'); }
+  else { document.body.classList.add('sidebar-collapsed'); try { localStorage.setItem('sidebarCollapsed', '1'); } catch (e) {} }
+}
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (!sb) return;
+  const isOpen = _isMobileView() ? sb.classList.contains('open') : !document.body.classList.contains('sidebar-collapsed');
+  isOpen ? closeSidebar() : openSidebar();
+}
+
+// Adds the close (X) button and the dark backdrop to the sidebar on every page that has one.
+function initSidebarControls() {
+  const sb = document.getElementById('sidebar');
+  if (!sb || sb.dataset.controls) return;
+  sb.dataset.controls = '1';
+
+  const logo = sb.querySelector('.sidebar-logo');
+  if (logo && !logo.querySelector('.sidebar-close')) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sidebar-close';
+    btn.title = 'Close menu';
+    btn.setAttribute('aria-label', 'Close menu');
+    btn.innerHTML = '<i class="fas fa-times"></i>';
+    btn.addEventListener('click', closeSidebar);
+    logo.appendChild(btn);
+  }
+
+  if (!document.querySelector('.sidebar-overlay')) {
+    const ov = document.createElement('div');
+    ov.className = 'sidebar-overlay';
+    ov.addEventListener('click', closeSidebar);
+    document.body.appendChild(ov);
+  }
+
+  // Remember the desktop choice; always start with the drawer closed on phones.
+  try { if (!_isMobileView() && localStorage.getItem('sidebarCollapsed') === '1') document.body.classList.add('sidebar-collapsed'); } catch (e) {}
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && _isMobileView()) closeSidebar(); });
+  // Tapping a menu link on a phone closes the drawer.
+  sb.addEventListener('click', e => { if (_isMobileView() && e.target.closest('a.nav-item')) closeSidebar(); });
+  window.addEventListener('resize', () => { if (!_isMobileView()) { sb.classList.remove('open'); document.body.classList.remove('sidebar-open'); } });
+}
+document.addEventListener('DOMContentLoaded', initSidebarControls);
 
 // ── Copy to clipboard ─────────────────────────────────────
 function copyToClipboard(text) {
