@@ -344,12 +344,12 @@ function renderAssessments() {
                 ? '<span class="mode-badge locked"><i class="fas fa-lock"></i> Code Required</span>'
                 : '<span class="mode-badge open"><i class="fas fa-lock-open"></i> Open Access</span>'}
             </div>
-            <div class="flex gap-2 justify-between">
-              <div>
+            <div class="assessment-actions">
+              <div class="assessment-primary-actions">
                 <button class="btn btn-sm btn-secondary"
                         data-link="${escapeAttr(fixedLink)}"
                         onclick="event.stopPropagation();copyToClipboard(this.dataset.link)"
-                        title="Copy link"><i class="fas fa-link"></i></button>
+                        title="Copy link" aria-label="Copy assessment link"><i class="fas fa-link"></i></button>
                 <button class="btn btn-sm btn-info"
                         data-assessment-id="${a.id}"
                         data-title="${escapeAttr(a.title)}"
@@ -357,24 +357,25 @@ function renderAssessments() {
                   <i class="fas fa-chart-bar"></i> Results
                 </button>
               </div>
-              <div style="display:flex;gap:6px">
+              <div class="assessment-manage-actions">
                 <button class="btn btn-sm btn-secondary"
                         onclick="openDeadlineModal(${a.id})"
-                        title="Change submission deadline"><i class="fas fa-calendar-alt"></i></button>
+                        title="Change submission deadline" aria-label="Change submission deadline"><i class="fas fa-calendar-alt"></i></button>
                 <button class="btn btn-sm btn-secondary"
                         onclick="toggleActive(${a.id},${!a.is_active})"
-                        title="${a.is_active ? 'Deactivate' : 'Activate'}">
+                        title="${a.is_active ? 'Deactivate' : 'Activate'}" aria-label="${a.is_active ? 'Deactivate' : 'Activate'}">
                   ${a.is_active ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>'}
                 </button>
                 <button class="btn btn-sm btn-secondary"
                         onclick="toggleRequireCode(${a.id},${!requireCode})"
-                        title="${requireCode ? 'Switch to open access (no code)' : 'Require application code'}">
+                        title="${requireCode ? 'Switch to open access (no code)' : 'Require application code'}"
+                        aria-label="${requireCode ? 'Switch to open access' : 'Require application code'}">
                   <i class="fas ${requireCode ? 'fa-lock-open' : 'fa-lock'}"></i>
                 </button>
-                <button class="btn btn-sm btn-danger" onclick="confirmDeleteAssessment(${a.id})" title="Delete Assessment"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-sm btn-danger" onclick="confirmDeleteAssessment(${a.id})" title="Delete Assessment" aria-label="Delete assessment"><i class="fas fa-trash"></i></button>
               </div>
             </div>
-            <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
+            <div class="assessment-share-link" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
               <i class="fas fa-link"></i> <span style="color:var(--text-light)">${escapeHtml(fixedLink)}</span>
             </div>
           </div>
