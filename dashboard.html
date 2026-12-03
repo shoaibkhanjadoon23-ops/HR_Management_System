@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
-<body>
+<body class="page-dashboard">
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
@@ -90,14 +90,14 @@
       <div class="card">
         <div class="card-header"><h3><i class="fas fa-chart-bar"></i> Applications (Last 6 Months)</h3></div>
         <div class="card-body">
-          <canvas id="appChart" style="width:100%;height:200px"></canvas>
+          <canvas id="appChart" style="width:100%;height:180px"></canvas>
         </div>
       </div>
       <div class="card">
         <div class="card-header"><h3><i class="fas fa-chart-pie"></i> Application Status</h3></div>
-        <div class="card-body" style="display:flex;align-items:center;gap:20px">
-          <canvas id="statusChart" style="width:180px;height:180px;flex-shrink:0"></canvas>
-          <div id="statusLegend" style="font-size:13px;display:flex;flex-direction:column;gap:8px"></div>
+        <div class="card-body" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+          <canvas id="statusChart" style="width:160px;height:160px;flex-shrink:0"></canvas>
+          <div id="statusLegend" style="font-size:12.5px;display:flex;flex-direction:column;gap:8px"></div>
         </div>
       </div>
     </div>
@@ -105,31 +105,31 @@
     <div class="grid-2">
       <div class="card">
         <div class="card-header"><h3><i class="fas fa-bolt"></i> Quick Actions</h3></div>
-        <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/jobs.html')">
-            <i class="fas fa-plus-circle" style="font-size:24px;color:var(--primary)"></i>
+        <div class="card-body" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px">
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/jobs.html')">
+            <i class="fas fa-plus-circle" style="color:var(--primary)"></i>
             <span>Create Job</span>
           </button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/applications.html')">
-            <i class="fas fa-file-alt" style="font-size:24px;color:var(--info)"></i>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/applications.html')">
+            <i class="fas fa-file-alt" style="color:var(--info)"></i>
             <span>Applications</span>
           </button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/assessments.html')">
-            <i class="fas fa-clipboard-check" style="font-size:24px;color:var(--success)"></i>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/assessments.html')">
+            <i class="fas fa-clipboard-check" style="color:var(--success)"></i>
             <span>Assessments</span>
           </button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/interviews.html')">
-            <i class="fas fa-video" style="font-size:24px;color:var(--secondary)"></i>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/interviews.html')">
+            <i class="fas fa-video" style="color:var(--secondary)"></i>
             <span>Interviews</span>
           </button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/payroll.html')">
-            <i class="fas fa-dollar-sign" style="font-size:24px;color:var(--warning)"></i>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/payroll.html')">
+            <i class="fas fa-dollar-sign" style="color:var(--warning)"></i>
             <span>Payroll</span>
           </button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/interns.html')"><i class="fas fa-graduation-cap" style="font-size:24px;color:var(--success)"></i><span>Internship Portal</span></button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/email_templates.html')"><i class="fas fa-envelope-open-text" style="font-size:24px;color:var(--primary)"></i><span>Email Templates</span></button>
-          <button class="btn btn-secondary" style="flex-direction:column;height:80px;gap:6px" onclick="navigate('/employees.html')">
-            <i class="fas fa-users" style="font-size:24px;color:var(--danger)"></i>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/interns.html')"><i class="fas fa-graduation-cap" style="color:var(--success)"></i><span>Internship Portal</span></button>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/email_templates.html')"><i class="fas fa-envelope-open-text" style="color:var(--primary)"></i><span>Email Templates</span></button>
+          <button class="btn btn-secondary quick-btn" onclick="navigate('/employees.html')">
+            <i class="fas fa-users" style="color:var(--danger)"></i>
             <span>Employees</span>
           </button>
         </div>
@@ -178,6 +178,30 @@ async function deleteAccount() {
   }
 }
 
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderRecent(list) {
+  const box = document.getElementById('recentApps');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-state" style="padding:36px 20px"><i class="fas fa-inbox"></i><p>No applications yet</p></div>';
+    return;
+  }
+  box.innerHTML = '<div class="recent-list">' + list.map(a => {
+    const name = a.applicant_name || 'Unknown';
+    const initials = name.split(' ').filter(Boolean).map(n => n[0]).join('').substring(0, 2).toUpperCase() || '?';
+    return `<div class="recent-row" onclick="navigate('/applications.html')">
+      <div class="recent-avatar">${esc(initials)}</div>
+      <div class="recent-main">
+        <div class="recent-name">${esc(name)}</div>
+        <div class="recent-sub">${esc(a.job_title || '')}${a.applicant_email ? ' · ' + esc(a.applicant_email) : ''}</div>
+      </div>
+      <div class="recent-status">${statusBadge(a.status || 'pending')}</div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
 async function loadDashboard() {
   try {
     const stats = await API.get('/api/dashboard/stats');
@@ -213,17 +237,14 @@ async function loadDashboard() {
       ).join('');
     }, 150);
 
-    const apps = await API.get('/api/applications');
-    const recent = apps.slice(0, 5);
-    document.getElementById('recentApps').innerHTML = recent.length ? `
-      <table><thead><tr><th>Applicant</th><th>Job</th><th>Status</th></tr></thead>
-      <tbody>${recent.map(a => `
-        <tr style="cursor:pointer" onclick="navigate('/applications.html')">
-          <td><div class="font-bold" style="font-size:13px">${a.applicant_name}</div><div class="text-xs text-light">${a.applicant_email}</div></td>
-          <td class="text-sm">${a.job_title}</td>
-          <td>${statusBadge(a.status)}</td>
-        </tr>`).join('')}
-      </tbody></table>` : '<div class="empty-state"><i class="fas fa-inbox"></i><p>No applications yet</p></div>';
+    // Recent applications come with the stats response. Older backends don't send them,
+    // so fall back to the (light) applications list.
+    let recent = stats.recent_applications;
+    if (!Array.isArray(recent)) {
+      const apps = await API.get('/api/applications?lite=true');
+      recent = apps.slice(0, 5);
+    }
+    renderRecent(recent);
   } catch(e) {
     showToast('Error loading dashboard: ' + e.message, 'error');
   }
