@@ -27,22 +27,35 @@
 </head>
 <body>
 <div class="sidebar" id="sidebar">
-  <div class="sidebar-logo"><div class="logo-icon"><i class="fas fa-users-cog"></i></div><h2>HR<span>Pro</span></h2></div>
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
   <nav class="sidebar-nav">
-    <div class="nav-section"><div class="nav-section-title">Main</div>
-      <a href="/dashboard.html" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
-      <a href="/jobs.html" class="nav-item"><i class="fas fa-briefcase"></i> Job Postings</a>
-      <a href="/applications.html" class="nav-item"><i class="fas fa-file-alt"></i> Applications</a>
+    <div class="nav-section">
+      <div class="nav-section-title">Main</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+      <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
     </div>
-    <div class="nav-section"><div class="nav-section-title">Recruitment</div>
-      <a href="/assessments.html" class="nav-item"><i class="fas fa-clipboard-check"></i> Assessments</a>
-      <a href="/interviews.html" class="nav-item active"><i class="fas fa-video"></i> Interviews</a>
+    <div class="nav-section">
+      <div class="nav-section-title">Recruitment</div>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
-    <div class="nav-section"><div class="nav-section-title">HR</div>
-      <a href="/employees.html" class="nav-item"><i class="fas fa-users"></i> Employees</a>
-      <a href="/payroll.html" class="nav-item"><i class="fas fa-dollar-sign"></i> Payroll</a>
+    <div class="nav-section">
+      <div class="nav-section-title">People</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-list-check"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
     </div>
-    <div class="nav-section"><div class="nav-section-title">Account</div>
+    <div class="nav-section">
+      <div class="nav-section-title">Account</div>
       <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
     </div>
   </nav>
@@ -194,11 +207,19 @@ function renderAll() {
     const isAi = i.type === 'ai';
     const d = i.scheduled_date ? new Date(i.scheduled_date) : null;
     const app = findApp(i.application_id);
-    const isHired = !!(app && app.status === 'hired') || i.application_status === 'hired' || i.status === 'hired';
-    const isFinalized = isHired || (app && ['rejected','offer_sent','offer_accepted'].includes(app.status));
-    const offerEnabled = app && app.status === 'interview_passed';
-    const visibleStatus = isHired ? 'hired' : (app && app.status === 'rejected' ? 'rejected' : i.status);
-    const visibleStatusLabel = visibleStatus.replace(/_/g,' ').toUpperCase();
+    // Single source of truth for where this candidate is in the pipeline.
+    const appStatus = (app && app.status) || i.application_status || '';
+    const isHired = appStatus === 'hired' || i.status === 'hired';
+    const offerStage = ['offer_sent', 'offer_accepted', 'offer_declined', 'offer_rejected'].includes(appStatus);
+    const isRejected = appStatus === 'rejected';
+    const isFinalized = isHired || offerStage || isRejected;      // no more decisions / reschedule / reject
+    const isPassed = appStatus === 'interview_passed';
+    const offerEnabled = isPassed;
+    const aiReview = !isFinalized && isAi && i.status === 'completed' && !isPassed;   // Confirm Pass/Fail already shown
+    const visibleStatus = isHired ? 'hired' : (offerStage ? appStatus : (isRejected ? 'rejected' : (isPassed ? 'interview_passed' : i.status)));
+    const visibleStatusLabel = String(visibleStatus).replace(/_/g,' ').toUpperCase();
+    const goodStatus = ['hired','completed','passed','interview_passed','offer_sent','offer_accepted'];
+    const badStatus = ['auto_submitted','failed','rejected','offer_declined','offer_rejected'];
 
     return `
       <div class="card mb-4">
@@ -209,7 +230,7 @@ function renderAll() {
               <div class="text-sm text-light">${escapeHtml(i.job_title)}</div>
               <div class="mt-2 flex gap-2" style="flex-wrap:wrap">
                 <span class="badge ${isAi ? 'badge-interview' : 'badge-shortlisted'}">${isAi ? '🤖 AI Video' : '💼 Custom'}</span>
-                <span class="badge ${visibleStatus === 'hired' ? 'badge-active' : (visibleStatus === 'completed' || visibleStatus === 'passed' || visibleStatus === 'interview_passed') ? 'badge-active' : (visibleStatus === 'auto_submitted' || visibleStatus === 'failed' || visibleStatus === 'rejected') ? 'badge-rejected' : 'badge-pending'}">${visibleStatusLabel}</span>
+                <span class="badge ${goodStatus.includes(visibleStatus) ? 'badge-active' : badStatus.includes(visibleStatus) ? 'badge-rejected' : 'badge-pending'}">${visibleStatusLabel}</span>
                 ${i.job_type && String(i.job_type).toLowerCase().includes('intern') ? '<span class="badge badge-interview">INTERNSHIP</span>' : ''}
                 ${d ? `<span class="text-xs text-light"><i class="fas fa-clock"></i> ${d.toLocaleString()}</span>` : ''}
               </div>
@@ -219,10 +240,10 @@ function renderAll() {
               ${isAi && (i.status === 'completed' || i.status === 'auto_submitted') ? `
                 <button class="btn btn-sm btn-primary" onclick="viewMarksheet(${i.id})"><i class="fas fa-list"></i> Marksheet</button>
               ` : ''}
-              ${!isHired && isAi && i.status === 'completed' && i.application_status !== 'interview_passed' ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'ai','passed')"><i class="fas fa-check"></i> Confirm Pass</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'ai','failed')"><i class="fas fa-times"></i> Confirm Fail</button>` : ''}
+              ${aiReview ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'ai','passed')"><i class="fas fa-check"></i> Confirm Pass</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'ai','failed')"><i class="fas fa-times"></i> Confirm Fail</button>` : ''}
               ${!isFinalized ? `
                 <button class="btn btn-sm btn-warning" onclick="openRescheduleModal(${i.application_id}, '${i.type}')" title="Reschedule"><i class="fas fa-redo"></i> Reschedule</button>
-                ${i.application_status !== 'interview_passed' ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>` : `<button class="btn btn-sm btn-success" onclick="moveToOffer(${i.application_id})"><i class="fas fa-arrow-right"></i> Move to Offer</button>`}
+                ${isPassed ? `<button class="btn btn-sm btn-success" onclick="moveToOffer(${i.application_id})"><i class="fas fa-arrow-right"></i> Move to Offer</button>` : (aiReview ? '' : `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>`)}
               ` : ''}
               <button class="btn btn-sm btn-info" onclick="openCE('${(i.applicant_email||'').replace(/'/g,"\\'")}','${(i.applicant_name||'').replace(/'/g,"\\'")}')" title="Send Email"><i class="fas fa-envelope"></i></button>
               ${!isFinalized ? `
