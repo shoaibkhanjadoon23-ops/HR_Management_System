@@ -11,7 +11,24 @@ const API = {
   token: () => localStorage.getItem('token'),
   user: () => JSON.parse(localStorage.getItem('user') || 'null'),
 
-  async req(method, url, body = null) {
+  // Short-lived GET cache: identical requests made within a few seconds (several widgets asking for the same list,
+  // quick tab switches) share one network call. Any write (POST/PUT/PATCH/DELETE) clears it. Live endpoints are never cached.
+  _cache: new Map(),
+  _TTL: 10000,
+  _LIVE: /\/(live|state|heartbeat)(\?|$)|\/monitoring\//,
+  req(method, url, body = null) {
+    const m = String(method).toUpperCase();
+    if (m !== 'GET') { this._cache.clear(); return this._fetch(method, url, body); }
+    if (this._LIVE.test(url)) return this._fetch(method, url, body);
+    const key = this.token() + '|' + url, hit = this._cache.get(key);
+    if (hit && Date.now() - hit.t < this._TTL) return hit.p.then(d => JSON.parse(JSON.stringify(d)));
+    const p = this._fetch(method, url, body);
+    this._cache.set(key, { t: Date.now(), p });
+    p.catch(() => this._cache.delete(key));
+    return p.then(d => JSON.parse(JSON.stringify(d)));
+  },
+
+  async _fetch(method, url, body = null) {
     // Prefix every API call with the backend URL
     const fullUrl = url.startsWith('http') ? url : `${BACKEND_URL}${url}`;
     const opts = {
@@ -74,6 +91,17 @@ const API = {
   put: (url, body) => API.req('PUT', url, body),
   delete: (url) => API.req('DELETE', url),
 };
+
+// Pages also upload files with a bare fetch(); those writes must clear the GET cache too, before AND after they finish.
+(function () {
+  const orig = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    if (m === 'GET' || m === 'HEAD') return orig(input, init);
+    API._cache.clear();
+    return orig(input, init).finally(() => API._cache.clear());
+  };
+})();
 
 // ── Auth Guard ────────────────────────────────────────────
 function requireAuth() {
