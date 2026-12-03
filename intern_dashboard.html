@@ -141,7 +141,28 @@ function toast(msg) {
   t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
 }
 
-async function iReq(method, url, body) {
+// Short-lived GET cache: the dashboard asks for the same lists from several places (home, attendance, tasks).
+// Identical requests within 15 s share one network call; any write clears the cache.
+const _iCache = new Map();
+(function () {   // file uploads use a bare fetch(); clear the cache around them as well
+  const orig = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    if (m === 'GET' || m === 'HEAD') return orig(input, init);
+    _iCache.clear();
+    return orig(input, init).finally(() => _iCache.clear());
+  };
+})();
+function iReq(method, url, body) {
+  if (method !== 'GET') { _iCache.clear(); return iReqRaw(method, url, body); }
+  const hit = _iCache.get(url);
+  if (hit && Date.now() - hit.t < 15000) return hit.p.then(d => JSON.parse(JSON.stringify(d)));
+  const p = iReqRaw(method, url, body);
+  _iCache.set(url, { t: Date.now(), p });
+  p.catch(() => _iCache.delete(url));
+  return p.then(d => JSON.parse(JSON.stringify(d)));
+}
+async function iReqRaw(method, url, body) {
   const res = await fetch(`${BACKEND_URL}${url}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
