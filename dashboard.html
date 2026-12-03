@@ -20,26 +20,26 @@
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
       <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
-      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Recruitment</div>
       <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
       <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
-      <div class="nav-section-title">HR</div>
+      <div class="nav-section-title">People</div>
       <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
       <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-list-check"></i> Tasks</a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Account</div>
       <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
-      <!-- Add this in the Account section of the sidebar nav -->
-<a href="#" class="nav-item" onclick="deleteAccount()" 
-   style="color:var(--danger)">
-  <i class="fas fa-trash"></i> Delete Account
-</a>
+      <a href="#" class="nav-item" onclick="deleteAccount()" style="color:var(--danger)"><i class="fas fa-trash"></i> Delete Account</a>
     </div>
   </nav>
   <div class="sidebar-user" id="sidebarUser"></div>
@@ -200,6 +200,7 @@ async function loadDashboard() {
       { label: 'Shortlisted', value: stats.shortlisted, color: '#3b82f6' },
       { label: 'Hired', value: stats.hired, color: '#10b981' },
       { label: 'Rejected', value: stats.rejected, color: '#ef4444' },
+      { label: 'In progress', value: Math.max(0, (stats.total_applications || 0) - (stats.pending || 0) - (stats.shortlisted || 0) - (stats.hired || 0) - (stats.rejected || 0)), color: '#8b5cf6' },
     ].filter(s => s.value > 0);
     
     setTimeout(() => {
