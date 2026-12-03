@@ -6,10 +6,6 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 <style>
-  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 10px; padding: 4px; margin-bottom: 20px; border: 1px solid var(--border); overflow-x: auto; }
-  .tab { padding: 10px 20px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-light); white-space: nowrap; cursor: pointer; transition: all 0.2s; }
-  .tab:hover { color: var(--primary); }
-  .tab.active { background: white; color: var(--primary); box-shadow: var(--shadow); }
   .tab-content { display: none; }
   .tab-content.active { display: block; }
   .thread { display:flex; flex-direction:column; gap:10px; }
@@ -32,27 +28,11 @@
 
   /* Internship workspace refresh */
   :root { --intern-ink:#17243a; --intern-muted:#718096; --intern-line:#e5eaf2; }
-  .main-content { background:#f5f7fb; }
-  .page-content { max-width:1600px; margin:0 auto; }
-  .page-header { background:linear-gradient(120deg,#142d4e 0%,#244b75 58%,#3976a2 100%); color:#fff; border-radius:18px; padding:26px 30px; margin-bottom:22px; box-shadow:0 12px 32px rgba(22,49,79,.14); position:relative; overflow:hidden; }
+  .page-header { background:linear-gradient(120deg,#1b1846 0%,#3b3a9e 55%,#6366f1 100%); color:#fff; border-radius:18px; padding:26px 30px; margin-bottom:22px; box-shadow:0 12px 32px rgba(49,46,129,.22); position:relative; overflow:hidden; }
   .page-header:after { content:""; position:absolute; width:260px;height:260px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-55px;top:-130px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); }
   .page-header h1 { color:#fff; font-size:25px; letter-spacing:-.5px; margin:0 0 6px; }
   .page-header p { color:rgba(255,255,255,.78); margin:0; max-width:760px; }
-  .page-header .btn { position:relative;z-index:1;background:#fff;color:#1e4267;border:0;font-weight:700; }
-  .tabs { background:#fff; border:1px solid #e7ebf2; border-radius:13px; padding:6px; gap:5px; margin-bottom:20px; box-shadow:0 3px 12px rgba(25,45,75,.04); scrollbar-width:thin; }
-  .tab { padding:11px 15px; font-size:13px; border-radius:9px; color:#64748b; }
-  .tab.active { background:#eaf2fb; color:#174a78; box-shadow:none; }
-  .tab:hover { background:#f3f7fc; }
-  .card { border:1px solid #e7ebf2; border-radius:14px; box-shadow:0 4px 18px rgba(26,45,75,.045); overflow:hidden; }
-  .card-header { padding:17px 20px; border-bottom:1px solid #edf0f5; }
-  .card-body { padding:20px; }
-  .filters-bar { background:#fff; border:1px solid #e7ebf2; border-radius:13px; padding:15px 17px; margin-bottom:15px; box-shadow:0 3px 12px rgba(25,45,75,.035); }
-  .form-group label,.filter-group label { color:#40516a; font-size:12px; font-weight:700; letter-spacing:.2px; }
-  .form-group input:not([type=color]):not([type=checkbox]),.form-group select,.form-group textarea,.filter-group input,.filter-group select { border:1px solid #dce3ed; border-radius:9px; min-height:41px; background:#fff; }
-  .btn { border-radius:9px; font-weight:650; }
-  .table-wrapper { border-radius:14px; }
-  table thead th { background:#f7f9fc; color:#61718a; font-size:11px; text-transform:uppercase; letter-spacing:.55px; }
-  table tbody tr:hover { background:#f8fbff; }
+  .page-header .btn { position:relative;z-index:1;background:#fff;color:#312e81;border:0;font-weight:700; }
   .sub-box { border:1px solid #e7ebf2; border-radius:12px; padding:15px 17px; background:#fff; }
   .picklist { background:#fbfcfe; border:1px solid #e4e9f1; border-radius:11px; padding:10px 14px; }
   /* Certificate studio */
@@ -138,22 +118,21 @@
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
       <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
-      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Recruitment</div>
       <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
       <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
     </div>
     <div class="nav-section">
-      <div class="nav-section-title">HR</div>
+      <div class="nav-section-title">People</div>
       <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
       <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
-      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-tasks"></i> Tasks</a>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-list-check"></i> Tasks</a>
       <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i> Leave</a>
       <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i> Announcements</a>
       <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i> Monitoring</a>
-      <a href="/interns.html" class="nav-item active" data-path="/interns"><i class="fas fa-graduation-cap"></i> Interns</a>
     </div>
     <div class="nav-section">
       <div class="nav-section-title">Account</div>
