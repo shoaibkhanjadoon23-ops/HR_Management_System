@@ -640,3 +640,55 @@ td .font-bold, td b, td strong { color: var(--dark); }
 /* checkbox-style form groups (e.g. "Remote Work Allowed") sit on one line */
 .form-group:has(> input[type=checkbox]) { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 10px; }
 .form-group:has(> input[type=checkbox]) label { margin: 0; }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   UI FIXES (sidebar close button, compact dashboard, recent applications)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Sidebar: close button + backdrop + desktop collapse */
+.sidebar-logo { position: relative; }
+.sidebar-close { margin-left: auto; width: 34px; height: 34px; min-width: 34px; min-height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,.75); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); font-size: 15px; transition: background .15s, color .15s, transform .15s; flex-shrink: 0; }
+.sidebar-close:hover { background: rgba(255,255,255,.18); color: #fff; transform: rotate(90deg); }
+.sidebar-toggle { display: flex; }                         /* hamburger is always available, so a closed sidebar can be reopened */
+.sidebar { transition: transform .28s ease; }
+.main-content { transition: margin-left .28s ease; min-width: 0; }
+body.sidebar-collapsed .sidebar { transform: translateX(-100%); box-shadow: none; }
+body.sidebar-collapsed .main-content { margin-left: 0; }
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(15,13,45,.55); z-index: 99; opacity: 0; transition: opacity .25s; }
+@media (max-width: 768px) {
+  .sidebar { width: min(82vw, 300px); }
+  .sidebar.open { box-shadow: 8px 0 40px rgba(0,0,0,.3); }  /* replaces the old shadow-as-backdrop trick */
+  .sidebar-overlay { display: block; pointer-events: none; }
+  body.sidebar-open .sidebar-overlay { opacity: 1; pointer-events: auto; }
+  body.sidebar-open { overflow: hidden; }
+}
+
+/* Dashboard: smaller, calmer text */
+.page-dashboard .page-header { margin-bottom: 18px; }
+.page-dashboard .page-header h1 { font-size: 20px; font-weight: 700; }
+.page-dashboard .page-header p { font-size: 12.5px; }
+.page-dashboard .stats-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.page-dashboard .stat-card { padding: 14px 16px; gap: 12px; }
+.page-dashboard .stat-icon { width: 42px; height: 42px; border-radius: 11px; font-size: 17px; }
+.page-dashboard .stat-value { font-size: 20px; font-weight: 700; }
+.page-dashboard .stat-label { font-size: 11.5px; margin-top: 3px; }
+.page-dashboard .card-header { padding: 12px 16px; }
+.page-dashboard .card-header h3 { font-size: 13.5px; }
+.page-dashboard .card-body { padding: 16px; }
+.page-dashboard .btn { font-size: 13px; padding: 8px 16px; }
+.page-dashboard .quick-btn { flex-direction: column; height: 72px; gap: 6px; font-size: 12px; justify-content: center; }
+.page-dashboard .quick-btn i { font-size: 20px; }
+.page-dashboard .grid-2 > * { min-width: 0; }              /* lets cards shrink instead of pushing content off-screen */
+
+/* Recent applications: compact rows so the status badge is always visible */
+.recent-list { display: flex; flex-direction: column; }
+.recent-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid #eef0f8; cursor: pointer; transition: background .15s; }
+.recent-row:last-child { border-bottom: 0; }
+.recent-row:hover { background: #f8faff; }
+.recent-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.recent-main { flex: 1; min-width: 0; }
+.recent-name { font-size: 13px; font-weight: 600; color: var(--dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-sub { font-size: 11.5px; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-status { flex-shrink: 0; }
+@media (max-width: 480px) { .recent-row { padding: 10px 12px; gap: 10px; } .recent-avatar { display: none; } }
