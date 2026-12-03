@@ -3,66 +3,163 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login - HR Management System</title>
-<link rel="stylesheet" href="/static/style.css">
+<title>Sign in - HRPro</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --primary: #6366f1; --primary-dark: #4f46e5; --secondary: #8b5cf6;
+    --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f6f7fb;
+    --gradient: linear-gradient(135deg, #6366f1, #8b5cf6);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink); background: var(--bg);
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; border: 0; background: none; }
+
+  /* ── Brand panel ───────────────────────────── */
+  .brand {
+    position: relative; overflow: hidden; color: #fff; padding: 48px 56px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: radial-gradient(1200px 600px at 0% 0%, #4338ca 0%, transparent 60%),
+                radial-gradient(900px 600px at 100% 100%, #7c3aed 0%, transparent 55%),
+                #1e1b4b;
+  }
+  .brand::before, .brand::after { content: ''; position: absolute; border-radius: 50%; filter: blur(60px); opacity: .5; pointer-events: none; }
+  .brand::before { width: 320px; height: 320px; background: #6366f1; top: -80px; right: -60px; animation: float 9s ease-in-out infinite; }
+  .brand::after { width: 280px; height: 280px; background: #a855f7; bottom: -80px; left: 10%; animation: float 11s ease-in-out infinite reverse; }
+  @keyframes float { 50% { transform: translate(24px, -18px); } }
+  .brand > * { position: relative; z-index: 1; }
+  .logo { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .logo-icon { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 19px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(6px); }
+  .logo span { color: #c7d2fe; }
+  .brand h2 { font-size: clamp(26px, 3vw, 38px); line-height: 1.15; font-weight: 800; letter-spacing: -.03em; max-width: 460px; }
+  .brand h2 em { font-style: normal; background: linear-gradient(90deg, #c7d2fe, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .brand p.lead { margin-top: 14px; color: rgba(255,255,255,.72); font-size: 15px; line-height: 1.6; max-width: 440px; }
+  .features { margin-top: 30px; display: grid; gap: 12px; max-width: 460px; }
+  .feature { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); font-size: 14px; color: rgba(255,255,255,.92); }
+  .feature i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #e0e7ff; font-size: 14px; flex-shrink: 0; }
+  .brand footer { font-size: 12.5px; color: rgba(255,255,255,.5); }
+
+  /* ── Form panel ────────────────────────────── */
+  .panel { display: flex; align-items: center; justify-content: center; padding: 32px 24px; }
+  .form-wrap { width: 100%; max-width: 410px; }
+  .mobile-logo { display: none; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; margin-bottom: 28px; }
+  .mobile-logo .logo-icon { width: 38px; height: 38px; font-size: 16px; color: #fff; background: var(--gradient); border: 0; }
+  .mobile-logo span { color: var(--primary); }
+  h1 { font-size: 27px; font-weight: 800; letter-spacing: -.03em; }
+  .sub { margin-top: 6px; color: var(--muted); font-size: 14.5px; }
+
+  .field { margin-top: 20px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; color: #334155; }
+  .input { position: relative; }
+  .input > i.lead { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 14px; pointer-events: none; transition: color .15s; }
+  .input input {
+    width: 100%; height: 48px; padding: 0 44px 0 42px; font-size: 14.5px; color: var(--ink);
+    background: #fff; border: 1.5px solid var(--line); border-radius: 12px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input input::placeholder { color: #a3aec2; }
+  .input input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99,102,241,.14); }
+  .input:focus-within > i.lead { color: var(--primary); }
+  .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border-radius: 9px; color: #94a3b8; display: grid; place-items: center; }
+  .eye:hover { color: var(--primary); background: #f1f5f9; }
+
+  .error { display: none; margin-top: 16px; padding: 11px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; font-size: 13.5px; align-items: center; gap: 9px; }
+  .error.show { display: flex; }
+  .hint { display: none; margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca; font-size: 13px; align-items: center; gap: 9px; }
+  .hint.show { display: flex; }
+
+  .submit {
+    margin-top: 24px; width: 100%; height: 50px; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 700;
+    background: var(--gradient); box-shadow: 0 10px 24px rgba(99,102,241,.35);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+  }
+  .submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(99,102,241,.42); }
+  .submit:disabled { opacity: .75; cursor: not-allowed; }
+
+  .divider { display: flex; align-items: center; gap: 12px; margin: 26px 0 18px; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .links { display: grid; gap: 10px; }
+  .link-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 13.5px; color: #475569; transition: border-color .15s, transform .15s; }
+  .link-card:hover { border-color: #c7d2fe; transform: translateY(-1px); }
+  .link-card b { color: var(--primary-dark); font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+
+  @media (max-width: 900px) {
+    body { grid-template-columns: 1fr; background: linear-gradient(180deg, #eef0ff 0%, var(--bg) 40%); }
+    .brand { display: none; }
+    .mobile-logo { display: flex; }
+    .panel { align-items: flex-start; padding-top: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
-<body class="auth-body">
-<div class="auth-container">
-  <div class="auth-card">
-    <div class="auth-logo">
-      <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
-      <h1>HR<span>Pro</span></h1>
-      <p>Human Resource Management System</p>
+<body>
+
+<aside class="brand">
+  <div class="logo"><div class="logo-icon"><i class="fas fa-users-cog"></i></div><div>HR<span>Pro</span></div></div>
+
+  <div>
+    <h2>Hire, onboard and manage your team — <em>all in one place.</em></h2>
+    <p class="lead">From the first application to the final payslip, HRPro keeps every step of your people process simple and organised.</p>
+    <div class="features">
+      <div class="feature"><i class="fas fa-wand-magic-sparkles"></i> AI-powered job forms &amp; candidate filtering</div>
+      <div class="feature"><i class="fas fa-clipboard-check"></i> Automated assessments &amp; interview scheduling</div>
+      <div class="feature"><i class="fas fa-wallet"></i> Payroll, attendance and leave management</div>
     </div>
-    <form id="loginForm" class="auth-form">
-      <h2>Welcome Back</h2>
-      <p class="form-subtitle">Sign in to your account</p>
-      
-      <div class="form-group">
-        <label><i class="fas fa-envelope"></i> Email or Username</label>
-        <input type="text" id="email" placeholder="Enter email or username" required>
-      </div>
-      
-      <div class="form-group">
-        <label><i class="fas fa-lock"></i> Password</label>
-        <div class="password-wrap">
-          <input type="password" id="password" placeholder="Enter password" required>
-          <button type="button" class="pwd-toggle" onclick="togglePwd('password')"><i class="fas fa-eye"></i></button>
+  </div>
+
+  <footer>&copy; <span id="year"></span> HRPro. All rights reserved.</footer>
+</aside>
+
+<main class="panel">
+  <div class="form-wrap">
+    <div class="mobile-logo"><div class="logo-icon"><i class="fas fa-users-cog"></i></div><div>HR<span>Pro</span></div></div>
+
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in to continue to your dashboard.</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">Email or username</label>
+        <div class="input">
+          <i class="fas fa-envelope lead"></i>
+          <input type="text" id="email" placeholder="you@company.com" autocomplete="username" autofocus required>
         </div>
       </div>
-      
-      <div id="loginError" class="alert alert-error" style="display:none"></div>
-      
-      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
-        <span class="btn-text">Sign In</span>
-        <span class="btn-loader" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="input">
+          <i class="fas fa-lock lead"></i>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <button type="button" class="eye" id="eyeBtn" aria-label="Show password" onclick="togglePwd()"><i class="fas fa-eye"></i></button>
+        </div>
+      </div>
+
+      <div id="loginError" class="error" role="alert"><i class="fas fa-circle-exclamation"></i><span></span></div>
+      <div id="wakeHint" class="hint"><i class="fas fa-circle-notch fa-spin"></i><span>The server is waking up — this can take up to a minute the first time.</span></div>
+
+      <button type="submit" class="submit" id="loginBtn">
+        <span class="btn-text">Sign in</span>
+        <i class="fas fa-arrow-right btn-arrow"></i>
+        <i class="fas fa-circle-notch fa-spin btn-loader" style="display:none"></i>
       </button>
-      
-      <div class="auth-links">
-        <span>Don't have an account?</span>
-        <a href="/signup.html">Create Account</a>
-      </div>
-      <div class="auth-links" style="margin-top:8px">
-        <span>Are you an employee?</span>
-        <a href="/employee_login.html">Employee Sign In</a>
-      </div>
     </form>
-  </div>
-  <div class="auth-visual">
-    <div class="visual-content">
-      <h2>Streamline Your HR Process</h2>
-      <ul class="features-list">
-        <li><i class="fas fa-check-circle"></i> AI-Powered Job Form Generation</li>
-        <li><i class="fas fa-check-circle"></i> Smart Candidate Filtering</li>
-        <li><i class="fas fa-check-circle"></i> Automated Assessments</li>
-        <li><i class="fas fa-check-circle"></i> Interview Scheduling</li>
-        <li><i class="fas fa-check-circle"></i> Payroll Management</li>
-        <li><i class="fas fa-check-circle"></i> AI Offer Letter Generation</li>
-      </ul>
+
+    <div class="divider">or</div>
+    <div class="links">
+      <a class="link-card" href="/signup.html"><span>Don't have an account?</span><b>Create account <i class="fas fa-arrow-right"></i></b></a>
+      <a class="link-card" href="/employee_login.html"><span>Are you an employee?</span><b>Employee sign in <i class="fas fa-arrow-right"></i></b></a>
     </div>
   </div>
-</div>
+</main>
 
 <script>
 // Backend lives on Hugging Face — frontend on Vercel, so we need the full URL
@@ -71,49 +168,65 @@ const BACKEND_URL = "https://hrhiringpro-hrpro.hf.space";
 // Clear any stale session from a previous account
 localStorage.removeItem('token');
 localStorage.removeItem('user');
+document.getElementById('year').textContent = new Date().getFullYear();
 
-document.getElementById('loginForm').addEventListener('submit', async (e) => {
+const form = document.getElementById('loginForm');
+const btn = document.getElementById('loginBtn');
+const errBox = document.getElementById('loginError');
+const wake = document.getElementById('wakeHint');
+
+function setLoading(on) {
+  btn.disabled = on;
+  btn.querySelector('.btn-text').textContent = on ? 'Signing in…' : 'Sign in';
+  btn.querySelector('.btn-arrow').style.display = on ? 'none' : '';
+  btn.querySelector('.btn-loader').style.display = on ? '' : 'none';
+}
+
+function showError(msg) {
+  errBox.querySelector('span').textContent = msg;
+  errBox.classList.add('show');
+}
+
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const btn = document.getElementById('loginBtn');
-  btn.querySelector('.btn-text').style.display = 'none';
-  btn.querySelector('.btn-loader').style.display = 'inline';
-  btn.disabled = true;
-  
+  errBox.classList.remove('show');
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  if (!email || !password) { showError('Please enter your email/username and password.'); return; }
+
+  setLoading(true);
+  // A sleeping free-tier server can take a while to answer: tell the user instead of looking frozen.
+  const wakeTimer = setTimeout(() => wake.classList.add('show'), 4000);
+
   try {
     const res = await fetch(`${BACKEND_URL}/api/auth/login`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        email: document.getElementById('email').value,
-        password: document.getElementById('password').value
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
       window.location.href = '/dashboard.html';
-    } else {
-      showError(data.detail || 'Login failed');
+      return;
     }
-  } catch(e) {
+    showError(data.detail || 'Login failed');
+  } catch (err) {
     showError('Connection error. Please try again.');
   } finally {
-    btn.querySelector('.btn-text').style.display = 'inline';
-    btn.querySelector('.btn-loader').style.display = 'none';
-    btn.disabled = false;
+    clearTimeout(wakeTimer);
+    wake.classList.remove('show');
+    setLoading(false);
   }
 });
 
-function showError(msg) {
-  const el = document.getElementById('loginError');
-  el.textContent = msg;
-  el.style.display = 'block';
-}
-
-function togglePwd(id) {
-  const input = document.getElementById(id);
-  input.type = input.type === 'password' ? 'text' : 'password';
+function togglePwd() {
+  const input = document.getElementById('password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  document.querySelector('#eyeBtn i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+  document.getElementById('eyeBtn').setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 }
 </script>
 </body>
