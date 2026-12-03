@@ -973,3 +973,51 @@ pre { overflow-x: auto; }
   .card-header > div { min-width: 0; max-width: 100%; flex-wrap: wrap; }
   .card-header input[style*="min-width"] { min-width: 0 !important; width: auto !important; flex: 1 1 150px; }
 }
+
+
+/* Assessment card actions: keep controls grouped and comfortably tappable. */
+.assessment-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.assessment-primary-actions,
+.assessment-manage-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.assessment-manage-actions { flex: 0 0 auto; }
+.assessment-actions .btn { flex: 0 0 auto; }
+.assessment-share-link { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+
+@media (max-width: 600px) {
+  .assessment-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .assessment-primary-actions {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    width: 100%;
+  }
+  .assessment-manage-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .assessment-primary-actions .btn,
+  .assessment-manage-actions .btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .assessment-primary-actions .btn-info { white-space: nowrap; }
+}
