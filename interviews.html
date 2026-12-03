@@ -171,7 +171,7 @@ let rejectAppId = null;
 async function loadData() {
   document.getElementById('interviewsList').innerHTML = '<div class="spinner"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
   try {
-    const results = await Promise.all([API.get('/api/interviews'), API.get('/api/applications')]);
+    const results = await Promise.all([API.get('/api/interviews'), API.get('/api/applications?lite=true')]);
     interviews = results[0];
     apps = results[1];
     await backfillReasons();
