@@ -4,175 +4,138 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Internship Portal - HRPro</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://hrhiringpro-hrpro.hf.space" crossorigin>
 <link rel="stylesheet" href="/static/intern.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<style>
-  .emp-shell { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
-  .emp-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
-  .emp-top h1 { font-size:1.4rem; color: var(--dark); }
-  .pw-card { max-width: 460px; margin: 40px auto; }
-  .hidden { display:none !important; }
-  .stack { display:grid; gap:16px; }
-  .emp-nav { display:flex; gap:4px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:4px; margin-bottom:20px; overflow-x:auto; }
-  .emp-nav button { border:0; background:transparent; padding:10px 16px; border-radius:9px; font-weight:600; font-size:14px; color:var(--text-light); cursor:pointer; white-space:nowrap; }
-  .emp-nav button.active { background:var(--primary-light); color:var(--primary-dark); }
-  .sec { display:none; } .sec.active { display:block; }
-  .job-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
-  .job-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:10px; }
-  .job-card h3 { font-size:1.05rem; color:var(--dark); }
-  .job-card p { color:var(--text-light); font-size:.9rem; flex:1; white-space:pre-wrap; max-height:96px; overflow:hidden; }
-  .mat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:14px; }
-  .mat { background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px; cursor:pointer; display:flex; flex-direction:column; gap:8px; transition:box-shadow .15s; }
-  .mat:hover { box-shadow:0 6px 18px rgba(0,0,0,.08); }
-  .mat.busy { cursor:default; opacity:.7; }
-  .mat-ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; background:var(--primary-light); color:var(--primary-dark); }
-  .mat h4 { font-size:1rem; color:var(--dark); }
-  .mat p { font-size:.85rem; color:var(--text-light); white-space:pre-wrap; }
-  .mat .meta { display:flex; gap:10px; font-size:.78rem; color:var(--text-light); flex-wrap:wrap; }
-  .bar { background:#eef0f4; border-radius:999px; height:8px; overflow:hidden; }
-  .bar > i { display:block; height:100%; background:var(--primary); border-radius:999px; }
-  .bar.done > i { background:#059669; }
-  .viewer { width:100%; max-height:70vh; background:#000; border-radius:10px; }
-  .doc-frame { width:100%; height:70vh; border:1px solid var(--border); border-radius:10px; }
-  .stats-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
-</style>
 </head>
-<body class="intern-ui">
-<div class="emp-shell">
+<body>
 
-  <!-- Forced password change (first login / after HR reset) -->
-  <div id="pwGate" class="hidden">
-    <div class="card pw-card">
-      <div class="card-header"><h3><i class="fas fa-key"></i> Set your password</h3></div>
-      <div class="card-body">
-        <p class="text-sm text-light" style="margin-bottom:16px">You signed in with your Intern ID. Choose your own password to continue (at least 8 characters).</p>
-        <div class="form-group"><label>Current password (your Intern ID)</label><input type="password" id="curPw" autocomplete="current-password"></div>
-        <div class="form-group"><label>New password</label><input type="password" id="newPw" autocomplete="new-password"></div>
-        <div class="form-group"><label>Confirm new password</label><input type="password" id="newPw2" autocomplete="new-password"></div>
-        <div id="pwError" class="alert alert-error hidden" role="alert"></div>
-        <button class="btn btn-primary btn-full" onclick="changePassword()">Save password</button>
-        <button class="btn btn-secondary btn-full" style="margin-top:8px" onclick="signOut()">Sign out</button>
-      </div>
-    </div>
+<!-- Forced password change (first login / after HR reset) -->
+<div id="gate" class="gate" hidden>
+  <div class="card">
+    <div class="gi"><i class="fas fa-key"></i></div>
+    <h2>Set your password</h2>
+    <p class="muted sm" style="margin-bottom:22px">You signed in with your Intern ID. Choose your own password to continue (at least 8 characters).</p>
+    <form id="pwForm" novalidate>
+      <div class="field"><label for="curPw">Current password (your Intern ID)</label>
+        <div class="inp-wrap"><i class="fas fa-lock lead"></i><input class="inp" type="password" id="curPw" autocomplete="current-password"></div></div>
+      <div class="field"><label for="newPw">New password</label>
+        <div class="inp-wrap has-eye"><i class="fas fa-key lead"></i><input class="inp" type="password" id="newPw" autocomplete="new-password">
+          <button type="button" class="eye ic-btn" data-eye="newPw" aria-label="Show password"><i class="fas fa-eye"></i></button></div>
+        <div class="meter" id="meter" data-s="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="hint" id="strengthHint">Use 8+ characters. Mix letters, numbers and symbols for a stronger password.</div></div>
+      <div class="field"><label for="newPw2">Confirm new password</label>
+        <div class="inp-wrap"><i class="fas fa-check-double lead"></i><input class="inp" type="password" id="newPw2" autocomplete="new-password"></div>
+        <div class="hint" id="matchHint"></div></div>
+      <div id="pwError" class="alert bad" role="alert" hidden><i class="fas fa-circle-exclamation"></i><span></span></div>
+      <button class="btn btn-p btn-block" id="pwBtn" type="submit">Save password</button>
+      <button class="btn btn-s btn-block" type="button" data-signout style="margin-top:10px">Sign out</button>
+    </form>
   </div>
+</div>
 
-  <div id="dash" class="hidden">
-    <div class="emp-top">
-      <div>
-        <span class="brand-mark"><i class="fas fa-graduation-cap"></i></span>
-        <div>
-          <h1 id="hello">Welcome</h1>
-          <div class="text-sm text-light" id="subhello"></div>
-        </div>
+<div class="app no-nav" id="app" hidden>
+  <aside class="side" id="side" aria-label="Main navigation">
+    <div class="brand"><div class="lg"><i class="fas fa-graduation-cap"></i></div><div><b>HR<span>Pro</span></b><small>Internship Portal</small></div></div>
+    <nav class="nav-l" id="nav">
+      <div class="nav-t">Learn</div>
+      <a class="nav" href="#home" data-sec="home"><i class="fas fa-house"></i><span>Overview</span></a>
+      <a class="nav" href="#material" data-sec="material"><i class="fas fa-book-open"></i><span>Course material</span></a>
+      <a class="nav" href="#announcements" data-sec="announcements"><i class="fas fa-bullhorn"></i><span>Announcements</span></a>
+      <div class="nav-t">Work</div>
+      <a class="nav" href="#tasks" data-sec="tasks"><i class="fas fa-list-check"></i><span>My tasks</span></a>
+      <a class="nav" href="#assessments" data-sec="assessments"><i class="fas fa-clipboard-check"></i><span>Assessments</span></a>
+      <a class="nav" href="#requests" data-sec="requests"><i class="fas fa-file-arrow-up"></i><span>File requests</span></a>
+      <div class="nav-t">Community</div>
+      <a class="nav" href="#discussion" data-sec="discussion"><i class="fas fa-comments"></i><span>Discussion</span></a>
+      <a class="nav" href="#attendance" data-sec="attendance"><i class="fas fa-calendar-check"></i><span>Attendance</span></a>
+      <a class="nav" href="#certificates" data-sec="certificates"><i class="fas fa-award"></i><span>Certificates</span></a>
+    </nav>
+    <div class="side-f"><button class="nav" data-signout><i class="fas fa-right-from-bracket"></i><span>Sign out</span></button></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="top">
+      <button class="ic-btn menu" id="menuBtn" aria-label="Open menu" aria-expanded="false"><i class="fas fa-bars"></i></button>
+      <div class="brand"><div class="lg" style="width:38px;height:38px;font-size:1rem"><i class="fas fa-graduation-cap"></i></div><div><b>HR<span>Pro</span></b></div></div>
+      <div class="ttl"><h1 id="pageTitle">Overview</h1><small id="pageSub">&nbsp;</small></div>
+      <span class="idchip" id="idChip" hidden><i class="fas fa-id-badge"></i><span class="t" id="idText"></span></span>
+      <div class="who"><div class="av" id="avatar" aria-hidden="true">·</div><div class="nm" id="whoName"></div></div>
+      <button class="ic-btn" data-signout aria-label="Sign out" title="Sign out"><i class="fas fa-right-from-bracket"></i></button>
+    </header>
+
+    <main class="content" id="content">
+      <div id="boot"><div class="sk sk-card" style="height:190px;border-radius:22px"></div><div class="stats" style="margin-top:16px"><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-card"></div></div></div>
+
+      <!-- Step 1: choose an internship (until the intern joins one) -->
+      <div id="pickView" hidden>
+        <div class="page-t"><h2>Join your internship</h2><p>Click <b>Join</b> on the internship you were selected for. We check your selection first, and once you join, the others are hidden.</p></div>
+        <div id="jobGrid" class="pick"></div>
       </div>
-      <button class="btn btn-secondary" onclick="signOut()"><i class="fas fa-sign-out-alt"></i> Sign out</button>
-    </div>
 
-    <!-- Step 1: choose an internship (until the intern joins one) -->
-    <div id="pickView" class="hidden">
-      <div class="card"><div class="card-header"><h3><i class="fas fa-briefcase"></i> Active internships</h3></div>
-        <div class="card-body">
-          <p class="text-sm text-light" style="margin-bottom:14px">Click <b>Join</b> on the internship you were selected for. We check your selection first. Once you join, the other internships are hidden.</p>
-          <div id="jobGrid" class="job-grid"></div>
-        </div>
+      <!-- Step 2: the joined internship -->
+      <div id="joinedView" hidden>
+        <section id="sec-home" class="sec"><div id="c-home"></div></section>
+        <section id="sec-material" class="sec"><div class="sec-h"><p>Open a video, picture or document to start. Your watch time is recorded automatically.</p></div><div id="c-material"></div></section>
+        <section id="sec-announcements" class="sec"><div class="sec-h"><p>Updates from your HR team, newest first.</p></div><div id="c-announcements"></div></section>
+        <section id="sec-tasks" class="sec"><div class="sec-h"><p>Complete your assignments before the deadline. HR may ask for a revision.</p></div><div id="c-tasks"></div></section>
+        <section id="sec-discussion" class="sec"><div class="sec-h"><p>Ask a question or share an idea with your cohort and HR.</p></div><div id="c-discussion"></div></section>
+        <section id="sec-assessments" class="sec"><div class="sec-h"><p>Quizzes and written assessments for your internship.</p></div><div id="c-assessments"></div></section>
+        <section id="sec-attendance" class="sec"><div class="sec-h"><p>After completing a video or submitting a task, mark attendance for that activity.</p></div><div id="c-attendance"></div></section>
+        <section id="sec-requests" class="sec"><div class="sec-h"><p>Documents HR has asked you to send.</p></div><div id="c-requests"></div></section>
+        <section id="sec-certificates" class="sec"><div class="sec-h"><p>Certificates appear here after HR finalizes your internship.</p></div><div id="c-certificates"></div></section>
       </div>
-    </div>
-
-    <!-- Step 2: the joined internship -->
-    <div id="joinedView" class="hidden">
-      <nav class="emp-nav" id="internNav">
-        <button class="active" data-sec="home"><i class="fas fa-home"></i> Overview</button>
-        <button data-sec="material"><i class="fas fa-book-open"></i> Course material</button>
-        <button data-sec="announcements"><i class="fas fa-bullhorn"></i> Announcements</button>
-        <button data-sec="tasks"><i class="fas fa-tasks"></i> My tasks</button>
-        <button data-sec="discussion"><i class="fas fa-comments"></i> Discussion</button>
-        <button data-sec="assessments"><i class="fas fa-clipboard-check"></i> Assessments</button>
-        <button data-sec="attendance"><i class="fas fa-calendar-check"></i> Attendance</button>
-        <button data-sec="requests"><i class="fas fa-file-upload"></i> File requests</button>
-        <button data-sec="certificates"><i class="fas fa-award"></i> Certificates</button>
-      </nav>
-
-      <section id="sec-home" class="sec active"><div class="stack">
-        <div class="card"><div class="card-body">
-          <h2 id="jobTitle" style="color:var(--dark)"></h2>
-          <div class="text-sm text-light" id="jobMeta" style="margin:4px 0 12px"></div>
-          <p id="jobDesc" style="white-space:pre-wrap"></p>
-        </div></div>
-        <div class="stats-row" id="homeStats"></div>
-      </div></section>
-
-      <section id="sec-material" class="sec"><div class="card">
-        <div class="card-header"><h3><i class="fas fa-book-open"></i> Course material</h3></div>
-        <div class="card-body"><div id="matGrid" class="mat-grid"></div></div>
-      </div></section>
-      <section id="sec-announcements" class="sec"><div class="card"><div class="card-header"><h3>Announcements</h3></div><div class="card-body" id="announcementList"></div></div></section>
-      <section id="sec-tasks" class="sec"><div class="card"><div class="card-header"><h3>My assigned tasks</h3></div><div class="card-body" id="taskList"></div></div></section>
-      <section id="sec-discussion" class="sec"><div class="card"><div class="card-header"><h3>Start a discussion</h3></div><div class="card-body">
-        <div class="form-group"><label>Topic</label><input id="discussionTitle" maxlength="200" placeholder="What would you like to discuss?"></div>
-        <div class="form-group"><label>Message</label><textarea id="discussionBody" rows="3" placeholder="Write your message..."></textarea></div>
-        <button class="btn btn-primary" onclick="createDiscussion()">Post discussion</button>
-      </div></div><div id="discussionList" class="stack" style="margin-top:14px"></div></section>
-      <section id="sec-assessments" class="sec"><div class="card"><div class="card-header"><h3>My assessments</h3></div><div class="card-body" id="assessmentList"></div></div></section>
-      <section id="sec-attendance" class="sec"><div class="card"><div class="card-header"><h3>Attendance</h3></div><div class="card-body"><p class="text-sm text-light">After completing a video or submitting a task, mark attendance for that activity here.</p><div id="attendanceEligible"></div><hr style="margin:16px 0;border:0;border-top:1px solid var(--border)"><h4>Attendance history</h4><div id="attendanceHistory"></div></div></div></section>
-      <section id="sec-requests" class="sec"><div class="card"><div class="card-header"><h3>Documents requested by HR</h3></div><div class="card-body" id="fileRequestList"></div></div></section>
-      <section id="sec-certificates" class="sec"><div class="card"><div class="card-header"><h3>My certificates</h3></div><div class="card-body" id="certificateList"></div></div></section>
-    </div>
+    </main>
   </div>
 </div>
 
 <!-- Material viewer -->
-<div id="viewModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
-  <div class="modal-header"><h3 id="vmTitle">Material</h3><button class="modal-close" onclick="closeViewer()"><i class="fas fa-times"></i></button></div>
-  <div class="modal-body" id="vmBody"></div>
-</div></div>
+<div id="viewModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="vmTitle">
+  <div class="dlg">
+    <div class="dlg-h"><h3 id="vmTitle">Material</h3><button class="ic-btn" id="vmClose" aria-label="Close"><i class="fas fa-xmark"></i></button></div>
+    <div class="dlg-b" id="vmBody"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script>
 const BACKEND_URL = "https://hrhiringpro-hrpro.hf.space";
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function openModal(id) { $(id).style.display = 'flex'; document.body.style.overflow = 'hidden'; }
-function closeModal(id) { $(id).style.display = 'none'; document.body.style.overflow = ''; }
-function toast(msg) {
-  let t = $('internToast');
-  if (!t) { t = document.createElement('div'); t.id = 'internToast'; t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:12px 20px;border-radius:10px;z-index:9999;max-width:90vw;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.25)'; document.body.appendChild(t); }
-  t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
-}
+const tok = () => localStorage.getItem('intern_token');
+const fmtDT = d => d ? new Date(d).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const fmtD = d => d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtDay = s => { if (!s) return ''; const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+const mmss = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const initials = n => (String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
+const avCls = n => 'c' + (String(n || '').split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 5);
+const av = (n, extra = '') => `<div class="av ${avCls(n)}" ${extra} aria-hidden="true">${esc(initials(n))}</div>`;
+const chip = (t, c = '', i = '') => `<span class="chip ${c}">${i ? `<i class="fas ${i}"></i>` : ''}${esc(t)}</span>`;
 
-// Short-lived GET cache: the dashboard asks for the same lists from several places (home, attendance, tasks).
-// Identical requests within 15 s share one network call; any write clears the cache.
-const _iCache = new Map();
-(function () {   // file uploads use a bare fetch(); clear the cache around them as well
-  const orig = window.fetch.bind(window);
-  window.fetch = function (input, init) {
-    const m = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-    if (m === 'GET' || m === 'HEAD') return orig(input, init);
-    _iCache.clear();
-    return orig(input, init).finally(() => _iCache.clear());
-  };
-})();
-function iReq(method, url, body) {
-  if (method !== 'GET') { _iCache.clear(); return iReqRaw(method, url, body); }
-  const hit = _iCache.get(url);
-  if (hit && Date.now() - hit.t < 15000) return hit.p.then(d => JSON.parse(JSON.stringify(d)));
-  const p = iReqRaw(method, url, body);
-  _iCache.set(url, { t: Date.now(), p });
-  p.catch(() => _iCache.delete(url));
-  return p.then(d => JSON.parse(JSON.stringify(d)));
+function toast(msg, type = 'ok') {
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.innerHTML = `<i class="fas ${type === 'ok' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i><span>${esc(msg)}</span>`;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 4500);
 }
-async function iReqRaw(method, url, body) {
+const toastErr = e => { if (!['Session expired', 'password_change_required'].includes(e.message)) toast(e.message, 'err'); };
+
+// ───────────── API: same wrapper as before + tiny GET cache ─────────────
+async function iReq(method, url, body) {
   const res = await fetch(`${BACKEND_URL}${url}`, {
     method,
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tok()}` },
     body: body ? JSON.stringify(body) : undefined
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) { signOut(); throw new Error('Session expired'); }
   if (res.status === 403 && data.detail === 'password_change_required') {
     const u = JSON.parse(localStorage.getItem('intern_user') || '{}');
-    render({ ...u, must_change_password: true });
+    applyUser({ ...u, must_change_password: true });
     throw new Error('password_change_required');
   }
   if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Request failed');
@@ -183,138 +146,221 @@ function signOut() {
   localStorage.removeItem('intern_user');
   window.location.href = '/intern_login.html';
 }
+const cache = new Map(), TTL = 30000; let cver = 0;
+function peek(url) { const c = cache.get(url); return c && !c.p && Date.now() - c.t < TTL ? c.d : undefined; }
+function get(url) {
+  const c = cache.get(url);
+  if (c) { if (c.p) return c.p; if (Date.now() - c.t < TTL) return Promise.resolve(c.d); }
+  const v = cver;
+  const p = iReq('GET', url).then(d => { if (v === cver) cache.set(url, { t: Date.now(), d }); else cache.delete(url); return d; })
+    .catch(e => { cache.delete(url); throw e; });
+  cache.set(url, { p });
+  return p;
+}
+function bust(...parts) { cver++; for (const k of [...cache.keys()]) if (!parts.length || parts.some(p => k.includes(p))) cache.delete(k); }
+const A = { mats: '/api/intern/materials', prog: '/api/intern/progress', tasks: '/api/intern/tasks', ann: '/api/intern/announcements',
+  disc: '/api/intern/discussions', asm: '/api/intern/assessments', att: '/api/intern/attendance', elig: '/api/intern/attendance/eligible',
+  reqs: '/api/intern/file-requests', certs: '/api/intern/certificates' };
+const getElig = () => get(A.elig).catch(() => []);
+async function postForm(url, fd) {
+  const r = await fetch(BACKEND_URL + url, { method: 'POST', headers: { Authorization: 'Bearer ' + tok() }, body: fd });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { signOut(); throw new Error('Session expired'); }
+  if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Request failed');
+  return d;
+}
+async function busy(btn, fn) {
+  if (!btn || btn.disabled) return;
+  const old = btn.innerHTML; btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Working…';
+  try { return await fn(); } catch (e) { toastErr(e); } finally { if (btn.isConnected) { btn.disabled = false; btn.removeAttribute('aria-busy'); btn.innerHTML = old; } }
+}
 
-const mmss = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
-const KIND_ICON = { video: 'fa-play-circle', image: 'fa-image', audio: 'fa-headphones', document: 'fa-file-alt' };
+// ───────────── UI helpers ─────────────
+const skel = (n = 3, h = 120) => `<div class="stack">${Array.from({ length: n }, () => `<div class="sk" style="height:${h}px"></div>`).join('')}</div>`;
+const empty = (icon, title, hint) => `<div class="card"><div class="empty"><div class="eic"><i class="fas ${icon}"></i></div><h3>${esc(title)}</h3><p>${esc(hint)}</p></div></div>`;
+const errState = (name, e) => `<div class="card"><div class="empty"><div class="eic" style="background:var(--bdb);color:var(--bd)"><i class="fas fa-triangle-exclamation"></i></div><h3>Couldn't load this section</h3><p>${esc(e.message)}</p><button class="btn btn-s btn-sm" style="margin-top:14px" data-retry="${name}"><i class="fas fa-rotate-right"></i> Try again</button></div></div>`;
+function statusChip(s) {
+  const k = String(s || '').toLowerCase(); let c = '', i = 'fa-circle';
+  if (/approv|accept|graded|complete|done|reviewed/.test(k)) { c = 'ok'; i = 'fa-circle-check'; }
+  else if (/revision/.test(k)) { c = 'warn'; i = 'fa-rotate-right'; }
+  else if (/reject|fail/.test(k)) { c = 'bad'; i = 'fa-circle-xmark'; }
+  else if (/submit|pending|review/.test(k)) { c = 'info'; i = 'fa-hourglass-half'; }
+  else if (/request/.test(k)) { c = 'warn'; i = 'fa-inbox'; }
+  return chip(String(s || '').replace(/_/g, ' '), c + ' cap', i);
+}
+function dueChip(due, overdue) {
+  if (!due) return chip('No deadline', '', 'fa-clock');
+  if (overdue) return chip('Overdue · ' + fmtDT(due), 'bad', 'fa-triangle-exclamation');
+  const hrs = (new Date(due) - Date.now()) / 36e5;
+  return chip((hrs < 48 ? 'Due soon · ' : 'Due ') + fmtDT(due), hrs < 48 ? 'warn' : '', 'fa-clock');
+}
+const dropZone = (label = 'Attach a file') => `<label class="drop"><input type="file" data-file><i class="fas fa-cloud-arrow-up"></i><span><b class="dz-t">${label}</b><small class="dz-s">Click to browse or drop a file here</small></span></label>`;
+function setDrop(drop, file) {
+  drop.classList.toggle('has-file', !!file);
+  drop.querySelector('.dz-t').textContent = file ? file.name : 'Attach a file';
+  drop.querySelector('.dz-s').textContent = file ? mb(file.size) + ' · click to change' : 'Click to browse or drop a file here';
+}
 
-// ───────────── sign-in state ─────────────
-let started = false, intern = null, joined = null;
-function render(u) {
-  intern = u;
-  localStorage.setItem('intern_user', JSON.stringify(u));
-  if (u.must_change_password) {
-    $('dash').classList.add('hidden'); $('pwGate').classList.remove('hidden'); return;
+// ───────────── shell state ─────────────
+let intern = null, joined = null, cur = null, started = false;
+const SECS = {
+  home: ['Overview', 'fa-house'], material: ['Course material', 'fa-book-open'], announcements: ['Announcements', 'fa-bullhorn'],
+  tasks: ['My tasks', 'fa-list-check'], discussion: ['Discussion', 'fa-comments'], assessments: ['Assessments', 'fa-clipboard-check'],
+  attendance: ['Attendance', 'fa-calendar-check'], requests: ['File requests', 'fa-file-arrow-up'], certificates: ['Certificates', 'fa-award']
+};
+const readOnly = () => !!joined && joined.status === 'completed';
+const roNote = () => readOnly() ? `<div class="alert info"><i class="fas fa-lock"></i><span>Your internship has been finalized, so this portal is now read-only.</span></div>` : '';
+
+function applyUser(u) {
+  intern = u; localStorage.setItem('intern_user', JSON.stringify(u));
+  if (u.must_change_password) { $('app').hidden = true; $('gate').hidden = false; return; }
+  $('gate').hidden = true; $('app').hidden = false;
+  $('whoName').innerHTML = `${esc(u.full_name)}<small>${esc(u.email)}</small>`;
+  $('avatar').textContent = initials(u.full_name);
+  $('idChip').hidden = !u.intern_code; $('idText').textContent = u.intern_code || '';
+}
+function applyInternships(d) {
+  $('boot').hidden = true;
+  joined = d.joined;
+  const app = $('app');
+  if (joined) {
+    app.classList.remove('no-nav'); $('pickView').hidden = true; $('joinedView').hidden = false;
+    $('pageSub').textContent = joined.title || '';
+    route();
+  } else {
+    app.classList.add('no-nav'); $('joinedView').hidden = true; $('pickView').hidden = false;
+    $('jobGrid').innerHTML = d.internships.length ? d.internships.map(j => `<article class="card job">
+      <div class="ji"><i class="fas fa-briefcase"></i></div>
+      <div><h3>${esc(j.title)}</h3><div class="row" style="margin-top:8px">${j.department ? chip(j.department, 'pri', 'fa-building') : ''}${j.location ? chip(j.location, '', 'fa-location-dot') : ''}${j.is_remote ? chip('Remote', 'info', 'fa-house-laptop') : ''}</div></div>
+      <p class="pre">${esc(j.description || 'No description provided.')}</p>
+      <button class="btn btn-p" data-join="${j.id}"><i class="fas fa-right-to-bracket"></i> Join internship</button></article>`).join('')
+      : `<div style="grid-column:1/-1">${empty('fa-briefcase', 'No active internships right now', 'Check again later, or contact HR if you were expecting one.')}</div>`;
   }
-  $('pwGate').classList.add('hidden'); $('dash').classList.remove('hidden');
-  $('hello').textContent = `Welcome, ${u.full_name}`;
-  $('subhello').textContent = `Intern ID ${u.intern_code} · ${u.email}`;
-  if (!started) { started = true; loadInternships(); }
 }
-async function changePassword() {
-  const err = $('pwError'); err.classList.add('hidden');
-  if ($('newPw').value !== $('newPw2').value) { err.textContent = 'The new passwords do not match.'; err.classList.remove('hidden'); return; }
-  try {
-    const r = await iReq('POST', '/api/intern/change-password', { current_password: $('curPw').value, new_password: $('newPw').value });
-    localStorage.setItem('intern_token', r.access_token);
-    render(r.intern);
-  } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
-}
-
-// ───────────── internships: pick + join ─────────────
 async function loadInternships() {
-  try {
-    const d = await iReq('GET', '/api/intern/internships');
-    joined = d.joined;
-    if (joined) { showJoined(); return; }
-    $('joinedView').classList.add('hidden'); $('pickView').classList.remove('hidden');
-    $('jobGrid').innerHTML = d.internships.length ? d.internships.map(j => `<div class="job-card">
-      <h3>${esc(j.title)}</h3>
-      <div class="text-xs text-light">${esc(j.department || '')}${j.location ? ' · ' + esc(j.location) : ''}${j.is_remote ? ' · Remote' : ''}</div>
-      <p>${esc(j.description || '')}</p>
-      <button class="btn btn-primary" onclick="joinInternship(${j.id}, this)"><i class="fas fa-sign-in-alt"></i> Join</button></div>`).join('')
-      : '<div class="empty-state"><i class="fas fa-briefcase"></i><h3>No active internships right now</h3><p>Check again later.</p></div>';
-  } catch (e) { if (e.message !== 'password_change_required') toast(e.message); }
-}
-async function joinInternship(id, btn) {
-  btn.disabled = true;
-  try { await iReq('POST', `/api/intern/internships/${id}/join`); toast('You joined the internship'); loadInternships(); }
-  catch (e) { toast(e.message); btn.disabled = false; }
+  try { applyInternships(await get('/api/intern/internships')); }
+  catch (e) { toastErr(e); }
 }
 
-function showJoined() {
-  $('pickView').classList.add('hidden'); $('joinedView').classList.remove('hidden');
-  $('jobTitle').textContent = joined.title;
-  $('jobMeta').textContent = [joined.department, joined.location, joined.is_remote ? 'Remote' : ''].filter(Boolean).join(' · ');
-  $('jobDesc').textContent = joined.description || '';
-  if (joined.status === 'completed') $('jobMeta').textContent += ' · Internship finalized (read-only)';
-  showSection('home');
+// ───────────── routing + sections ─────────────
+const LOADERS = { home: loadHome, material: loadMaterial, announcements: loadAnnouncements, tasks: loadTasks, discussion: loadDiscussions,
+  assessments: loadAssessments, attendance: loadAttendance, requests: loadFileRequests, certificates: loadCertificates };
+const rendered = {};            // section -> dependency objects last painted (skip repaint when nothing changed, keeps typed drafts)
+function paint(name, deps, html) {
+  const prev = rendered[name];
+  if (prev && prev.length === deps.length && prev.every((x, i) => x === deps[i])) return;
+  rendered[name] = deps; $('c-' + name).innerHTML = html();
 }
-const LOADERS = { home: () => loadHome(), material: () => loadMaterial(), announcements: () => loadAnnouncements(), tasks: () => loadTasks(), discussion: () => loadDiscussions(), assessments: () => loadAssessments(), attendance: () => loadAttendance(), requests: () => loadFileRequests(), certificates: () => loadCertificates() };
+async function runSection(name) {
+  const box = $('c-' + name);
+  try { await LOADERS[name](); }
+  catch (e) { if (['Session expired', 'password_change_required'].includes(e.message)) return; delete rendered[name]; box.innerHTML = errState(name, e); }
+}
 function showSection(name) {
-  document.querySelectorAll('#internNav button').forEach(b => b.classList.toggle('active', b.dataset.sec === name));
-  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
-  (LOADERS[name] || (() => {}))();
+  if (!SECS[name]) name = 'home';
+  cur = name;
+  document.querySelectorAll('#nav .nav').forEach(a => { const on = a.dataset.sec === name; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.sec').forEach(s => s.classList.toggle('on', s.id === 'sec-' + name));
+  $('pageTitle').textContent = SECS[name][0];
+  closeDrawer(); window.scrollTo(0, 0);
+  const box = $('c-' + name);
+  if (!rendered[name] && !box.firstChild) box.innerHTML = skel(name === 'home' ? 2 : 3, name === 'home' ? 160 : 120);
+  runSection(name);
 }
-document.querySelectorAll('#internNav button').forEach(b => b.addEventListener('click', () => showSection(b.dataset.sec)));
+function route() { if (joined) showSection((location.hash || '#home').slice(1)); }
+window.addEventListener('hashchange', route);
+const refresh = () => cur && runSection(cur);
 
+function openDrawer() { $('app').classList.add('open'); $('menuBtn').setAttribute('aria-expanded', 'true'); }
+function closeDrawer() { $('app').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
+
+// ───────────── Overview ─────────────
+function ringSVG(pct) {
+  const C = 2 * Math.PI * 52;
+  return `<div class="ring" role="img" aria-label="${pct}% complete"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="pg" cx="60" cy="60" r="52" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct / 100)).toFixed(1)}"/></svg><div class="tx"><b>${pct}%</b><span>Progress</span></div></div>`;
+}
 async function loadHome() {
-  try {
-    const [mats, progress] = await Promise.all([iReq('GET', '/api/intern/materials'), iReq('GET', '/api/intern/progress')]);
-    const ready = mats.filter(m => m.status === 'ready'), done = ready.filter(m => m.progress.completed).length;
-    const watched = mats.reduce((a, m) => a + (m.kind === 'video' || m.kind === 'audio' ? m.progress.watched_seconds : 0), 0);
-    $('homeStats').innerHTML = [['fa-book-open', `${done} / ${ready.length}`, 'Materials completed'], ['fa-clock', mmss(watched), 'Video time watched'],
-      ['fa-tasks', `${progress.tasks_submitted} / ${progress.tasks_total}`, 'Tasks submitted'], ['fa-clipboard-check', `${progress.assessments_graded} / ${progress.assessments_total}`, 'Assessments graded'],
-      ['fa-calendar-check', progress.attendance_activities, 'Attendance activities']]
-      .map(([ic, v, l]) => `<div class="stat-card"><div class="stat-icon"><i class="fas ${ic}"></i></div><div><div class="stat-value">${v}</div><div class="stat-label">${l}</div></div></div>`).join('');
-  } catch (e) { /* shown elsewhere */ }
+  const [mats, prog, tasks] = await Promise.all([get(A.mats), get(A.prog), get(A.tasks).catch(() => [])]);
+  paint('home', [mats, prog, tasks, joined], () => {
+    const ready = mats.filter(m => m.status === 'ready');
+    const ratios = [[prog.materials_completed, prog.materials_total], [prog.tasks_submitted, prog.tasks_total], [prog.assessments_graded, prog.assessments_total]]
+      .filter(([, t]) => t > 0).map(([a, t]) => Math.min(1, a / t));
+    const pct = ratios.length ? Math.round(ratios.reduce((a, b) => a + b, 0) / ratios.length * 100) : 0;
+    const first = (intern?.full_name || '').split(' ')[0] || 'there';
+    const meta = [joined.department && chip(joined.department, 'glass', 'fa-building'), joined.location && chip(joined.location, 'glass', 'fa-location-dot'),
+      joined.is_remote && chip('Remote', 'glass', 'fa-house-laptop'), joined.joined_at && chip('Joined ' + fmtD(joined.joined_at), 'glass', 'fa-calendar'),
+      joined.status === 'completed' && chip('Finalized · read-only', 'glass', 'fa-lock'),
+      intern?.intern_code && `<span class="chip glass mo"><i class="fas fa-id-badge"></i>${esc(intern.intern_code)}</span>`].filter(Boolean).join('');
+    const watched = prog.watched_seconds ?? mats.reduce((a, m) => a + (m.kind === 'video' || m.kind === 'audio' ? m.progress.watched_seconds : 0), 0);
+    const stats = [['fa-book-open', 't-i', `${prog.materials_completed} / ${prog.materials_total}`, 'Materials completed', ''], ['fa-clock', 't-b', mmss(watched), 'Video time watched', ''],
+      ['fa-list-check', 't-a', `${prog.tasks_submitted} / ${prog.tasks_total}`, 'Tasks submitted', prog.tasks_overdue ? `${prog.tasks_overdue} overdue` : ''],
+      ['fa-clipboard-check', 't-g', `${prog.assessments_graded} / ${prog.assessments_total}`, 'Assessments graded', ''], ['fa-calendar-check', 't-p', prog.attendance_activities, 'Attendance activities', '']]
+      .map(([ic, t, v, l, sub]) => `<div class="card stat"><div class="si ${t}"><i class="fas ${ic}"></i></div><div><b>${esc(v)}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div></div>`).join('');
+    const items = [];
+    tasks.filter(t => !t.submission || t.submission.status === 'revision_requested').sort((a, b) => (b.is_overdue - a.is_overdue) || ((a.due_at || '9') > (b.due_at || '9') ? 1 : -1)).slice(0, 3).forEach(t =>
+      items.push({ ic: 'fa-list-check', tone: t.is_overdue ? 'bad' : 't-a', t: (t.submission ? 'Revise: ' : 'Submit: ') + t.title, s: dueChip(t.due_at, t.is_overdue), go: 'tasks', b: 'Open task' }));
+    ready.filter(m => (m.kind === 'video' || m.kind === 'audio') && !m.progress.completed).slice(0, 2).forEach(m =>
+      items.push({ ic: 'fa-circle-play', tone: 't-i', t: (m.progress.percent ? 'Continue: ' : 'Watch: ') + m.title, s: chip(m.progress.percent ? m.progress.percent + '% watched' : 'Not started', 'pri'), go: 'material', b: 'Go to material' }));
+    if (joined.status === 'completed') items.unshift({ ic: 'fa-award', tone: 't-g', t: 'Your internship is finalized', s: chip('Certificate available', 'ok', 'fa-circle-check'), go: 'certificates', b: 'View certificates' });
+    const next = items.length ? items.map(x => `<div class="next"><div class="si ${x.tone === 'bad' ? 't-a' : x.tone}" ${x.tone === 'bad' ? 'style="background:var(--bdb);color:var(--bd)"' : ''}><i class="fas ${x.ic}"></i></div><div class="tt"><b>${esc(x.t)}</b>${x.s}</div><a class="btn btn-g btn-sm" href="#${x.go}">${x.b}</a></div>`).join('')
+      : `<div class="empty" style="padding:30px"><div class="eic" style="width:56px;height:56px;font-size:1.4rem"><i class="fas fa-champagne-glasses"></i></div><h3>You're all caught up</h3><p>Nothing needs your attention right now.</p></div>`;
+    return `<div class="stack">
+      <div class="hero"><div><div class="hi">Welcome back, ${esc(first)}</div><h2>${esc(joined.title)}</h2><div class="chips">${meta}</div>
+        <p class="d pre" id="heroDesc">${esc(joined.description || 'Your internship workspace is ready.')}</p>${(joined.description || '').length > 220 ? '<button class="more" data-more>Show more</button>' : ''}</div>${ringSVG(pct)}</div>
+      <div class="stats">${stats}</div>
+      <div class="card"><div class="card-h"><h3><i class="fas fa-bolt"></i> What's next</h3></div>${next}</div></div>`;
+  });
 }
 
-// ───────────── course material ─────────────
-let mats = [], eligibleAttendance = [];
-async function refreshEligibleAttendance() { try { eligibleAttendance = await iReq('GET', '/api/intern/attendance/eligible'); } catch(e) { eligibleAttendance=[]; } }
-async function markAttendance(type,id) { try { await iReq('POST', '/api/intern/attendance/mark', {source_type:type,source_id:id}); toast('Attendance marked'); await refreshEligibleAttendance(); if($('sec-attendance').classList.contains('active')) loadAttendance(); if($('sec-material').classList.contains('active')) loadMaterial(); if($('sec-tasks').classList.contains('active')) loadTasks(); } catch(e) { toast(e.message); } }
+// ───────────── Course material ─────────────
+const KIND_ICON = { video: 'fa-circle-play', image: 'fa-image', audio: 'fa-headphones', document: 'fa-file-lines' };
 async function loadMaterial() {
-  try {
-    mats = await iReq('GET', '/api/intern/materials');
-    await refreshEligibleAttendance();
-    $('matGrid').innerHTML = mats.length ? mats.map(m => {
-      const p = m.progress, tracked = m.kind === 'video' || m.kind === 'audio', busy = m.status !== 'ready';
-      const pct = p.completed ? 100 : p.percent;
-      return `<div class="mat ${busy ? 'busy' : ''}" ${busy ? '' : `onclick="openMaterial(${m.id})"`}>
-        <div class="flex" style="justify-content:space-between;align-items:center"><div class="mat-ic"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}"></i></div>
-          ${p.completed ? '<span class="badge badge-active"><i class="fas fa-check"></i> ' + (tracked ? 'Completed' : 'Seen') + '</span>' : (busy ? `<span class="badge badge-pending">${m.status === 'failed' ? 'Unavailable' : 'Preparing…'}</span>` : '')}</div>
-        <h4>${esc(m.title)}</h4>${m.description ? `<p>${esc(m.description)}</p>` : ''}
-        <div class="meta"><span style="text-transform:capitalize">${m.kind}</span>${m.duration_seconds ? `<span>${mmss(m.duration_seconds)}</span>` : ''}<span>${mb(m.stored_size)}</span></div>
-        ${tracked && !busy ? `<div class="bar ${p.completed ? 'done' : ''}"><i style="width:${pct}%"></i></div><div class="text-xs text-light">${pct}% watched</div>` : ''}
-        ${m.kind === 'video' && eligibleAttendance.some(a => a.source_type === 'video' && a.source_id === m.id) ? `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();markAttendance('video',${m.id})">Mark attendance</button>` : ''}
-      </div>`;
-    }).join('') : '<div class="empty-state"><i class="fas fa-book-open"></i><h3>No course material yet</h3><p>HR will add videos, pictures and documents here.</p></div>';
-  } catch (e) { if (e.message !== 'password_change_required') toast(e.message); }
+  const [mats, elig] = await Promise.all([get(A.mats), getElig()]);
+  paint('material', [mats, elig], () => !mats.length ? empty('fa-book-open', 'No course material yet', 'HR will add videos, pictures and documents here.') :
+    `<div class="grid-m">${mats.map(m => {
+      const p = m.progress, tracked = m.kind === 'video' || m.kind === 'audio', busyM = m.status !== 'ready', pct = p.completed ? 100 : p.percent;
+      const badge = p.completed ? chip(tracked ? 'Completed' : 'Seen', 'ok', 'fa-check') : busyM ? chip(m.status === 'failed' ? 'Unavailable' : 'Preparing…', m.status === 'failed' ? 'bad' : 'warn') : '';
+      const canMark = m.kind === 'video' && elig.some(a => a.source_type === 'video' && a.source_id === m.id) && !readOnly();
+      return `<article class="card mat"><button class="mat-open" ${busyM ? 'disabled' : `data-open="${m.id}"`} aria-label="Open ${esc(m.title)}">
+        <div class="thumb k-${esc(m.kind)}"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}"></i>${badge}</div>
+        <div class="mat-b"><h4>${esc(m.title)}</h4>${m.description ? `<p>${esc(m.description)}</p>` : ''}
+          <div class="meta"><span style="text-transform:capitalize"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}"></i>${esc(m.kind)}</span>${m.duration_seconds ? `<span><i class="fas fa-clock"></i>${mmss(m.duration_seconds)}</span>` : ''}<span><i class="fas fa-hard-drive"></i>${mb(m.stored_size)}</span></div>
+          ${tracked && !busyM ? `<div class="bar ${p.completed ? 'done' : ''}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><div class="xs muted" style="margin-top:6px">${pct}% watched</div>` : ''}</div></button>
+        <div class="mat-f">${canMark ? `<button class="btn btn-p btn-sm" data-mark="video:${m.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button>` : ''}</div></article>`;
+    }).join('')}</div>`);
 }
 
-// ───────────── viewer + watch-time tracking ─────────────
+// viewer + watch-time tracking (logic unchanged)
 let trk = null;
 async function openMaterial(id) {
   closeViewer(true);
   try {
     const o = await iReq('POST', `/api/intern/materials/${id}/open`);
+    bust(A.mats, A.prog, A.elig);
     const m = o.material, src = BACKEND_URL + o.url;
     $('vmTitle').textContent = m.title;
     let html = '';
-    if (m.kind === 'video') html = `<video id="mediaEl" class="viewer" controls controlsList="nodownload" playsinline preload="metadata" src="${src}"></video>`;
-    else if (m.kind === 'audio') html = `<audio id="mediaEl" controls style="width:100%" src="${src}"></audio>`;
-    else if (m.kind === 'image') html = `<img src="${src}" style="max-width:100%;border-radius:10px">`;
-    else if (m.mime_type === 'application/pdf') html = `<iframe class="doc-frame" src="${src}"></iframe>`;
-    else html = `<div class="alert alert-info">This file can't be previewed here.</div>`;
-    if (m.kind === 'document' || m.kind === 'image') html += `<div style="margin-top:12px"><a class="btn btn-secondary" href="${src}&dl=1"><i class="fas fa-download"></i> Download</a></div>`;
-    if (m.description) html += `<p class="text-sm text-light" style="margin-top:12px;white-space:pre-wrap">${esc(m.description)}</p>`;
-    if (m.kind === 'video' || m.kind === 'audio') html += `<div class="text-xs text-light" style="margin-top:10px" id="watchNote">Your watch time is recorded while the video plays.</div>`;
+    if (m.kind === 'video') html = `<video id="mediaEl" class="viewer" controls controlsList="nodownload" playsinline preload="metadata" src="${esc(src)}"></video>`;
+    else if (m.kind === 'audio') html = `<audio id="mediaEl" controls style="width:100%" src="${esc(src)}"></audio>`;
+    else if (m.kind === 'image') html = `<img src="${esc(src)}" alt="${esc(m.title)}" loading="lazy" style="max-width:100%;border-radius:12px;display:block;margin:0 auto">`;
+    else if (m.mime_type === 'application/pdf') html = `<iframe class="doc-frame" title="${esc(m.title)}" src="${esc(src)}"></iframe>`;
+    else html = `<div class="alert info"><i class="fas fa-circle-info"></i><span>This file can't be previewed here. Use the download button below.</span></div>`;
+    if (m.kind === 'document' || m.kind === 'image') html += `<div style="margin-top:14px"><a class="btn btn-s" href="${esc(src)}&dl=1"><i class="fas fa-download"></i> Download</a></div>`;
+    if (m.description) html += `<p class="sm muted pre" style="margin-top:14px">${esc(m.description)}</p>`;
+    if (m.kind === 'video' || m.kind === 'audio') html += `<div class="sm muted" style="margin-top:12px" id="watchNote"><i class="fas fa-stopwatch"></i> Your watch time is recorded while it plays.</div>`;
     $('vmBody').innerHTML = html;
-    openModal('viewModal');
+    $('viewModal').classList.add('on'); document.body.style.overflow = 'hidden';
     const el = $('mediaEl');
     if (el) startTracking(m, el);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toastErr(e); }
 }
 function startTracking(m, el) {
   const t = trk = { id: m.id, el, lastPos: null, acc: 0, timer: null };
-  const live = () => trk === t;                   // ignore events that arrive after the viewer was closed
+  const live = () => trk === t;
   el.addEventListener('timeupdate', () => {
     if (!live()) return;
-    if (!el.paused && !el.seeking && t.lastPos !== null) {
-      const d = el.currentTime - t.lastPos;
-      if (d > 0 && d < 3) t.acc += d;             // real playback only: jumps and skips add nothing
-    }
+    if (!el.paused && !el.seeking && t.lastPos !== null) { const d = el.currentTime - t.lastPos; if (d > 0 && d < 3) t.acc += d; }
     t.lastPos = el.currentTime;
   });
   ['seeking', 'seeked', 'play'].forEach(ev => el.addEventListener(ev, () => { if (live()) t.lastPos = el.currentTime; }));
@@ -327,47 +373,236 @@ async function flushProgress(keepalive) {
   try {
     const res = await fetch(`${BACKEND_URL}/api/intern/materials/${t.id}/progress`, {
       method: 'POST', keepalive: !!keepalive,
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('intern_token')}` },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tok()}` },
       body: JSON.stringify({ position: t.el.currentTime, delta, duration: isFinite(t.el.duration) ? t.el.duration : 0 })
     });
     const p = await res.json().catch(() => null);
     const note = $('watchNote');
-    if (res.ok && p && note) note.innerHTML = p.completed ? '<i class="fas fa-check-circle" style="color:#059669"></i> Completed. Well done! <button class="btn btn-sm btn-primary" onclick="markAttendance(\'video\',' + t.id + ')">Mark attendance</button>' : `Watched ${p.percent}%`;
+    if (res.ok && p && note) note.innerHTML = p.completed
+      ? `<i class="fas fa-circle-check" style="color:var(--ok)"></i> Completed. Well done! ${readOnly() ? '' : `<button class="btn btn-p btn-sm" style="margin-left:8px" data-mark="video:${t.id}">Mark attendance</button>`}`
+      : `<i class="fas fa-stopwatch"></i> Watched ${p.percent}%`;
   } catch (e) { t.acc += delta; }
 }
 function closeViewer(silent) {
+  const wasOpen = $('viewModal').classList.contains('on');
   if (trk) { flushProgress(true); clearInterval(trk.timer); trk = null; }
   $('vmBody').innerHTML = '';
-  closeModal('viewModal');
-  if (!silent) { if ($('sec-material').classList.contains('active')) loadMaterial(); else loadHome(); }
+  $('viewModal').classList.remove('on'); document.body.style.overflow = '';
+  if (!silent && wasOpen) { bust(A.mats, A.prog, A.elig); if (cur === 'material' || cur === 'home') refresh(); }
 }
 window.addEventListener('pagehide', () => flushProgress(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(true); });
 
-// ───────────── internship learning features ─────────────
+async function markAttendance(type, id, btn) {
+  await busy(btn, async () => {
+    await iReq('POST', '/api/intern/attendance/mark', { source_type: type, source_id: id });
+    toast('Attendance marked'); bust(A.elig, A.att, A.prog);
+    if (!$('viewModal').classList.contains('on')) refresh(); else { const n = $('watchNote'); if (n) n.innerHTML = '<i class="fas fa-circle-check" style="color:var(--ok)"></i> Attendance marked.'; }
+    rendered.material = rendered.tasks = rendered.attendance = null;
+  });
+}
+
+// ───────────── Announcements ─────────────
 async function loadAnnouncements() {
-  try { const rows=await iReq('GET','/api/intern/announcements'); $('announcementList').innerHTML=rows.length?rows.map(a=>`<article class="sub-box"><h4>${esc(a.title)}</h4><p style="white-space:pre-wrap;margin:8px 0">${esc(a.body)}</p><small class="text-xs text-light">${new Date(a.created_at).toLocaleString()}</small></article>`).join(''):'<p class="text-sm text-light">No announcements yet.</p>'; } catch(e){toast(e.message);}
+  const rows = await get(A.ann);
+  paint('announcements', [rows], () => !rows.length ? empty('fa-bullhorn', 'No announcements yet', 'Updates from HR will show up here.') :
+    `<div class="stack">${rows.map(a => `<article class="card ann"><div class="si t-i"><i class="fas fa-bullhorn"></i></div><div style="min-width:0"><h4>${esc(a.title)}</h4><time datetime="${esc(a.created_at)}">${fmtDT(a.created_at)}</time><p class="pre" style="margin-top:10px;color:#475467">${esc(a.body)}</p></div></article>`).join('')}</div>`);
 }
+
+// ───────────── Tasks ─────────────
 async function loadTasks() {
-  try { const rows=await iReq('GET','/api/intern/tasks'); await refreshEligibleAttendance(); $('taskList').innerHTML=rows.length?rows.map(t=>{const s=t.submission;const canSubmit=!s||s.status==='revision_requested';const eligible=eligibleAttendance.some(a=>a.source_type==='task'&&a.source_id===t.id);return `<article class="sub-box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h4>${esc(t.title)}</h4><span class="badge ${t.is_overdue?'badge-rejected':'badge-pending'}">${t.is_overdue?'Overdue':t.due_at?'Due '+new Date(t.due_at).toLocaleString():'No deadline'}</span></div><p style="white-space:pre-wrap;margin:8px 0">${esc(t.description||'')}</p>${s?`<p class="text-sm">Submission #${s.revision_number}: <b>${esc(s.status.replace('_',' '))}</b> ${s.file_name?'· '+esc(s.file_name):''}</p>${s.feedback?`<p class="text-sm" style="margin-top:6px">HR feedback: ${esc(s.feedback)}</p>`:''}`:'<p class="text-sm text-light">Not submitted yet</p>'}${canSubmit?`<div class="form-group"><label>Written response (optional if attaching a file)</label><textarea id="taskText${t.id}" rows="2"></textarea></div><div class="form-group"><label>Attach file</label><input type="file" id="taskFile${t.id}"></div><button class="btn btn-primary btn-sm" onclick="submitTask(${t.id})">${s?'Submit revision':'Submit task'}</button>`:''}${eligible?`<button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="markAttendance('task',${t.id})">Mark attendance</button>`:''}</article>`}).join(''):'<p class="text-sm text-light">No tasks assigned yet.</p>'; } catch(e){toast(e.message);}
+  const [rows, elig] = await Promise.all([get(A.tasks), getElig()]);
+  paint('tasks', [rows, elig, joined], () => !rows.length ? empty('fa-list-check', 'No tasks assigned yet', 'When HR assigns you work, it will appear here with its deadline.') :
+    `<div class="stack">${roNote()}${rows.map(t => {
+      const s = t.submission, can = (!s || s.status === 'revision_requested') && !readOnly(), eligible = elig.some(a => a.source_type === 'task' && a.source_id === t.id) && !readOnly();
+      return `<article class="card item" data-task="${t.id}"><div class="top-r"><h4>${esc(t.title)}</h4>${dueChip(t.due_at, t.is_overdue && !s)}</div>
+        ${t.description ? `<p class="body pre">${esc(t.description)}</p>` : ''}
+        ${s ? `<div class="sub-st"><b>Submission #${s.revision_number}</b>${statusChip(s.status)}${s.file_name ? `<span class="muted"><i class="fas fa-paperclip"></i> ${esc(s.file_name)}</span>` : ''}${s.submitted_at ? `<span class="muted xs">· ${fmtDT(s.submitted_at)}</span>` : ''}</div>${s.feedback ? `<div class="callout"><b>HR feedback:</b> ${esc(s.feedback)}</div>` : ''}` : `<div class="sub-st muted"><i class="fas fa-circle-info"></i> Not submitted yet</div>`}
+        ${can ? `<div class="form-b"><div class="field"><label>Written response <span class="muted" style="font-weight:400">(optional if attaching a file)</span></label><textarea class="inp" rows="3" data-text placeholder="Write your response…"></textarea></div>
+          <div class="field">${dropZone()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : ''}
+        ${eligible ? `<div class="form-b row"><span class="sm muted">Submitted. You can now mark attendance.</span><button class="btn btn-s btn-sm" data-mark="task:${t.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button></div>` : ''}</article>`;
+    }).join('')}</div>`);
 }
-async function submitTask(id){const fd=new FormData();fd.append('text_response',$('taskText'+id)?.value||'');const f=$('taskFile'+id)?.files?.[0];if(f)fd.append('file',f);try{const r=await fetch(BACKEND_URL+'/api/intern/tasks/'+id+'/submit',{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Submission failed');toast(d.message+(d.is_late?' (late submission)':''));loadTasks();}catch(e){toast(e.message);}}
-async function loadDiscussions(){try{const rows=await iReq('GET','/api/intern/discussions');$('discussionList').innerHTML=rows.length?rows.map(p=>`<article class="card"><div class="card-body"><h4>${esc(p.title)} ${p.is_pinned?'📌':''}</h4><div class="text-xs text-light">${esc(p.author_name)} · ${new Date(p.created_at).toLocaleString()}</div><p style="white-space:pre-wrap;margin:10px 0">${esc(p.body)}</p><div>${p.replies.map(r=>`<div class="sub-box"><b>${esc(r.author_name)}</b><p style="white-space:pre-wrap">${esc(r.body)}</p></div>`).join('')}</div><div class="form-group"><textarea id="reply${p.id}" rows="2" placeholder="Write a reply"></textarea></div><button class="btn btn-secondary btn-sm" onclick="replyDiscussion(${p.id})">Reply</button></div></article>`).join(''):'<p class="text-sm text-light">No discussions yet. Start the first conversation.</p>';}catch(e){toast(e.message);}}
-async function createDiscussion(){const title=$('discussionTitle').value.trim(),body=$('discussionBody').value.trim();if(!title||!body)return toast('Enter a topic and message');try{await iReq('POST','/api/intern/discussions',{title,body});$('discussionTitle').value='';$('discussionBody').value='';loadDiscussions();}catch(e){toast(e.message);}}
-async function replyDiscussion(id){const body=$('reply'+id).value.trim();if(!body)return toast('Write a reply first');try{await iReq('POST',`/api/intern/discussions/${id}/replies`,{body});loadDiscussions();}catch(e){toast(e.message);}}
-async function loadAssessments(){try{const rows=await iReq('GET','/api/intern/assessments');$('assessmentList').innerHTML=rows.length?rows.map(a=>`<article class="sub-box"><h4>${esc(a.title)}</h4><p class="text-sm">${esc(a.description||'')}</p>${a.due_at?`<p class="text-xs text-light">Deadline: ${new Date(a.due_at).toLocaleString()}</p>`:''}${a.latest_result?`<p class="text-sm">Latest attempt: ${esc(a.latest_result.status)} ${a.latest_result.score!==null&&a.latest_result.score!==undefined?'· '+a.latest_result.score+'/'+a.latest_result.max_score:''}</p>`:''}<form id="assessmentForm${a.id}" onsubmit="event.preventDefault();submitAssessment(${a.id})">${a.questions.map(q=>`<div class="form-group"><label>${esc(q.prompt)} (${q.points} points)</label>${q.type==='mcq'?q.options.map(o=>`<label style="display:block;font-weight:400"><input type="radio" name="q${q.id}" value="${esc(o)}" required> ${esc(o)}</label>`).join(''):`<textarea name="q${q.id}" rows="2" required></textarea>`}</div>`).join('')}<button class="btn btn-primary btn-sm" type="submit">Submit assessment</button></form></article>`).join(''):'<p class="text-sm text-light">No assessments assigned yet.</p>';}catch(e){toast(e.message);}}
-async function submitAssessment(id){const form=$('assessmentForm'+id),answers={};form.querySelectorAll('[name^="q"]').forEach(el=>{if((el.type==='radio'&&el.checked)||el.tagName==='TEXTAREA')answers[el.name.slice(1)]=el.value;});try{const r=await iReq('POST',`/api/intern/assessments/${id}/submit`,{answers});toast(r.status==='graded'?`Assessment submitted. Score ${r.score}/${r.max_score}`:'Assessment submitted for HR review');loadAssessments();}catch(e){toast(e.message);}}
-async function loadAttendance(){try{await refreshEligibleAttendance();const history=await iReq('GET','/api/intern/attendance');$('attendanceEligible').innerHTML=eligibleAttendance.length?eligibleAttendance.map(a=>`<div class="sub-box"><b>${esc(a.title)}</b><span class="text-xs text-light"> · ${a.source_type==='video'?'Video completed':'Task submitted'}</span><button class="btn btn-primary btn-sm" style="margin-left:10px" onclick="markAttendance('${a.source_type}',${a.source_id})">Mark attendance</button></div>`).join(''):'<p class="text-sm text-light">No activities are waiting for attendance.</p>';$('attendanceHistory').innerHTML=history.length?`<div class="table-wrapper"><table><thead><tr><th>Date</th><th>Activity</th><th>Marked at</th></tr></thead><tbody>${history.map(a=>`<tr><td>${esc(a.attendance_date)}</td><td>${a.source_type==='video'?'Course video':'Task submission'}</td><td>${new Date(a.marked_at).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>`:'<p class="text-sm text-light">No attendance marked yet.</p>';}catch(e){toast(e.message);}}
-async function loadFileRequests(){try{const rows=await iReq('GET','/api/intern/file-requests');$('fileRequestList').innerHTML=rows.length?rows.map(r=>`<article class="sub-box"><h4>${esc(r.title)}</h4><p style="white-space:pre-wrap">${esc(r.instructions||'')}</p>${r.due_at?`<p class="text-xs text-light">Due: ${new Date(r.due_at).toLocaleString()}</p>`:''}<p class="text-sm">Status: <b>${esc(r.status)}</b>${r.feedback?' · HR: '+esc(r.feedback):''}</p>${['requested','revision_requested'].includes(r.status)?`<textarea id="reqText${r.id}" rows="2" placeholder="Optional response"></textarea><input type="file" id="reqFile${r.id}" style="margin:8px 0"><button class="btn btn-primary btn-sm" onclick="submitFileRequest(${r.id})">Submit requested file</button>`:''}</article>`).join(''):'<p class="text-sm text-light">No document requests from HR.</p>';}catch(e){toast(e.message);}}
-async function submitFileRequest(id){const fd=new FormData();fd.append('response_text',$('reqText'+id).value||'');const f=$('reqFile'+id).files[0];if(f)fd.append('file',f);try{const r=await fetch(BACKEND_URL+`/api/intern/file-requests/${id}/submit`,{method:'POST',headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');toast(d.message);loadFileRequests();}catch(e){toast(e.message);}}
-async function downloadInternFile(url,filename){try{const r=await fetch(BACKEND_URL+url,{headers:{Authorization:'Bearer '+localStorage.getItem('intern_token')}});if(!r.ok)throw new Error('Download failed');const blob=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename||'certificate.pdf';a.click();URL.revokeObjectURL(a.href);}catch(e){toast(e.message);}}
-async function loadCertificates(){try{const rows=await iReq('GET','/api/intern/certificates');$('certificateList').innerHTML=rows.length?`<div class="cert-grid">${rows.map(c=>`<div class="cert-card"><div class="cert-seal"><i class="fas fa-award"></i></div><h4>${esc(c.internship_title)}</h4><div class="cert-meta">Issued ${new Date(c.issued_at).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})}</div><div><code>${esc(c.certificate_number)}</code></div><button class="btn btn-primary btn-sm" style="margin-top:6px" onclick="downloadInternFile('${c.download_url}','${esc(c.certificate_number)}.pdf')"><i class="fas fa-download"></i> Download PDF</button></div>`).join('')}</div>`:'<div class="empty-state"><i class="fas fa-award"></i><h3>No certificates yet</h3><p>Your certificate appears here after HR finalizes your internship.</p></div>';}catch(e){toast(e.message);}}
+async function submitTask(id, btn) {
+  const card = btn.closest('[data-task]'), fd = new FormData();
+  const text = card.querySelector('[data-text]').value.trim(), f = card.querySelector('[data-file]').files[0];
+  if (!text && !f) return toast('Write a response or attach a file first', 'err');
+  fd.append('text_response', text); if (f) fd.append('file', f);
+  await busy(btn, async () => {
+    const d = await postForm(`/api/intern/tasks/${id}/submit`, fd);
+    toast(d.message + (d.is_late ? ' (late submission)' : '')); bust(A.tasks, A.prog, A.elig); rendered.tasks = rendered.home = null; refresh();
+  });
+}
+
+// ───────────── Discussion ─────────────
+async function loadDiscussions() {
+  const rows = await get(A.disc);
+  paint('discussion', [rows, joined], () => `<div class="stack">${readOnly() ? roNote() : `<div class="card"><div class="card-h"><h3><i class="fas fa-pen-to-square"></i> Start a discussion</h3></div><div class="card-b">
+    <div class="field"><label for="dTitle">Topic</label><input class="inp" id="dTitle" maxlength="200" placeholder="What would you like to discuss?"></div>
+    <div class="field"><label for="dBody">Message</label><textarea class="inp" id="dBody" rows="3" placeholder="Write your message…"></textarea></div>
+    <button class="btn btn-p" data-post><i class="fas fa-paper-plane"></i> Post discussion</button></div></div>`}
+    ${rows.length ? rows.map(p => `<article class="card post" data-post-id="${p.id}"><div class="post-h">${av(p.author_name)}<div class="nm">${esc(p.author_name)} ${p.author_type && p.author_type !== 'intern' ? chip(p.author_type, 'pri') : ''}<small>${fmtDT(p.created_at)}</small></div>${p.is_pinned ? `<span style="margin-left:auto">${chip('Pinned', 'warn', 'fa-thumbtack')}</span>` : ''}</div>
+      <h4>${esc(p.title)}</h4><p class="pre" style="color:#475467">${esc(p.body)}</p>
+      ${p.replies.length ? `<div class="thread">${p.replies.map(r => `<div class="rep">${av(r.author_name)}<div class="bub"><b>${esc(r.author_name)}</b> ${r.author_type && r.author_type !== 'intern' ? chip(r.author_type, 'pri') : ''} <span class="xs muted">${fmtDT(r.created_at)}</span><p class="pre">${esc(r.body)}</p></div></div>`).join('')}</div>` : ''}
+      ${readOnly() ? '' : `<div class="composer"><textarea class="inp" rows="1" data-reply-text placeholder="Write a reply…" aria-label="Reply"></textarea><button class="btn btn-s" data-reply="${p.id}"><i class="fas fa-reply"></i> Reply</button></div>`}</article>`).join('')
+      : empty('fa-comments', 'No discussions yet', 'Start the first conversation.')}</div>`);
+}
+
+// ───────────── Assessments ─────────────
+async function loadAssessments() {
+  const rows = await get(A.asm);
+  paint('assessments', [rows, joined], () => !rows.length ? empty('fa-clipboard-check', 'No assessments assigned yet', 'Published assessments for your internship will appear here.') :
+    `<div class="stack">${roNote()}${rows.map(a => {
+      const r = a.latest_result, sc = r && r.score !== null && r.score !== undefined ? ` · ${r.score}/${r.max_score}` : '';
+      return `<article class="card item"><div class="top-r"><div><h4>${esc(a.title)}</h4>${a.description ? `<p class="sm muted pre" style="margin-top:4px">${esc(a.description)}</p>` : ''}</div><div class="row">${a.due_at ? dueChip(a.due_at, new Date(a.due_at) < Date.now()) : ''}${r ? chip(r.status + sc, (r.status === 'graded' ? 'ok' : 'info') + ' cap', r.status === 'graded' ? 'fa-circle-check' : 'fa-hourglass-half') : chip('Not attempted', '', 'fa-circle')}</div></div>
+      ${r && r.feedback ? `<div class="callout"><b>Feedback:</b> <span class="pre">${esc(r.feedback)}</span></div>` : ''}
+      ${readOnly() ? '' : `<details class="acc" style="margin-top:14px" ${r ? '' : 'open'}><summary><span class="btn btn-g btn-sm"><i class="fas fa-pen"></i> ${r ? 'Retake assessment' : 'Take assessment'} <i class="fas fa-chevron-down"></i></span></summary>
+        <form data-asm="${a.id}">${a.questions.map((q, i) => `<div class="q"><div class="q-t"><span class="q-n">${i + 1}</span><div>${esc(q.prompt)}<small>${q.points} point${q.points == 1 ? '' : 's'}</small></div></div>
+          ${q.type === 'mcq' ? `<div class="opts">${(q.options || []).map(o => `<label class="opt"><input type="radio" name="q${q.id}" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</div>` : `<textarea class="inp" name="q${q.id}" rows="3" placeholder="Type your answer…" required></textarea>`}</div>`).join('')}
+          <button class="btn btn-p" type="submit"><i class="fas fa-paper-plane"></i> Submit assessment</button></form></details>`}</article>`;
+    }).join('')}</div>`);
+}
+async function submitAssessment(form) {
+  const id = +form.dataset.asm, answers = {};
+  form.querySelectorAll('[name^="q"]').forEach(el => { if ((el.type === 'radio' && el.checked) || el.tagName === 'TEXTAREA') answers[el.name.slice(1)] = el.value; });
+  await busy(form.querySelector('[type=submit]'), async () => {
+    const r = await iReq('POST', `/api/intern/assessments/${id}/submit`, { answers });
+    toast(r.status === 'graded' ? `Assessment submitted. Score ${r.score}/${r.max_score}` : 'Assessment submitted for HR review');
+    bust(A.asm, A.prog); rendered.assessments = rendered.home = null; refresh();
+  });
+}
+
+// ───────────── Attendance ─────────────
+async function loadAttendance() {
+  const [elig, hist] = await Promise.all([getElig(), get(A.att)]);
+  paint('attendance', [elig, hist, joined], () => `<div class="stack">
+    <div class="card"><div class="card-h"><h3><i class="fas fa-hourglass-half"></i> Waiting for attendance</h3>${chip(elig.length + ' pending', elig.length ? 'warn' : 'ok')}</div>
+      ${elig.length ? elig.map(a => `<div class="elig"><div class="si ${a.source_type === 'video' ? 't-i' : 't-a'}" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center"><i class="fas ${a.source_type === 'video' ? 'fa-circle-play' : 'fa-list-check'}"></i></div>
+        <div class="tt"><b>${esc(a.title)}</b><span class="xs muted">${a.source_type === 'video' ? 'Video completed' : 'Task submitted'}</span></div>${readOnly() ? '' : `<button class="btn btn-p btn-sm" data-mark="${esc(a.source_type)}:${a.source_id}">Mark attendance</button>`}</div>`).join('')
+        : `<div class="empty" style="padding:30px"><p>No activities are waiting for attendance.</p></div>`}</div>
+    <div class="card"><div class="card-h"><h3><i class="fas fa-clock-rotate-left"></i> Attendance history</h3></div>
+      ${hist.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Activity</th><th>Marked at</th></tr></thead><tbody>${hist.map(a => `<tr><td data-l="Date"><b>${esc(fmtDay(a.attendance_date))}</b></td><td data-l="Activity">${chip(a.source_type === 'video' ? 'Course video' : 'Task submission', 'pri', a.source_type === 'video' ? 'fa-circle-play' : 'fa-list-check')}</td><td data-l="Marked at" class="muted">${fmtDT(a.marked_at)}</td></tr>`).join('')}</tbody></table>`
+        : `<div class="empty" style="padding:30px"><p>No attendance marked yet.</p></div>`}</div></div>`);
+}
+
+// ───────────── File requests ─────────────
+async function loadFileRequests() {
+  const rows = await get(A.reqs);
+  paint('requests', [rows, joined], () => !rows.length ? empty('fa-file-arrow-up', 'No document requests', 'If HR needs a document from you, the request will appear here.') :
+    `<div class="stack">${roNote()}${rows.map(r => {
+      const can = ['requested', 'revision_requested'].includes(r.status) && !readOnly();
+      return `<article class="card item" data-req="${r.id}"><div class="top-r"><h4>${esc(r.title)}</h4><div class="row">${r.due_at ? chip('Due ' + fmtDT(r.due_at), '', 'fa-clock') : ''}${statusChip(r.status)}</div></div>
+        ${r.instructions ? `<p class="body pre">${esc(r.instructions)}</p>` : ''}${r.feedback ? `<div class="callout"><b>HR:</b> ${esc(r.feedback)}</div>` : ''}
+        ${can ? `<div class="form-b"><div class="field"><label>Response <span class="muted" style="font-weight:400">(optional)</span></label><textarea class="inp" rows="2" data-text placeholder="Add a note for HR…"></textarea></div><div class="field">${dropZone('Attach requested file')}</div>
+          <button class="btn btn-p" data-submit-req="${r.id}"><i class="fas fa-paper-plane"></i> Submit requested file</button></div>` : ''}</article>`;
+    }).join('')}</div>`);
+}
+async function submitFileRequest(id, btn) {
+  const card = btn.closest('[data-req]'), fd = new FormData(), f = card.querySelector('[data-file]').files[0];
+  fd.append('response_text', card.querySelector('[data-text]').value || ''); if (f) fd.append('file', f);
+  await busy(btn, async () => { const d = await postForm(`/api/intern/file-requests/${id}/submit`, fd); toast(d.message); bust(A.reqs); rendered.requests = null; refresh(); });
+}
+
+// ───────────── Certificates ─────────────
+async function loadCertificates() {
+  const rows = await get(A.certs);
+  paint('certificates', [rows], () => !rows.length ? empty('fa-award', 'No certificates yet', 'Your certificate will appear here after HR finalizes your internship.') :
+    `<div class="grid-c">${rows.map(c => `<article class="card cert"><div class="cert-art"><div class="in"><i class="fas fa-award"></i><b>CERTIFICATE</b><span></span></div></div>
+      <div class="card-b"><div class="row between"><h4>${esc(c.internship_title)}</h4>${c.verification_code ? chip('Verified', 'ok', 'fa-shield-halved') : ''}</div>
+        <div class="sm muted"><i class="fas fa-hashtag"></i> ${esc(c.certificate_number)}</div><div class="sm muted"><i class="fas fa-calendar"></i> Issued ${fmtD(c.issued_at)}</div>
+        ${c.verification_code ? `<div class="code" title="Verification code"><i class="fas fa-fingerprint"></i><span>${esc(c.verification_code)}</span><button class="btn btn-g btn-sm" data-copy="${esc(c.verification_code)}" aria-label="Copy verification code"><i class="fas fa-copy"></i></button></div>` : ''}
+        <button class="btn btn-p btn-block" style="margin-top:14px" data-dl="${esc(c.download_url)}" data-name="${esc(c.certificate_number)}.pdf"><i class="fas fa-download"></i> Download PDF</button></div></article>`).join('')}</div>`);
+}
+async function downloadInternFile(url, filename, btn) {
+  await busy(btn, async () => {
+    const r = await fetch(BACKEND_URL + url, { headers: { Authorization: 'Bearer ' + tok() } });
+    if (!r.ok) throw new Error('Download failed');
+    const blob = await r.blob(), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename || 'certificate.pdf'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+
+// ───────────── password gate ─────────────
+function strength(p) { let s = 0; if (p.length >= 8) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p) || p.length >= 14) s++; return p ? Math.max(1, s) : 0; }
+function pwFeedback() {
+  const p = $('newPw').value, p2 = $('newPw2').value, s = strength(p);
+  $('meter').dataset.s = s; $('strengthHint').textContent = p ? ['', 'Weak: add more characters', 'Fair: try mixing upper and lower case', 'Good: add a symbol or more length', 'Strong password'][s] : 'Use 8+ characters. Mix letters, numbers and symbols for a stronger password.';
+  const h = $('matchHint'); h.className = 'hint' + (p2 ? (p === p2 ? ' ok' : ' bad') : '');
+  h.textContent = p2 ? (p === p2 ? 'Passwords match' : 'Passwords do not match') : '';
+}
+async function changePassword() {
+  const err = $('pwError'); err.hidden = true;
+  const fail = m => { err.querySelector('span').textContent = m; err.hidden = false; };
+  if ($('newPw').value.length < 8) return fail('The new password must be at least 8 characters.');
+  if ($('newPw').value !== $('newPw2').value) return fail('The new passwords do not match.');
+  const btn = $('pwBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const r = await iReq('POST', '/api/intern/change-password', { current_password: $('curPw').value, new_password: $('newPw').value });
+    localStorage.setItem('intern_token', r.access_token);
+    bust(); applyUser(r.intern); $('pwForm').reset(); pwFeedback(); loadInternships();
+  } catch (e) { fail(e.message); }
+  btn.disabled = false; btn.textContent = 'Save password';
+}
+
+// ───────────── events (delegated) ─────────────
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,[data-retry]'); if (!t) return;
+  const d = t.dataset;
+  if ('signout' in d) return signOut();
+  if (d.join) return busy(t, async () => { await iReq('POST', `/api/intern/internships/${d.join}/join`); toast('You joined the internship'); bust(); rendered.home = null; await loadInternships(); });
+  if (d.open) return openMaterial(+d.open);
+  if (d.mark) { e.stopPropagation(); const [ty, id] = d.mark.split(':'); return markAttendance(ty, +id, t); }
+  if (d.submitTask) return submitTask(+d.submitTask, t);
+  if (d.submitReq) return submitFileRequest(+d.submitReq, t);
+  if (d.dl) return downloadInternFile(d.dl, d.name, t);
+  if (d.retry) { delete rendered[d.retry]; return runSection(d.retry); }
+  if ('more' in d) { const p = $('heroDesc'), f = p.classList.toggle('full'); t.textContent = f ? 'Show less' : 'Show more'; return; }
+  if (d.copy) { navigator.clipboard?.writeText(d.copy).then(() => toast('Verification code copied'), () => toast('Copy failed', 'err')); return; }
+  if ('post' in d) {
+    const title = $('dTitle').value.trim(), body = $('dBody').value.trim(); if (!title || !body) return toast('Enter a topic and message', 'err');
+    return busy(t, async () => { await iReq('POST', '/api/intern/discussions', { title, body }); toast('Discussion posted'); bust(A.disc); rendered.discussion = null; refresh(); });
+  }
+  if (d.reply) {
+    const box = t.closest('.post').querySelector('[data-reply-text]'), body = box.value.trim(); if (!body) return toast('Write a reply first', 'err');
+    return busy(t, async () => { await iReq('POST', `/api/intern/discussions/${d.reply}/replies`, { body }); toast('Reply posted'); bust(A.disc); rendered.discussion = null; refresh(); });
+  }
+  if (t.id === 'menuBtn') return $('app').classList.contains('open') ? closeDrawer() : openDrawer();
+  if (t.id === 'vmClose') return closeViewer();
+  if (d.eye) { const i = $(d.eye), s = i.type === 'password'; i.type = s ? 'text' : 'password'; t.firstElementChild.className = s ? 'fas fa-eye-slash' : 'fas fa-eye'; t.setAttribute('aria-label', s ? 'Hide password' : 'Show password'); }
+});
+$('scrim').addEventListener('click', closeDrawer);
+$('viewModal').addEventListener('click', e => { if (e.target === $('viewModal')) closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('viewModal').classList.contains('on')) closeViewer(); else closeDrawer(); } });
+document.addEventListener('submit', e => {
+  if (e.target.id === 'pwForm') { e.preventDefault(); changePassword(); }
+  else if (e.target.dataset.asm) { e.preventDefault(); submitAssessment(e.target); }
+});
+$('newPw').addEventListener('input', pwFeedback); $('newPw2').addEventListener('input', pwFeedback);
+document.addEventListener('change', e => { const f = e.target.closest?.('input[data-file]'); if (f) setDrop(f.closest('.drop'), f.files[0]); });
+['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => {
+  const z = e.target.closest?.('.drop'); if (!z) return; e.preventDefault();
+  z.classList.toggle('over', ev === 'dragover');
+  if (ev === 'drop' && e.dataTransfer.files.length) { const i = z.querySelector('input'); i.files = e.dataTransfer.files; setDrop(z, i.files[0]); }
+}));
 
 // ───────────── start ─────────────
 (async function init() {
-  if (!localStorage.getItem('intern_token')) { window.location.href = '/intern_login.html'; return; }
-  try { render(await iReq('GET', '/api/intern/me')); }
-  catch (e) { if (!['Session expired', 'password_change_required'].includes(e.message)) signOut(); }
+  if (!tok()) { window.location.href = '/intern_login.html'; return; }
+  const cached = JSON.parse(localStorage.getItem('intern_user') || 'null');
+  if (cached && !cached.must_change_password) applyUser(cached);       // paint the shell immediately, then confirm
+  const me = get('/api/intern/me'), list = get('/api/intern/internships');
+  list.catch(() => {});                                                // handled below (or by the password gate)
+  try {
+    const u = await me; applyUser(u);
+    if (u.must_change_password) return;
+    started = true; applyInternships(await list);
+  } catch (e) {
+    if (['Session expired', 'password_change_required'].includes(e.message)) return;
+    if (/inactive|not found/i.test(e.message)) return signOut();
+    $('app').hidden = false; $('app').classList.add('no-nav');
+    $('boot').innerHTML = `<div class="card">${`<div class="empty"><div class="eic" style="background:var(--bdb);color:var(--bd)"><i class="fas fa-wifi"></i></div><h3>We couldn't reach the server</h3><p>${esc(e.message)}. Check your connection and try again.</p><button class="btn btn-p btn-sm" style="margin-top:14px" onclick="location.reload()"><i class="fas fa-rotate-right"></i> Retry</button></div>`}</div>`;
+  }
 })();
 </script>
 </body>
