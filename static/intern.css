@@ -1,0 +1,158 @@
+/* ════════════════════════════════════════════════════════════════════════
+   Intern portal theme. Loaded AFTER /static/style.css and scoped to
+   body.intern-ui / body.intern-auth, so the HR dashboard is not affected.
+   ════════════════════════════════════════════════════════════════════════ */
+body.intern-ui, body.intern-auth {
+  --ink: #0f172a; --ink-2: #475569; --ink-3: #94a3b8;
+  --line: #e8ecf3; --surface: #ffffff; --canvas: #f4f6fb;
+  --brand: #4f46e5; --brand-2: #7c3aed; --brand-soft: #eef0ff;
+  --ok: #059669; --ok-soft: #dcfce7; --warn: #b45309; --warn-soft: #fef3c7; --bad: #dc2626; --bad-soft: #fee2e2;
+  --r-lg: 20px; --r-md: 14px; --r-sm: 10px;
+  --sh-1: 0 1px 2px rgba(15,23,42,.04), 0 1px 3px rgba(15,23,42,.06);
+  --sh-2: 0 10px 30px -12px rgba(15,23,42,.18);
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+body.intern-ui { background: radial-gradient(1100px 420px at 85% -80px, #e4e7ff 0%, transparent 60%), var(--canvas) !important; min-height: 100vh; }
+
+/* ── shared controls ───────────────────────────────────────────────── */
+.intern-ui .card { border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); background: var(--surface); overflow: hidden; }
+.intern-ui .card-header { padding: 18px 24px; border-bottom: 1px solid var(--line); background: transparent; }
+.intern-ui .card-header h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.intern-ui .card-header h3 i { color: var(--brand); }
+.intern-ui .card-body { padding: 24px; }
+.intern-ui .btn, .intern-auth .btn { border-radius: 12px; font-weight: 600; padding: 11px 20px; letter-spacing: -.005em; transition: transform .15s, box-shadow .15s, background .15s; }
+.intern-ui .btn-primary, .intern-auth .btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 6px 16px -6px rgba(79,70,229,.55); }
+.intern-ui .btn-primary:hover, .intern-auth .btn-primary:hover { opacity: 1; transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgba(79,70,229,.6); }
+.intern-ui .btn-secondary { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+.intern-ui .btn-secondary:hover { border-color: #c7cdf8; color: var(--brand); background: var(--brand-soft); }
+.intern-ui .btn-sm { padding: 7px 14px; border-radius: 10px; font-size: 12.5px; }
+.intern-ui .form-group label, .intern-auth .form-group label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 7px; }
+.intern-ui .form-group input, .intern-ui .form-group select, .intern-ui .form-group textarea,
+.intern-ui textarea, .intern-auth .form-group input {
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fbfcfe; font-size: 14px; width: 100%; font-family: inherit; color: var(--ink); transition: border-color .15s, box-shadow .15s, background .15s; }
+.intern-ui input:focus, .intern-ui textarea:focus, .intern-ui select:focus, .intern-auth input:focus { border-color: var(--brand) !important; background: #fff; box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
+.intern-ui input[type=file] { border: 1px dashed #c9d0e4; background: #fafbff; padding: 10px; border-radius: 12px; width: 100%; font-size: 13px; }
+.intern-ui .badge { border-radius: 999px; font-size: 11.5px; font-weight: 600; padding: 4px 10px; }
+.intern-ui .badge-active { background: var(--ok-soft); color: var(--ok); }
+.intern-ui .badge-pending { background: var(--warn-soft); color: var(--warn); }
+.intern-ui .badge-rejected { background: var(--bad-soft); color: var(--bad); }
+.intern-ui .alert { border-radius: 12px; }
+.intern-ui table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.intern-ui th { background: #f8fafc; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--line); padding: 12px 16px; }
+.intern-ui td { padding: 14px 16px; border-bottom: 1px solid #f1f4f9; font-size: 13.5px; color: var(--ink-2); }
+.intern-ui tr:last-child td { border-bottom: 0; }
+.intern-ui .empty-state { padding: 48px 20px; }
+.intern-ui .empty-state i { color: var(--brand); opacity: .25; }
+.intern-ui .text-light { color: var(--ink-2) !important; opacity: .85; }
+.intern-ui hr { border-top-color: var(--line) !important; }
+
+/* ── shell + top bar ───────────────────────────────────────────────── */
+.intern-ui .emp-shell { max-width: 1240px; padding: 0 24px 56px; }
+.intern-ui .emp-top { position: sticky; top: 0; z-index: 30; margin: 0 -24px 28px; padding: 14px 24px; background: rgba(255,255,255,.82); backdrop-filter: saturate(180%) blur(14px); border-bottom: 1px solid var(--line); }
+.intern-ui .emp-top > div:first-child { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.intern-ui .emp-top h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.intern-ui .emp-top .text-sm { font-size: 12.5px; color: var(--ink-2); }
+.intern-ui .brand-mark { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; display: grid; place-items: center; font-size: 17px; box-shadow: 0 8px 18px -8px rgba(79,70,229,.7); flex: none; }
+
+/* ── set-password gate ─────────────────────────────────────────────── */
+.intern-ui .pw-card { margin: 72px auto; max-width: 440px; box-shadow: var(--sh-2); }
+
+/* ── pick an internship ────────────────────────────────────────────── */
+.intern-ui .job-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+.intern-ui .job-card { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; box-shadow: var(--sh-1); position: relative; transition: transform .18s, box-shadow .18s; }
+.intern-ui .job-card::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+.intern-ui .job-card:hover { transform: translateY(-3px); box-shadow: var(--sh-2); }
+.intern-ui .job-card h3 { font-size: 1.1rem; letter-spacing: -.01em; }
+
+/* ── joined view: sidebar + content ────────────────────────────────── */
+.intern-ui #joinedView { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; }
+.intern-ui .emp-nav { flex-direction: column; gap: 2px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--sh-1); position: sticky; top: 92px; margin: 0; overflow: visible; }
+.intern-ui .emp-nav button { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); transition: background .15s, color .15s; }
+.intern-ui .emp-nav button i { width: 18px; text-align: center; color: var(--ink-3); transition: color .15s; }
+.intern-ui .emp-nav button:hover { background: #f5f7fc; color: var(--ink); }
+.intern-ui .emp-nav button.active { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; box-shadow: 0 8px 18px -8px rgba(79,70,229,.65); }
+.intern-ui .emp-nav button.active i { color: #fff; }
+.intern-ui .sec { animation: internFade .25s ease; }
+@keyframes internFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ── overview ──────────────────────────────────────────────────────── */
+.intern-ui #sec-home .stack > .card:first-child { background: linear-gradient(135deg, #3730a3 0%, #6d28d9 60%, #8b5cf6 100%); border: 0; color: #fff; position: relative; box-shadow: 0 24px 40px -24px rgba(79,70,229,.8); }
+.intern-ui #sec-home .stack > .card:first-child::after { content: ''; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.08); }
+.intern-ui #sec-home .card-body { padding: 32px; position: relative; z-index: 1; }
+.intern-ui #jobTitle { color: #fff !important; font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; }
+.intern-ui #jobMeta { color: rgba(255,255,255,.8) !important; opacity: 1; }
+.intern-ui #jobDesc { color: rgba(255,255,255,.92); line-height: 1.65; max-width: 720px; }
+.intern-ui .stats-row { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.intern-ui .stat-card { border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--sh-1); padding: 20px; gap: 16px; }
+.intern-ui .stat-icon { width: 48px; height: 48px; border-radius: 14px; background: var(--brand-soft); color: var(--brand); font-size: 18px; }
+.intern-ui .stat-card:nth-child(2) .stat-icon { background: #e0f2fe; color: #0369a1; }
+.intern-ui .stat-card:nth-child(3) .stat-icon { background: #dcfce7; color: #15803d; }
+.intern-ui .stat-card:nth-child(4) .stat-icon { background: #fef3c7; color: #b45309; }
+.intern-ui .stat-card:nth-child(5) .stat-icon { background: #fce7f3; color: #be185d; }
+.intern-ui .stat-value { font-size: 26px; letter-spacing: -.02em; }
+.intern-ui .stat-label { font-size: 12.5px; color: var(--ink-2); }
+
+/* ── course material ───────────────────────────────────────────────── */
+.intern-ui .mat-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+.intern-ui .mat { border: 1px solid var(--line); border-radius: var(--r-md); padding: 20px; gap: 10px; box-shadow: var(--sh-1); transition: transform .18s, box-shadow .18s, border-color .18s; }
+.intern-ui .mat:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: #d5dafc; }
+.intern-ui .mat-ic { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #eef0ff, #f3e8ff); color: var(--brand); }
+.intern-ui .mat h4 { font-size: 15px; letter-spacing: -.01em; }
+.intern-ui .bar { height: 6px; background: #eef1f7; }
+.intern-ui .bar > i { background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+.intern-ui .bar.done > i { background: linear-gradient(90deg, #10b981, #34d399); }
+
+/* ── list items (tasks, announcements, assessments, requests) ──────── */
+.intern-ui .sub-box { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: var(--r-md); padding: 18px 20px; margin-bottom: 14px; background: #fff; box-shadow: var(--sh-1); }
+.intern-ui .sub-box:last-child { margin-bottom: 0; }
+.intern-ui .sub-box h4 { font-size: 15px; letter-spacing: -.01em; color: var(--ink); }
+.intern-ui .sub-box p { color: var(--ink-2); line-height: 1.6; }
+.intern-ui #certificateList .sub-box { border-left-color: #f59e0b; }
+
+/* ── certificates ──────────────────────────────────────────────────── */
+.intern-ui .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.intern-ui .cert-card { border: 1px solid #f3e3b5; border-radius: var(--r-lg); padding: 22px; background: linear-gradient(160deg, #fffbeb 0%, #ffffff 60%); display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sh-1); }
+.intern-ui .cert-card .cert-seal { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; color: #fff; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 10px 20px -10px rgba(217,119,6,.8); }
+.intern-ui .cert-card h4 { font-size: 16px; letter-spacing: -.01em; }
+.intern-ui .cert-card .cert-meta { font-size: 12.5px; color: var(--ink-2); }
+.intern-ui .cert-card code { font-size: 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--ink-2); }
+
+/* ── viewer modal + toast ──────────────────────────────────────────── */
+.intern-ui .modal-overlay { background: rgba(15,23,42,.55); backdrop-filter: blur(6px); }
+.intern-ui .modal { border-radius: var(--r-lg); box-shadow: 0 30px 60px -20px rgba(15,23,42,.5); }
+.intern-ui .modal-header { padding: 18px 24px; }
+.intern-ui .viewer { border-radius: var(--r-md); }
+body.intern-ui #internToast { background: var(--ink) !important; border-radius: 14px !important; padding: 13px 22px !important; font-weight: 500; box-shadow: 0 18px 40px -12px rgba(15,23,42,.5) !important; }
+
+/* ── responsive ────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .intern-ui #joinedView { grid-template-columns: 1fr; gap: 18px; }
+  .intern-ui .emp-nav { flex-direction: row; overflow-x: auto; top: 76px; z-index: 20; padding: 6px; border-radius: 16px; scrollbar-width: none; }
+  .intern-ui .emp-nav::-webkit-scrollbar { display: none; }
+  .intern-ui .emp-nav button { width: auto; white-space: nowrap; padding: 9px 14px; }
+}
+@media (max-width: 600px) {
+  .intern-ui .emp-shell { padding: 0 14px 40px; }
+  .intern-ui .emp-top { margin: 0 -14px 20px; padding: 12px 14px; }
+  .intern-ui .card-body { padding: 18px; }
+  .intern-ui #sec-home .card-body { padding: 24px; }
+  .intern-ui #jobTitle { font-size: 1.35rem; }
+}
+
+/* ── sign-in page ──────────────────────────────────────────────────── */
+body.intern-auth { background: radial-gradient(900px 500px at 10% 0%, #c7d2fe 0%, transparent 60%), radial-gradient(800px 500px at 100% 100%, #ddd6fe 0%, transparent 55%), #eef1fb !important; }
+.intern-auth .auth-container { max-width: 980px; border-radius: 28px; background: #fff; box-shadow: 0 40px 80px -30px rgba(49,46,129,.45); border: 1px solid rgba(255,255,255,.8); }
+.intern-auth .auth-card { padding: 52px 48px; }
+.intern-auth .logo-icon { width: 56px; height: 56px; border-radius: 16px; font-size: 24px; box-shadow: 0 12px 24px -10px rgba(79,70,229,.7); }
+.intern-auth .auth-logo h1 { font-size: 26px; letter-spacing: -.03em; }
+.intern-auth .auth-form h2 { font-size: 24px; letter-spacing: -.02em; }
+.intern-auth .form-subtitle { line-height: 1.55; }
+.intern-auth .auth-visual { background: linear-gradient(150deg, #312e81 0%, #6d28d9 70%, #a78bfa 100%); position: relative; overflow: hidden; padding: 52px 44px; }
+.intern-auth .auth-visual::before, .intern-auth .auth-visual::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255,255,255,.07); }
+.intern-auth .auth-visual::before { width: 300px; height: 300px; right: -90px; top: -90px; }
+.intern-auth .auth-visual::after { width: 220px; height: 220px; left: -70px; bottom: -70px; }
+.intern-auth .visual-content { position: relative; z-index: 1; }
+.intern-auth .visual-content h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; }
+.intern-auth .features-list li { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px 16px; backdrop-filter: blur(4px); }
+@media (max-width: 760px) { .intern-auth .auth-card { padding: 32px 24px; } .intern-auth .auth-visual { display: none; } }
