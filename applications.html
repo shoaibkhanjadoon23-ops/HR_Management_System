@@ -46,13 +46,26 @@
   #appDetailModal #appDetailFooter .app-footer-left,#appDetailModal #appDetailFooter .app-footer-right{width:100%;}
   #appDetailModal #appDetailFooter .app-footer-right{justify-content:flex-start;}
 }
+/* Fix: footer is a column on mobile (style.css), so flex-basis became HEIGHT (360px) and squeezed the body. */
+@media(max-width:820px){
+  #appDetailModal #appDetailFooter{flex-direction:row;flex-wrap:wrap;flex:0 0 auto;padding:12px 14px;gap:10px;max-height:46dvh;overflow-y:auto;}
+  #appDetailModal #appDetailFooter .app-footer-left,#appDetailModal #appDetailFooter .app-footer-right{flex:0 0 auto;width:100%;height:auto;}
+  #appDetailModal #appDetailFooter .app-footer-left{flex-direction:column;align-items:stretch;}
+  #appDetailModal #appDetailFooter .app-footer-tools{flex-direction:row;flex-wrap:nowrap;width:100%;}
+  #appDetailModal #appDetailFooter .app-footer-tools select{flex:1 1 auto;min-width:0;}
+  #appDetailModal #appDetailFooter .app-footer-tools .btn{flex:0 0 auto;width:auto;}
+  #appDetailModal #appDetailFooter .app-footer-left>.btn{width:100%;flex:0 0 auto!important;}
+  #appDetailModal #appDetailFooter .app-footer-right .btn{flex:1 1 calc(50% - 8px);}
+  #appDetailModal #appDetailFooter .app-footer-right .btn-danger{flex:1 1 100%;}
+  #appDetailModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;}
+}
 @media(max-width:480px){
   #appDetailModal .modal.modal-xl{width:100%;max-width:100%;max-height:100dvh;}
   #appDetailModal .modal-body{padding:14px;}
   #appDetailModal .app-detail-card .grid-2{grid-template-columns:minmax(0,1fr);}
   #appDetailModal #appDetailFooter .app-footer-tools{display:flex;flex-wrap:wrap;width:100%;}
   #appDetailModal #appDetailFooter .app-footer-tools select{flex:1 1 100%;}
-  #appDetailModal #appDetailFooter .app-footer-left .btn,#appDetailModal #appDetailFooter .app-footer-right .btn{flex:1 1 130px;}
+  #appDetailModal #appDetailFooter .app-footer-right .btn{flex:1 1 130px;}
 }
 </style>
 </head>
