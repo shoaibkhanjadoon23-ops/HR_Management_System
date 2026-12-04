@@ -41,7 +41,22 @@ function showSection(name) {
   document.querySelectorAll('.sec').forEach(s => s.classList.toggle('active', s.id === 'sec-' + name));
   (LOADERS[name] || (() => {}))();
 }
-document.querySelectorAll('#empNav button').forEach(b => b.addEventListener('click', () => showSection(b.dataset.sec)));
+document.querySelectorAll('#empNav button').forEach(b => b.addEventListener('click', () => {
+  showSection(b.dataset.sec);
+  document.querySelector('.emp-shell')?.classList.remove('nav-open');
+  document.getElementById('empMenuToggle')?.setAttribute('aria-expanded', 'false');
+}));
+const empMenuToggle = document.getElementById('empMenuToggle');
+const empScrim = document.getElementById('empScrim');
+if (empMenuToggle) empMenuToggle.addEventListener('click', () => {
+  const shell = document.querySelector('.emp-shell');
+  const opened = shell.classList.toggle('nav-open');
+  empMenuToggle.setAttribute('aria-expanded', String(opened));
+});
+if (empScrim) empScrim.addEventListener('click', () => {
+  document.querySelector('.emp-shell')?.classList.remove('nav-open');
+  empMenuToggle?.setAttribute('aria-expanded', 'false');
+});
 
 // ───────────────────────── home overview + notifications ─────────────────────────
 function setDot(id, n) { const el = $(id); el.textContent = n; el.classList.toggle('hidden', !n); }
