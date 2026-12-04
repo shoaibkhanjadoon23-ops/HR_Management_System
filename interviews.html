@@ -207,8 +207,8 @@ function renderAll() {
     const isAi = i.type === 'ai';
     const d = i.scheduled_date ? new Date(i.scheduled_date) : null;
     const app = findApp(i.application_id);
-    const appStatus = (app && app.status) || i.application_status || '';
-    const decision = (app && app.interview_decision) || i.interview_decision || '';
+    const appStatus = i.application_status || (app && app.status) || '';
+    const decision = i.interview_decision || (app && app.interview_decision) || '';
     const isHired = appStatus === 'hired' || i.status === 'hired';
     const offerStage = ['offer_sent', 'offer_accepted', 'offer_declined', 'offer_rejected'].includes(appStatus);
     const isRejected = appStatus === 'rejected';
@@ -334,11 +334,14 @@ async function markCustomInterviewCompleted(id){try{await API.put(`/api/intervie
 /* ============ Move to Offer ============ */
 async function moveToOffer(applicationId) {
   try {
-    const app = apps.find(a => a.id === applicationId);
-    if (!app || !(['passed'].includes(app.interview_decision) || app.status === 'interview_passed')) { showToast('Mark the interview as passed before generating an offer.','warning'); return; }
+    const app = await API.get(`/api/applications/${applicationId}`);
+    if (!app || !(app.interview_decision === 'passed' || app.status === 'interview_passed')) {
+      showToast('This candidate must have a Passed interview decision before an offer can be created. Refresh the page and review the interview result.','warning');
+      return;
+    }
     showToast('Opening offer workflow…', 'success', 2500);
-    setTimeout(() => { window.location.href = `/applications.html?view=${applicationId}`; }, 800);
-  } catch (e) { showToast('Error: ' + e.message, 'error'); }
+    setTimeout(() => { window.location.href = `/applications.html?view=${applicationId}`; }, 500);
+  } catch (e) { showToast('Unable to verify the candidate decision: ' + e.message, 'error'); }
 }
 
 /* ============ Reject ============ */
