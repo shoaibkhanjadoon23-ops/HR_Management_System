@@ -54,10 +54,92 @@
   .shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
   .shots img { width:100%; border-radius:8px; border:1px solid var(--border); background:#f3f4f6; min-height:80px; }
   ul.plain { margin:0 0 0 18px; padding:0; } ul.plain li { margin:4px 0; font-size:.92rem; }
+
+  /* Modern employee workspace shell, matching the HR and internship portals */
+  body{background:#f5f6fc!important}
+  .emp-shell{max-width:none;margin:0;padding:0;min-height:100vh;display:grid;grid-template-columns:260px minmax(0,1fr)}
+  .emp-sidebar{position:sticky;top:0;height:100vh;background:linear-gradient(180deg,#1d1a4d 0%,#16143a 100%);color:#fff;display:flex;flex-direction:column;padding:20px 14px;z-index:120;box-shadow:4px 0 24px rgba(20,18,60,.12)}
+  .emp-side-brand{display:flex;align-items:center;gap:12px;padding:8px 9px 24px;border-bottom:1px solid rgba(255,255,255,.09)}
+  .emp-brand-mark{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#6366f1,#8b5cf6);font-size:18px;box-shadow:0 6px 18px rgba(99,102,241,.4)}
+  .emp-side-brand b{display:block;font-size:20px;letter-spacing:-.03em;color:#fff}.emp-side-brand b span{color:#a5b4fc}
+  .emp-side-brand small{display:block;margin-top:1px;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.04em}
+  .emp-side-label{padding:22px 12px 8px;color:rgba(255,255,255,.4);font-size:10px;font-weight:800;letter-spacing:1.5px}
+  .emp-nav{display:grid;gap:5px;background:transparent;border:0;border-radius:0;padding:0;margin:0;overflow:visible}
+  .emp-nav button{width:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 13px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.68);font-size:13.5px;font-weight:600;text-align:left;transition:background .18s,color .18s;cursor:pointer}
+  .emp-nav button i{width:19px;text-align:center;font-size:15px;opacity:.9}
+  .emp-nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .emp-nav button.active{background:linear-gradient(135deg,rgba(99,102,241,.55),rgba(139,92,246,.4));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),0 6px 16px rgba(79,70,229,.2)}
+  .emp-nav button .dot{margin-left:auto;background:#ef4444;color:#fff;border-radius:99px;min-width:19px;padding:1px 6px;font-size:10px;font-weight:800;text-align:center}
+  .emp-side-foot{margin-top:auto;display:flex;align-items:center;gap:10px;padding:13px 12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.05);border-radius:14px}
+  .emp-side-foot-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:rgba(165,180,252,.14);color:#c7d2fe}
+  .emp-side-foot b{display:block;font-size:11px;color:#fff}.emp-side-foot small{display:block;font-size:10px;color:rgba(255,255,255,.48);margin-top:2px}
+  .emp-main{min-width:0;min-height:100vh;display:flex;flex-direction:column}
+  .emp-header{height:78px;position:sticky;top:0;z-index:80;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 30px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #e8eaf4}
+  .emp-header-left,.emp-header-right{display:flex;align-items:center;gap:14px;min-width:0}
+  .emp-header-eyebrow{display:block;color:#9298b2;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .emp-header h2{margin:2px 0 0;color:#24264a;font-size:17px;font-weight:800;letter-spacing:-.02em}
+  .emp-menu-btn,.emp-icon-btn{width:40px;height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e5e7f2;border-radius:12px;background:#fff;color:#616783;font-size:15px;cursor:pointer;transition:.18s}
+  .emp-menu-btn{display:none}.emp-menu-btn:hover,.emp-icon-btn:hover{background:#f0f1ff;border-color:#cfd2fb;color:#5148c9}
+  .emp-user-chip{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 5px;border:1px solid #eceefa;border-radius:14px;background:#fff;max-width:210px}
+  .emp-user-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:12px;font-weight:800;flex:none}
+  .emp-user-chip b{display:block;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#343653;font-size:11px}
+  .emp-user-chip small{display:block;color:#9a9eb5;font-size:10px;margin-top:1px}
+  .emp-content{width:100%;max-width:1600px;margin:0 auto;padding:28px 32px 50px;min-width:0}
+  .emp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;padding:2px 1px}
+  .emp-top h1{font-size:25px;font-weight:800;letter-spacing:-.03em;color:#252747}
+  .emp-top .text-sm{color:#858ba5}
+  .sec{animation:empFade .2s ease both}.sec.active{display:block}
+  @keyframes empFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .emp-sidebar .dot{display:inline-block}
+  #notifPanelE{top:48px;right:0;width:min(340px,calc(100vw - 32px));border-radius:14px;box-shadow:0 18px 44px rgba(28,27,72,.18);border-color:#e8eaf5}
+  .pw-card{margin:70px auto;max-width:460px;border-radius:18px;box-shadow:0 18px 46px rgba(28,27,72,.1)}
+  .emp-scrim{display:none}
+  .emp-shell.emp-password-required{display:block;min-height:100vh;background:#f5f6fc}
+  .emp-shell.emp-password-required .emp-sidebar,.emp-shell.emp-password-required .emp-header{display:none}
+  .emp-shell.emp-password-required .emp-main{min-height:100vh}
+  .emp-shell.emp-password-required .emp-content{max-width:560px;padding:32px 16px}
+  @media(max-width:1000px){.emp-shell{grid-template-columns:230px minmax(0,1fr)}.emp-content{padding:24px 22px 40px}.emp-header{padding:0 22px}}
+  @media(max-width:760px){.emp-shell{display:block}.emp-sidebar{position:fixed;left:0;top:0;width:270px;transform:translateX(-102%);transition:transform .24s ease;box-shadow:8px 0 30px rgba(20,18,60,.18)}.emp-shell.nav-open .emp-sidebar{transform:translateX(0)}.emp-scrim{display:block;position:fixed;inset:0;background:rgba(17,16,48,.48);z-index:110;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}.emp-shell.nav-open .emp-scrim{opacity:1;visibility:visible}.emp-menu-btn{display:inline-flex}.emp-header{height:70px;padding:0 15px}.emp-header-eyebrow{display:none}.emp-header h2{font-size:15px}.emp-user-chip{display:none}.emp-content{padding:22px 16px 36px}.emp-top h1{font-size:21px}}
+  @media(max-width:460px){.emp-header-right{gap:8px}.emp-header{padding:0 12px}.emp-top{align-items:flex-start}.timer-clock{font-size:2.5rem}.emp-content{padding-left:12px;padding-right:12px}}
+
 </style>
 </head>
 <body style="background:var(--bg)">
 <div class="emp-shell">
+  <aside class="emp-sidebar" id="empSidebar">
+    <div class="emp-side-brand">
+      <div class="emp-brand-mark"><i class="fas fa-users-cog"></i></div>
+      <div><b>HR<span>Pro</span></b><small>Employee Portal</small></div>
+    </div>
+    <div class="emp-side-label">WORKSPACE</div>
+    <nav class="emp-nav" id="empNav" aria-label="Employee portal navigation">
+      <button class="active" data-sec="home"><i class="fas fa-house"></i><span>Overview</span></button>
+      <button data-sec="tasks"><i class="fas fa-list-check"></i><span>My tasks</span><span class="dot hidden" id="dotTasks"></span></button>
+      <button data-sec="requests"><i class="fas fa-paperclip"></i><span>HR requests</span><span class="dot hidden" id="dotRequests"></span></button>
+      <button data-sec="leave"><i class="fas fa-calendar-days"></i><span>Leave</span></button>
+      <button data-sec="pay"><i class="fas fa-wallet"></i><span>My pay</span></button>
+      <button data-sec="activity"><i class="fas fa-shield-halved"></i><span>My activity</span></button>
+      <button data-sec="news"><i class="fas fa-bullhorn"></i><span>Announcements</span></button>
+    </nav>
+    <div class="emp-side-foot">
+      <div class="emp-side-foot-icon"><i class="fas fa-lock"></i></div>
+      <div><b>Private workspace</b><small>Your employee account</small></div>
+    </div>
+  </aside>
+  <div class="emp-scrim" id="empScrim"></div>
+  <div class="emp-main">
+    <header class="emp-header">
+      <div class="emp-header-left">
+        <button class="emp-menu-btn" id="empMenuToggle" aria-label="Open navigation" aria-expanded="false"><i class="fas fa-bars"></i></button>
+        <div><span class="emp-header-eyebrow">HRPro / Employee self-service</span><h2>Employee Portal</h2></div>
+      </div>
+      <div class="emp-header-right">
+        <div class="bell"><button class="emp-icon-btn" onclick="toggleNotifs(event)" aria-label="Notifications" title="Notifications"><i class="fas fa-bell"></i></button><span class="count hidden" id="bellCount">0</span><div id="notifPanelE"></div></div>
+        <div class="emp-user-chip"><div class="emp-user-avatar" id="empHeaderInitials">E</div><div><b id="empHeaderName">Employee</b><small>Team member</small></div></div>
+        <button class="emp-icon-btn emp-logout" onclick="signOut()" aria-label="Sign out" title="Sign out"><i class="fas fa-right-from-bracket"></i></button>
+      </div>
+    </header>
+    <main class="emp-content">
 
   <!-- Forced password change (first login / after HR reset) -->
   <div id="pwGate" class="hidden">
@@ -82,21 +164,7 @@
         <h1 id="hello">Welcome</h1>
         <div class="text-sm text-light" id="subhello"></div>
       </div>
-      <div class="flex gap-2" style="align-items:center">
-        <div class="bell"><button class="btn btn-secondary" onclick="toggleNotifs(event)" aria-label="Notifications"><i class="fas fa-bell"></i></button><span class="count hidden" id="bellCount">0</span><div id="notifPanelE"></div></div>
-        <button class="btn btn-secondary" onclick="signOut()"><i class="fas fa-sign-out-alt"></i> Sign out</button>
-      </div>
     </div>
-
-    <nav class="emp-nav" id="empNav">
-      <button class="active" data-sec="home"><i class="fas fa-home"></i> Home</button>
-      <button data-sec="tasks"><i class="fas fa-tasks"></i> Tasks <span class="dot hidden" id="dotTasks"></span></button>
-      <button data-sec="requests"><i class="fas fa-paperclip"></i> Requests <span class="dot hidden" id="dotRequests"></span></button>
-      <button data-sec="leave"><i class="fas fa-umbrella-beach"></i> Leave</button>
-      <button data-sec="pay"><i class="fas fa-wallet"></i> Pay</button>
-      <button data-sec="activity"><i class="fas fa-desktop"></i> My activity</button>
-      <button data-sec="news"><i class="fas fa-bullhorn"></i> News</button>
-    </nav>
 
     <section id="sec-home" class="sec active">
     <div class="stack">
@@ -216,6 +284,8 @@
     </div></section>
 
   </div>
+    </main>
+  </div>
 </div>
 
 <!-- Task detail -->
@@ -297,14 +367,18 @@ function render(emp) {
   localStorage.setItem('emp_user', JSON.stringify(emp));
   if (emp.must_change_password) {
     stopTimers();
+    document.querySelector('.emp-shell')?.classList.add('emp-password-required');
     $('dash').classList.add('hidden');
     $('pwGate').classList.remove('hidden');
     return;
   }
   $('pwGate').classList.add('hidden');
+  document.querySelector('.emp-shell')?.classList.remove('emp-password-required');
   $('dash').classList.remove('hidden');
   $('hello').textContent = `Welcome, ${emp.full_name}`;
   $('subhello').textContent = [emp.position, emp.department].filter(Boolean).join(' · ');
+  if ($('empHeaderName')) $('empHeaderName').textContent = emp.full_name || 'Employee';
+  if ($('empHeaderInitials')) $('empHeaderInitials').textContent = (emp.full_name || 'E').trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase();
   $('shiftRange').textContent = `${fmt12(emp.shift_start)} – ${fmt12(emp.shift_end)}`;
   $('shiftSub').textContent = `${emp.duty_hours} hours per day · ${emp.grace_minutes} min late grace`;
   $('dId').textContent = emp.employee_id || '-';
