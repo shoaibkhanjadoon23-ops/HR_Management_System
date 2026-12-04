@@ -427,7 +427,7 @@ async function loadInterns() {
     const rows = await API.get('/api/interns?' + p);
     document.getElementById('internBody').innerHTML = rows.length ? rows.map(r => `<tr>
       <td><div class="font-bold">${esc(r.full_name)}</div><div class="text-xs text-light">${esc(r.email)}</div><div class="text-xs text-light">${esc(r.phone || '')}</div></td>
-      <td><span class="code">${esc(r.intern_code)}</span>${r.password_set ? '' : '<div class="text-xs text-light">first sign-in pending</div>'}</td>
+      <td><span class="code">${esc(r.intern_code)}</span>${!r.last_login_at ? '<div class="text-xs text-light">first sign-in pending</div>' : (!r.password_set ? '<div class="text-xs text-light">password setup pending</div>' : '')}</td>
       <td class="text-sm">${esc(r.internship)}</td>
       <td><span class="badge ${ST[r.status][1]}">${ST[r.status][0]}</span>${r.joined_at ? `<div class="text-xs text-light">${fmtDate(r.joined_at)}</div>` : ''}</td>
       <td class="text-xs text-light">${fmtDate(r.selected_at)}</td>
