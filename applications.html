@@ -13,6 +13,14 @@
 .form-response-item{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px}
 .form-response-item .q{font-size:12px;color:var(--text-light);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
 .form-response-item .a{font-size:14px;color:var(--text);white-space:pre-wrap}
+
+#appDetailFooter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+#appDetailFooter .app-footer-left,#appDetailFooter .app-footer-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+#appDetailFooter .app-footer-left{flex:1 1 360px}
+#appDetailFooter .app-footer-right{flex:0 1 auto;justify-content:flex-start}
+#appDetailFooter .app-footer-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#appDetailFooter select{min-height:38px;max-width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:#fff}
+@media(max-width:700px){#appDetailFooter .app-footer-left,#appDetailFooter .app-footer-right{width:100%}#appDetailFooter .app-footer-right .btn{flex:1 1 135px}#appDetailFooter .app-footer-tools{width:100%}#appDetailFooter .app-footer-tools select{flex:1 1 160px}}
 </style>
 </head>
 <body>
@@ -96,6 +104,7 @@
         <option value="under_review">Under Review</option>
         <option value="shortlisted">Shortlisted</option>
         <option value="interview_scheduled">Interview Scheduled</option>
+        <option value="interviewing">Interviewing</option>
         <option value="interview_completed">Interview Completed</option>
         <option value="interview_passed">Interview Passed</option>
         <option value="offer_sent">Offer Sent</option>
@@ -410,7 +419,7 @@ function renderApps() {
       <td class="text-sm">${a.experience_years} yrs</td>
       <td class="text-sm">${a.cgpa || '-'}</td>
       <td class="text-xs text-light">${fmtDate(a.applied_at)}</td>
-      <td>${statusBadge(a.status)}</td>
+      <td>${statusBadge(a.status)}${a.interview_decision ? `<div style="margin-top:5px">${statusBadge(a.interview_decision)}</div>` : ''}</td>
       <td>
         <div class="table-actions">
           <button class="btn btn-sm btn-secondary" onclick="viewApp(${a.id})" title="View"><i class="fas fa-eye"></i></button>
@@ -631,23 +640,27 @@ async function viewApp(id) {
         </div>
       </div>`;
 
-    const offerEnabled = ['interview_passed', 'interview_completed', 'shortlisted'].includes(a.status);
+    const offerEnabled = a.interview_decision === 'passed' || a.status === 'interview_passed';
     const launchDisabled = aiCompleted;
 
     document.getElementById('appDetailFooter').innerHTML = `
-      <button class="btn btn-secondary" onclick="closeModal('appDetailModal')">Close</button>
-      <div style="display:flex;gap:8px;align-items:center;margin-right:auto;margin-left:16px">
-        <select id="interviewModeSelect" ${launchDisabled ? 'disabled' : ''} style="padding:8px;border-radius:6px;border:1px solid var(--border)">
-            <option value="ai">AI Interview</option>
-            <option value="custom">Custom (Human) Interview</option>
-        </select>
-        <button class="btn btn-primary" onclick="launchInterview(${a.id})" ${launchDisabled ? 'disabled' : ''}>
-            <i class="fas fa-play"></i> Launch Interview
-        </button>
+      <div class="app-footer-left">
+        <button class="btn btn-secondary" onclick="closeModal('appDetailModal')">Close</button>
+        <div class="app-footer-tools">
+          <select id="interviewModeSelect" ${launchDisabled ? 'disabled' : ''} aria-label="Interview type">
+              <option value="ai">AI Interview</option>
+              <option value="custom">Custom (Human) Interview</option>
+          </select>
+          <button class="btn btn-primary" onclick="launchInterview(${a.id})" ${launchDisabled ? 'disabled' : ''}>
+              <i class="fas fa-play"></i> Launch Interview
+          </button>
+        </div>
       </div>
-      <button class="btn btn-info" data-email="${escapeAttr(a.applicant_email)}" data-name="${escapeAttr(displayName)}" onclick="openCustomEmailModal(this.dataset.email, this.dataset.name)"><i class="fas fa-envelope"></i> Send Email</button>
-      <button class="btn btn-success" data-app-id="${a.id}" data-title="${escapeAttr(a.job_title)}" onclick="openOfferModal(parseInt(this.dataset.appId,10), this.dataset.title)" ${!offerEnabled ? 'disabled' : ''}><i class="fas fa-file-contract"></i> Generate Offer</button>
-      <button class="btn btn-danger" data-app-id="${a.id}" onclick="openReject(parseInt(this.dataset.appId,10));closeModal('appDetailModal')" ${['hired','rejected'].includes(a.status) ? 'disabled' : ''}><i class="fas fa-times"></i> Reject</button>`;
+      <div class="app-footer-right">
+        <button class="btn btn-info" data-email="${escapeAttr(a.applicant_email)}" data-name="${escapeAttr(displayName)}" onclick="openCustomEmailModal(this.dataset.email, this.dataset.name)"><i class="fas fa-envelope"></i> Send Email</button>
+        <button class="btn btn-success" data-app-id="${a.id}" data-title="${escapeAttr(a.job_title)}" onclick="openOfferModal(parseInt(this.dataset.appId,10), this.dataset.title)" ${!offerEnabled ? 'disabled' : ''}><i class="fas fa-file-contract"></i> Generate Offer</button>
+        <button class="btn btn-danger" data-app-id="${a.id}" onclick="openReject(parseInt(this.dataset.appId,10));closeModal('appDetailModal')" ${['hired','rejected'].includes(a.status) ? 'disabled' : ''}><i class="fas fa-times"></i> Reject</button>
+      </div>`;
 
     window.__currentAppId = a.id;
     openModal('appDetailModal');
