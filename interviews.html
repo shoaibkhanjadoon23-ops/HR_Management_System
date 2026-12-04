@@ -207,30 +207,37 @@ function renderAll() {
     const isAi = i.type === 'ai';
     const d = i.scheduled_date ? new Date(i.scheduled_date) : null;
     const app = findApp(i.application_id);
-    // Single source of truth for where this candidate is in the pipeline.
     const appStatus = (app && app.status) || i.application_status || '';
+    const decision = (app && app.interview_decision) || i.interview_decision || '';
     const isHired = appStatus === 'hired' || i.status === 'hired';
     const offerStage = ['offer_sent', 'offer_accepted', 'offer_declined', 'offer_rejected'].includes(appStatus);
     const isRejected = appStatus === 'rejected';
-    const isFinalized = isHired || offerStage || isRejected;      // no more decisions / reschedule / reject
-    const isPassed = appStatus === 'interview_passed';
-    const offerEnabled = isPassed;
-    const aiReview = !isFinalized && isAi && i.status === 'completed' && !isPassed;   // Confirm Pass/Fail already shown
-    const visibleStatus = isHired ? 'hired' : (offerStage ? appStatus : (isRejected ? 'rejected' : (isPassed ? 'interview_passed' : i.status)));
-    const visibleStatusLabel = String(visibleStatus).replace(/_/g,' ').toUpperCase();
-    const goodStatus = ['hired','completed','passed','interview_passed','offer_sent','offer_accepted'];
-    const badStatus = ['auto_submitted','failed','rejected','offer_declined','offer_rejected'];
+    const isFinalized = isHired || offerStage || isRejected;
+    const isPassed = decision === 'passed' || appStatus === 'interview_passed';
+    const isFailed = decision === 'failed' || appStatus === 'interview_failed';
+    const stage = isHired ? 'hired' : (offerStage ? appStatus : (isRejected ? 'rejected' :
+      (['interview_completed','interview_passed','interview_failed'].includes(appStatus) || ['completed','auto_submitted'].includes(i.status)
+        ? 'interview_completed'
+        : (appStatus === 'interviewing' || i.status === 'in_progress' || i.status === 'interviewing'
+          ? 'interviewing' : (appStatus === 'interview_scheduled' ? 'scheduled' : i.status)))));
+    const stageLabel = stage === 'scheduled' ? 'SCHEDULED' : String(stage).replace(/_/g,' ').toUpperCase();
+    const stageBadgeClass = ['hired','offer_sent','offer_accepted'].includes(stage) ? 'badge-active' :
+      ['rejected','offer_declined','offer_rejected'].includes(stage) ? 'badge-rejected' :
+      stage === 'interview_completed' ? 'badge-interview' : 'badge-pending';
+    const showDecision = !isFinalized && stage === 'interview_completed' && (isPassed || isFailed || !decision);
+    const canDecide = !isFinalized && stage === 'interview_completed';
 
     return `
       <div class="card mb-4">
         <div class="card-body">
-          <div class="flex justify-between" style="flex-wrap:wrap;gap:12px">
-            <div>
+          <div class="flex justify-between" style="flex-wrap:wrap;gap:14px">
+            <div style="min-width:220px;flex:1">
               <div class="font-bold" style="font-size:16px">${escapeHtml(i.applicant_name)}</div>
               <div class="text-sm text-light">${escapeHtml(i.job_title)}</div>
               <div class="mt-2 flex gap-2" style="flex-wrap:wrap">
                 <span class="badge ${isAi ? 'badge-interview' : 'badge-shortlisted'}">${isAi ? '🤖 AI Video' : '💼 Custom'}</span>
-                <span class="badge ${goodStatus.includes(visibleStatus) ? 'badge-active' : badStatus.includes(visibleStatus) ? 'badge-rejected' : 'badge-pending'}">${visibleStatusLabel}</span>
+                <span class="badge ${stageBadgeClass}">${stageLabel}</span>
+                ${showDecision ? `<span class="badge ${isPassed ? 'badge-active' : isFailed ? 'badge-rejected' : 'badge-pending'}">${isPassed ? 'PASSED' : isFailed ? 'FAILED' : 'DECISION PENDING'}</span>` : ''}
                 ${i.job_type && String(i.job_type).toLowerCase().includes('intern') ? '<span class="badge badge-interview">INTERNSHIP</span>' : ''}
                 ${d ? `<span class="text-xs text-light"><i class="fas fa-clock"></i> ${d.toLocaleString()}</span>` : ''}
               </div>
@@ -240,16 +247,29 @@ function renderAll() {
               ${isAi && (i.status === 'completed' || i.status === 'auto_submitted') ? `
                 <button class="btn btn-sm btn-primary" onclick="viewMarksheet(${i.id})"><i class="fas fa-list"></i> Marksheet</button>
               ` : ''}
-              ${aiReview ? `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'ai','passed')"><i class="fas fa-check"></i> Confirm Pass</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'ai','failed')"><i class="fas fa-times"></i> Confirm Fail</button>` : ''}
-              ${!isFinalized ? `
+              ${!isFinalized && stage === 'scheduled' ? `
                 <button class="btn btn-sm btn-warning" onclick="openRescheduleModal(${i.application_id}, '${i.type}')" title="Reschedule"><i class="fas fa-redo"></i> Reschedule</button>
-                ${isPassed ? `<button class="btn btn-sm btn-success" onclick="moveToOffer(${i.application_id})"><i class="fas fa-arrow-right"></i> Move to Offer</button>` : (aiReview ? '' : `<button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button><button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>`)}
               ` : ''}
-              <button class="btn btn-sm btn-info" onclick="openCE('${(i.applicant_email||'').replace(/'/g,"\\'")}','${(i.applicant_name||'').replace(/'/g,"\\'")}')" title="Send Email"><i class="fas fa-envelope"></i></button>
+              ${!isFinalized && !isAi && stage === 'interviewing' ? `
+                <button class="btn btn-sm btn-primary" onclick="markCustomInterviewCompleted(${i.id})"><i class="fas fa-flag-checkered"></i> Mark Interview Completed</button>
+              ` : ''}
+              ${!isFinalized && canDecide && isFailed ? `
+                <button class="btn btn-sm btn-warning" onclick="openRescheduleModal(${i.application_id}, '${i.type}')" title="Reschedule"><i class="fas fa-redo"></i> Reschedule</button>
+                <button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button>
+              ` : ''}
+              ${!isFinalized && canDecide && isPassed ? `
+                <button class="btn btn-sm btn-success" onclick="moveToOffer(${i.application_id})"><i class="fas fa-arrow-right"></i> Move to Offer</button>
+                <button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>
+              ` : ''}
+              ${!isFinalized && canDecide && !isPassed && !isFailed ? `
+                <button class="btn btn-sm btn-success" onclick="setInterviewDecision(${i.id},'${i.type}','passed')"><i class="fas fa-check"></i> Mark Passed</button>
+                <button class="btn btn-sm btn-danger" onclick="setInterviewDecision(${i.id},'${i.type}','failed')"><i class="fas fa-times"></i> Mark Failed</button>
+              ` : ''}
+              <button class="btn btn-sm btn-info" onclick="openCE('${(i.applicant_email||'').replace(/'/g,"\\'")}','${(i.applicant_name||'').replace(/'/g,"\\'")}')" title="Send custom email"><i class="fas fa-envelope"></i> Custom Email</button>
               ${!isFinalized ? `
                 <button class="btn btn-sm btn-danger" onclick="openRejectInt(${i.application_id})" title="Reject"><i class="fas fa-times"></i> Reject</button>
               ` : ''}
-              ${i.type !== 'application' ? `<button class="btn btn-sm btn-secondary" onclick="deleteInt(${i.id}, '${i.type}')" title="Delete interview"><i class="fas fa-trash"></i></button>` : ''}
+              ${i.type !== 'application' ? `<button class="btn btn-sm btn-secondary" onclick="deleteInt(${i.id}, '${i.type}')" title="Delete interview"><i class="fas fa-trash"></i> Delete</button>` : ''}
             </div>
           </div>
         </div>
@@ -299,7 +319,7 @@ async function submitAISched() {
       application_id: schedEditing.applicationId,
       scheduled_date: date,
       questions_count: count,
-      reschedule: true,   // preserve existing transcript
+      reschedule: true,   // reset the previous attempt and start a fresh interview
     });
     copyToClipboardSafe(res.interview_link);
     showToast('AI interview rescheduled! Link copied.', 'success', 5000);
@@ -308,13 +328,14 @@ async function submitAISched() {
   } catch (e) { showToast('Error: ' + e.message, 'error'); }
 }
 
-async function setInterviewDecision(id,type,decision){const reason=decision==='failed'?(prompt('Reason for failing this interview:')||'Interview did not meet the required standard.'):'Passed the interview.';if(decision==='failed'&&!confirm('This will reject the application and send a rejection email. Continue?'))return;try{await API.post(`/api/interviews/${id}/decision`,{type,decision,reason});showToast(decision==='passed'?'Interview marked as passed. Offer can now be generated.':'Interview failed and application rejected.','success');await loadData();}catch(e){showToast(e.message,'error');}}
+async function setInterviewDecision(id,type,decision){const reason=decision==='failed'?(prompt('Optional note for this failed interview:')||'Interview did not meet the required standard.'):'Passed the interview.';try{await API.post(`/api/interviews/${id}/decision`,{type,decision,reason});showToast(decision==='passed'?'Interview marked as passed.':'Interview marked as failed. You can still reschedule or reject separately.','success');await loadData();}catch(e){showToast(e.message,'error');}}
+async function markCustomInterviewCompleted(id){try{await API.put(`/api/interviews/${id}`,{status:'completed'});showToast('Interview marked as completed. Choose Passed or Failed next.','success');await loadData();}catch(e){showToast(e.message,'error');}}
 
 /* ============ Move to Offer ============ */
 async function moveToOffer(applicationId) {
   try {
     const app = apps.find(a => a.id === applicationId);
-    if (!app || app.status !== 'interview_passed') { showToast('Mark the interview as passed before generating an offer.','warning'); return; }
+    if (!app || !(['passed'].includes(app.interview_decision) || app.status === 'interview_passed')) { showToast('Mark the interview as passed before generating an offer.','warning'); return; }
     showToast('Opening offer workflow…', 'success', 2500);
     setTimeout(() => { window.location.href = `/applications.html?view=${applicationId}`; }, 800);
   } catch (e) { showToast('Error: ' + e.message, 'error'); }
@@ -509,6 +530,7 @@ function copyToClipboardSafe(text) {
 function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
 loadData();
+setInterval(loadData, 60000);
 </script>
 </body>
 </html>
