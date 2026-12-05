@@ -196,6 +196,19 @@ function dueChip(due, overdue) {
   return chip((hrs < 48 ? 'Due soon · ' : 'Due ') + fmtDT(due), hrs < 48 ? 'warn' : '', 'fa-clock');
 }
 const dropZone = (label = 'Attach a file') => `<label class="drop"><input type="file" data-file><i class="fas fa-cloud-arrow-up"></i><span><b class="dz-t">${label}</b><small class="dz-s">Click to browse or drop a file here</small></span></label>`;
+const MAX_FILES = 10;
+const dropZoneMulti = () => `<label class="drop" data-multi><input type="file" data-files multiple><i class="fas fa-cloud-arrow-up"></i><span><b>Attach files</b><small>Click to browse or drop several files here · up to ${MAX_FILES} files, 25 MB each</small></span></label><div class="mf-list" data-list></div>`;
+function addFiles(zone, list) {
+  const card = zone.closest('[data-task]'); card._files = card._files || [];
+  for (const f of list) {
+    if (card._files.length >= MAX_FILES) { toast(`You can attach up to ${MAX_FILES} files`, 'err'); break; }
+    if (!card._files.some(x => x.name === f.name && x.size === f.size)) card._files.push(f);
+  }
+  renderFiles(card);
+}
+function renderFiles(card) {
+  card.querySelector('[data-list]').innerHTML = (card._files || []).map((f, i) => `<div class="mf-item"><i class="fas fa-file"></i><span class="mf-name">${esc(f.name)}</span><small>${mb(f.size)}</small><button type="button" class="mf-x" data-rm="${i}" aria-label="Remove ${esc(f.name)}"><i class="fas fa-xmark"></i></button></div>`).join('');
+}
 function setDrop(drop, file) {
   drop.classList.toggle('has-file', !!file);
   drop.querySelector('.dz-t').textContent = file ? file.name : 'Attach a file';
@@ -417,17 +430,17 @@ async function loadTasks() {
       const s = t.submission, can = (!s || s.status === 'revision_requested') && !readOnly(), eligible = elig.some(a => a.source_type === 'task' && a.source_id === t.id) && !readOnly();
       return `<article class="card item" data-task="${t.id}"><div class="top-r"><h4>${esc(t.title)}</h4>${dueChip(t.due_at, t.is_overdue && !s)}</div>
         ${t.description ? `<p class="body pre">${esc(t.description)}</p>` : ''}
-        ${s ? `<div class="sub-st"><b>Submission #${s.revision_number}</b>${statusChip(s.status)}${s.file_name ? `<span class="muted"><i class="fas fa-paperclip"></i> ${esc(s.file_name)}</span>` : ''}${s.submitted_at ? `<span class="muted xs">· ${fmtDT(s.submitted_at)}</span>` : ''}</div>${s.feedback ? `<div class="callout"><b>HR feedback:</b> ${esc(s.feedback)}</div>` : ''}` : `<div class="sub-st muted"><i class="fas fa-circle-info"></i> Not submitted yet</div>`}
+        ${s ? `<div class="sub-st"><b>Submission #${s.revision_number}</b>${statusChip(s.status)}${(s.files || []).map(f => `<span class="muted"><i class="fas fa-paperclip"></i> ${esc(f.name)}</span>`).join('')}${s.submitted_at ? `<span class="muted xs">· ${fmtDT(s.submitted_at)}</span>` : ''}</div>${s.feedback ? `<div class="callout"><b>HR feedback:</b> ${esc(s.feedback)}</div>` : ''}` : `<div class="sub-st muted"><i class="fas fa-circle-info"></i> Not submitted yet</div>`}
         ${can ? `<div class="form-b"><div class="field"><label>Written response <span class="muted" style="font-weight:400">(optional if attaching a file)</span></label><textarea class="inp" rows="3" data-text placeholder="Write your response…"></textarea></div>
-          <div class="field">${dropZone()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : ''}
+          <div class="field">${dropZoneMulti()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : ''}
         ${eligible ? `<div class="form-b row"><span class="sm muted">Submitted. You can now mark attendance.</span><button class="btn btn-s btn-sm" data-mark="task:${t.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button></div>` : ''}</article>`;
     }).join('')}</div>`);
 }
 async function submitTask(id, btn) {
   const card = btn.closest('[data-task]'), fd = new FormData();
-  const text = card.querySelector('[data-text]').value.trim(), f = card.querySelector('[data-file]').files[0];
-  if (!text && !f) return toast('Write a response or attach a file first', 'err');
-  fd.append('text_response', text); if (f) fd.append('file', f);
+  const text = card.querySelector('[data-text]').value.trim(), files = card._files || [];
+  if (!text && !files.length) return toast('Write a response or attach a file first', 'err');
+  fd.append('text_response', text); files.forEach(f => fd.append('files', f));
   await busy(btn, async () => {
     const d = await postForm(`/api/intern/tasks/${id}/submit`, fd);
     toast(d.message + (d.is_late ? ' (late submission)' : '')); bust(A.tasks, A.prog, A.elig); rendered.tasks = rendered.home = null; refresh();
@@ -579,11 +592,19 @@ document.addEventListener('submit', e => {
   else if (e.target.dataset.asm) { e.preventDefault(); submitAssessment(e.target); }
 });
 $('newPw').addEventListener('input', pwFeedback); $('newPw2').addEventListener('input', pwFeedback);
-document.addEventListener('change', e => { const f = e.target.closest?.('input[data-file]'); if (f) setDrop(f.closest('.drop'), f.files[0]); });
+document.addEventListener('change', e => {
+  const m = e.target.closest?.('input[data-files]'); if (m) { addFiles(m.closest('.drop'), [...m.files]); m.value = ''; return; }
+  const f = e.target.closest?.('input[data-file]'); if (f) setDrop(f.closest('.drop'), f.files[0]);
+});
+document.addEventListener('click', e => {
+  const x = e.target.closest?.('[data-rm]'); if (!x) return;
+  const card = x.closest('[data-task]'); card._files.splice(+x.dataset.rm, 1); renderFiles(card);
+});
 ['dragover', 'dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => {
   const z = e.target.closest?.('.drop'); if (!z) return; e.preventDefault();
   z.classList.toggle('over', ev === 'dragover');
-  if (ev === 'drop' && e.dataTransfer.files.length) { const i = z.querySelector('input'); i.files = e.dataTransfer.files; setDrop(z, i.files[0]); }
+  if (ev === 'drop' && e.dataTransfer.files.length && z.hasAttribute('data-multi')) addFiles(z, [...e.dataTransfer.files]);
+  else if (ev === 'drop' && e.dataTransfer.files.length) { const i = z.querySelector('input'); i.files = e.dataTransfer.files; setDrop(z, i.files[0]); }
 }));
 
 // ───────────── start ─────────────
