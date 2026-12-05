@@ -351,6 +351,20 @@
 </div>
 
 <!-- Select interns -->
+<div id="editTaskModal" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="modal-header"><h3><i class="fas fa-pen"></i> Edit task</h3><button class="modal-close" onclick="closeModal('editTaskModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body">
+    <div class="form-group"><label>Task title *</label><input id="etTitle" maxlength="200"></div>
+    <div class="form-group"><label>Description</label><textarea id="etDesc" rows="4"></textarea></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Deadline</label><input id="etDue" type="datetime-local"></div>
+      <div class="form-group"><label>Status</label><select id="etStatus"><option value="active">Active</option><option value="archived">Archived (hidden from interns)</option></select></div>
+    </div>
+    <div class="form-group"><label>Assigned to (leave empty for all joined interns)</label><select id="etInterns" multiple size="5" style="min-height:110px"></select></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('editTaskModal')">Cancel</button><button class="btn btn-primary" id="etSave" onclick="saveHrTaskEdit()">Save changes</button></div>
+</div></div>
+
 <div id="selectModal" class="modal-overlay" style="display:none"><div class="modal modal-lg">
   <div class="modal-header"><h3><i class="fas fa-user-plus"></i> Select interns</h3><button class="modal-close" onclick="closeModal('selectModal')"><i class="fas fa-times"></i></button></div>
   <div class="modal-body">
@@ -561,7 +575,38 @@ function closePreview() { document.getElementById('pvBody').innerHTML = ''; clos
 // ───────── internship learning admin ─────────
 const jobFor=id=>document.getElementById(id)?.value||'';
 const localISO=id=>{const v=document.getElementById(id)?.value;return v?new Date(v).toISOString():null;};
-async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{const joined=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=joined.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);document.getElementById('hrTaskList').innerHTML=rows.length?rows.map(t=>`<article class="card" style="margin-bottom:12px"><div class="card-body"><h3>${esc(t.title)}</h3><p>${esc(t.description||'')}</p><p class="text-xs text-light">Deadline: ${t.due_at?fmtDateTime(t.due_at):'None'} · ${t.submission_count} submission(s) · ${t.status}</p>${t.submissions.map(s=>`<div class="sub-box"><b>${esc(s.intern_name)}</b> · Revision ${s.revision_number} · ${esc(s.status)} ${s.file_name?`· <button class="btn btn-sm btn-secondary" onclick="API.download('/api/internships/submissions/${s.id}/file','${esc(s.file_name)}')">Download</button>`:''}<p class="text-sm">${esc(s.text_response||'')}</p>${s.feedback?`<p class="text-sm">Feedback: ${esc(s.feedback)}</p>`:''}${s.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${s.id},'approved')">Approve</button> <button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${s.id},'revision_requested')">Request revision</button>`:''}</div>`).join('')}</div></article>`).join(''):'<div class="card card-body">No tasks created yet.</div>';}catch(e){showToast(e.message,'error');}}
+let hrTasks=[];
+async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{const joined=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=joined.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);hrTasks=rows;document.getElementById('hrTaskList').innerHTML=rows.length?rows.map(t=>`<article class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(t.title)}</h3><span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" title="Edit task" aria-label="Edit task" onclick="openEditHrTask(${t.id})"><i class="fas fa-pen"></i> Edit</button> <button class="btn btn-sm btn-danger" title="Delete task" aria-label="Delete task" onclick="deleteHrTask(${t.id})"><i class="fas fa-trash"></i></button></span></div><p>${esc(t.description||'')}</p><p class="text-xs text-light">Deadline: ${t.due_at?fmtDateTime(t.due_at):'None'} · ${t.submission_count} submission(s) · ${t.status}</p>${t.submissions.map(s=>`<div class="sub-box"><b>${esc(s.intern_name)}</b> · Revision ${s.revision_number} · ${esc(s.status)} ${(s.files||[]).map(f=>`· <button class="btn btn-sm btn-secondary" onclick="API.download('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-paperclip"></i> ${esc(f.name)}</button>`).join(' ')}<p class="text-sm">${esc(s.text_response||'')}</p>${s.feedback?`<p class="text-sm">Feedback: ${esc(s.feedback)}</p>`:''}${s.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${s.id},'approved')">Approve</button> <button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${s.id},'revision_requested')">Request revision</button>`:''}</div>`).join('')}</div></article>`).join(''):'<div class="card card-body">No tasks created yet.</div>';}catch(e){showToast(e.message,'error');}}
+let editingHrTask=null;
+const toLocalInput=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;};
+function openEditHrTask(id){
+  const t=hrTasks.find(x=>x.id===id);if(!t)return;
+  editingHrTask=t;
+  document.getElementById('etTitle').value=t.title;document.getElementById('etDesc').value=t.description||'';
+  document.getElementById('etDue').value=toLocalInput(t.due_at);document.getElementById('etStatus').value=t.status==='archived'?'archived':'active';
+  const sel=document.getElementById('etInterns'),assigned=t.assigned_intern_ids||[];
+  sel.innerHTML=document.getElementById('taskInterns').innerHTML;
+  [...sel.options].forEach(o=>{o.selected=assigned.includes(+o.value);});
+  openModal('editTaskModal');
+}
+async function saveHrTaskEdit(){
+  const title=document.getElementById('etTitle').value.trim();
+  if(!title)return showToast('A task needs a title','warning');
+  const ids=[...document.getElementById('etInterns').selectedOptions].map(x=>+x.value);
+  const btn=document.getElementById('etSave');btn.disabled=true;
+  try{
+    await API.put(`/api/internships/tasks/${editingHrTask.id}`,{title,description:document.getElementById('etDesc').value,due_at:localISO('etDue'),
+      status:document.getElementById('etStatus').value,intern_ids:ids.length?ids:null});
+    closeModal('editTaskModal');showToast('Task updated');loadHrTasks();
+  }catch(e){showToast(e.message,'error');}
+  btn.disabled=false;
+}
+async function deleteHrTask(id){
+  const t=hrTasks.find(x=>x.id===id);
+  if(!confirm(`Delete "${t?t.title:'this task'}" and all submissions on it? This cannot be undone.`))return;
+  try{await API.delete(`/api/internships/tasks/${id}`);showToast('Task deleted');loadHrTasks();}
+  catch(e){showToast(e.message,'error');}
+}
 async function createHrTask(){const j=jobFor('taskJob'),title=document.getElementById('taskTitle').value.trim(),intern_ids=[...document.getElementById('taskInterns').selectedOptions].map(x=>+x.value);if(!j||!title)return showToast('Choose an internship and enter a task title','warning');try{await API.post(`/api/internships/${j}/tasks`,{title,description:document.getElementById('taskDescription').value,due_at:localISO('taskDue'),intern_ids:intern_ids.length?intern_ids:null});document.getElementById('taskTitle').value='';document.getElementById('taskDescription').value='';loadHrTasks();showToast('Task assigned');}catch(e){showToast(e.message,'error');}}
 async function reviewTaskSubmission(id,status){const feedback=prompt(status==='approved'?'Optional feedback:':'Explain what needs to be revised:')||'';try{await API.post(`/api/internships/submissions/${id}/review`,{status,feedback});loadHrTasks();showToast('Submission reviewed');}catch(e){showToast(e.message,'error');}}
 async function loadHrAnnouncements(){const j=jobFor('announcementJob');if(!j)return;try{const rows=await API.get(`/api/internships/${j}/announcements`);document.getElementById('hrAnnouncementList').innerHTML=rows.map(a=>`<div class="sub-box"><b>${esc(a.title)}</b><p style="white-space:pre-wrap">${esc(a.body)}</p><small>${fmtDateTime(a.created_at)}</small></div>`).join('')||'<p class="text-sm text-light">No announcements yet.</p>';}catch(e){showToast(e.message,'error');}}
