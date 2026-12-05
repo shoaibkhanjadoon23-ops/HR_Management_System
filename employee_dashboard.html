@@ -102,6 +102,15 @@
   @media(max-width:760px){.emp-shell{display:block}.emp-sidebar{position:fixed;left:0;top:0;width:270px;transform:translateX(-102%);transition:transform .24s ease;box-shadow:8px 0 30px rgba(20,18,60,.18)}.emp-shell.nav-open .emp-sidebar{transform:translateX(0)}.emp-scrim{display:block;position:fixed;inset:0;background:rgba(17,16,48,.48);z-index:110;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}.emp-shell.nav-open .emp-scrim{opacity:1;visibility:visible}.emp-menu-btn{display:inline-flex}.emp-header{height:70px;padding:0 15px}.emp-header-eyebrow{display:none}.emp-header h2{font-size:15px}.emp-user-chip{display:none}.emp-content{padding:22px 16px 36px}.emp-top h1{font-size:21px}}
   @media(max-width:460px){.emp-header-right{gap:8px}.emp-header{padding:0 12px}.emp-top{align-items:flex-start}.timer-clock{font-size:2.5rem}.emp-content{padding-left:12px;padding-right:12px}}
 
+  .mf-drop { position:relative; display:flex; align-items:center; gap:12px; padding:14px 16px; border:2px dashed #c7cbe8; border-radius:12px; background:#fafaff; cursor:pointer; transition:border-color .15s, background .15s; }
+  .mf-drop:hover, .mf-drop.over, .mf-drop:focus-within { border-color:var(--primary); background:#eef0ff; }
+  .mf-drop input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+  .mf-drop > i { font-size:22px; color:var(--primary); }
+  .mf-drop b { display:block; font-size:14px; } .mf-drop small { color:var(--text-light); font-size:12px; }
+  .mf-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .mf-item { display:flex; align-items:center; gap:10px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:#fff; font-size:13px; }
+  .mf-item > i { color:var(--primary); } .mf-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .mf-item small { color:var(--text-light); }
+  .mf-x { color:#9ca3af; padding:2px 6px; border-radius:6px; } .mf-x:hover { color:#dc2626; background:#fee2e2; }
 </style>
 </head>
 <body style="background:var(--bg)">
