@@ -110,7 +110,7 @@ async function loadTasks() {
       : '<div class="empty-state"><i class="fas fa-check-double"></i><h3>Nothing here</h3><p>New tasks from HR will appear in this list.</p></div>';
   } catch (e) { toast(e.message); }
 }
-async function openTask(id) { try { curTask = await empReq('GET', '/api/employee/tasks/' + id); renderTask(); openModal('taskModal'); } catch (e) { toast(e.message); } }
+async function openTask(id) { try { smFiles = []; curTask = await empReq('GET', '/api/employee/tasks/' + id); renderTask(); openModal('taskModal'); } catch (e) { toast(e.message); } }
 function renderTask() {
   const t = curTask, canSubmit = t.status !== 'completed' && t.status !== 'submitted';
   const last = t.submissions[t.submissions.length - 1];
@@ -124,22 +124,50 @@ function renderTask() {
     ${['todo', 'in_progress'].includes(t.status) ? `<div class="flex gap-2" style="margin-bottom:14px">${t.status === 'todo' ? '<button class="btn btn-secondary btn-sm" onclick="setTaskStatus(\'in_progress\')"><i class="fas fa-play"></i> Start working</button>' : '<button class="btn btn-secondary btn-sm" onclick="setTaskStatus(\'todo\')">Move back to To do</button>'}</div>` : ''}
     ${canSubmit ? `<div class="sub-box"><h4 style="margin-bottom:8px">${t.submissions.length ? 'Submit a new version' : 'Submit your work'}</h4>
       <textarea id="smNote" rows="3" placeholder="What did you do? Anything HR should know?" style="width:100%"></textarea>
-      <div style="margin:8px 0"><input type="file" id="smFile"></div>
+      <div style="margin:8px 0">
+        <label class="mf-drop" id="smDrop"><input type="file" id="smFile" multiple><i class="fas fa-cloud-arrow-up"></i><span><b>Attach files</b><small>Click to browse or drop several files here · up to ${MAX_FILES} files, 10 MB each</small></span></label>
+        <div id="smList" class="mf-list"></div></div>
       <button class="btn btn-primary" id="smBtn" onclick="submitTask()"><i class="fas fa-paper-plane"></i> Submit for review</button></div>` : ''}
-    ${t.submissions.length ? `<h4 style="margin:14px 0 8px">My submissions</h4>` + t.submissions.slice().reverse().map(s => `<div class="sub-box"><div class="flex" style="justify-content:space-between"><b>Version ${s.version}</b><span class="badge ${s.review_status === 'approved' ? 'badge-active' : s.review_status === 'pending' ? 'badge-pending' : 'badge-rejected'}">${s.review_status === 'pending' ? 'waiting for review' : s.review_status.replace('_', ' ')}</span></div><div class="text-xs text-light">${fDT(s.created_at)}</div>${s.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(s.note)}</p>` : ''}${s.has_file ? fileLink('submission', s.id, s.file_name || 'file') : ''}${s.feedback ? `<div class="text-sm" style="margin-top:6px"><b>HR:</b> ${esc(s.feedback)}</div>` : ''}</div>`).join('') : ''}
+    ${t.submissions.length ? `<h4 style="margin:14px 0 8px">My submissions</h4>` + t.submissions.slice().reverse().map(s => `<div class="sub-box"><div class="flex" style="justify-content:space-between"><b>Version ${s.version}</b><span class="badge ${s.review_status === 'approved' ? 'badge-active' : s.review_status === 'pending' ? 'badge-pending' : 'badge-rejected'}">${s.review_status === 'pending' ? 'waiting for review' : s.review_status.replace('_', ' ')}</span></div><div class="text-xs text-light">${fDT(s.created_at)}</div>${s.note ? `<p style="margin:6px 0;white-space:pre-wrap">${esc(s.note)}</p>` : ''}${(s.files || []).map(f => `<div>${fileLink(f.kind, f.id, f.name)}</div>`).join('')}${s.feedback ? `<div class="text-sm" style="margin-top:6px"><b>HR:</b> ${esc(s.feedback)}</div>` : ''}</div>`).join('') : ''}
     <h4 style="margin:14px 0 8px">Discussion with HR</h4>
     <div class="thread" style="margin-bottom:10px">${t.comments.map(c => `<div class="msg ${c.author_type}"><small>${esc(c.author_name)} · ${fDT(c.created_at)}</small>${esc(c.body)}</div>`).join('') || '<div class="text-light text-sm">No messages yet.</div>'}</div>
     <div class="flex gap-2"><input type="text" id="cmBody" placeholder="Ask a question or leave an update…" style="flex:1" onkeydown="if(event.key==='Enter')sendTaskComment()"><button class="btn btn-primary" onclick="sendTaskComment()">Send</button></div>`;
+  bindSmDrop();
 }
 async function setTaskStatus(s) { try { await empReq('POST', `/api/employee/tasks/${curTask.id}/status`, { status: s }); await openTask(curTask.id); loadTasks(); loadOverview(); } catch (e) { toast(e.message); } }
 async function sendTaskComment() {
   const el = $('cmBody'); if (!el.value.trim()) return;
   try { const r = await empReq('POST', `/api/employee/tasks/${curTask.id}/comments`, { body: el.value }); curTask.comments = r.comments; renderTask(); } catch (e) { toast(e.message); }
 }
+// ── multi-file picker for task submissions ──
+const MAX_FILES = 10;
+let smFiles = [];
+const fSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function addSmFiles(list) {
+  for (const f of list) {
+    if (smFiles.length >= MAX_FILES) { toast(`You can attach up to ${MAX_FILES} files`); break; }
+    if (!smFiles.some(x => x.name === f.name && x.size === f.size)) smFiles.push(f);
+  }
+  renderSmFiles();
+}
+function removeSmFile(i) { smFiles.splice(i, 1); renderSmFiles(); }
+function renderSmFiles() {
+  const el = $('smList'); if (!el) return;
+  el.innerHTML = smFiles.map((f, i) => `<div class="mf-item"><i class="fas fa-file"></i><span class="mf-name">${esc(f.name)}</span><small>${fSize(f.size)}</small>
+    <button type="button" class="mf-x" aria-label="Remove ${esc(f.name)}" onclick="removeSmFile(${i})"><i class="fas fa-times"></i></button></div>`).join('');
+}
+function bindSmDrop() {
+  const inp = $('smFile'), drop = $('smDrop'); if (!inp) return;
+  inp.addEventListener('change', () => { addSmFiles([...inp.files]); inp.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => addSmFiles([...e.dataTransfer.files]));
+  renderSmFiles();
+}
 async function submitTask() {
-  const note = $('smNote').value.trim(), file = $('smFile').files[0];
-  if (!note && !file) return toast('Add a note or attach a file first');
-  const fd = new FormData(); fd.append('note', note); if (file) fd.append('file', file);
+  const note = $('smNote').value.trim();
+  if (!note && !smFiles.length) return toast('Add a note or attach a file first');
+  const fd = new FormData(); fd.append('note', note); smFiles.forEach(f => fd.append('files', f));
   $('smBtn').disabled = true;
   try { await empUpload(`/api/employee/tasks/${curTask.id}/submit`, fd); toast('Submitted. HR has been notified.'); await openTask(curTask.id); loadTasks(); loadOverview(); }
   catch (e) { toast(e.message); $('smBtn').disabled = false; }
