@@ -134,6 +134,21 @@
   <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('taskModal')">Cancel</button><button class="btn btn-primary" onclick="saveTask()">Assign</button></div>
 </div></div>
 
+<div id="editModal" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="modal-header"><h3><i class="fas fa-pen"></i> Edit task</h3><button class="modal-close" onclick="closeModal('editModal')"><i class="fas fa-times"></i></button></div>
+  <div class="modal-body">
+    <div class="text-sm text-light" id="eFor" style="margin-bottom:10px"></div>
+    <div class="form-group"><label>Title *</label><input type="text" id="eTitle" maxlength="200"></div>
+    <div class="form-group"><label>Description</label><textarea id="eDesc" rows="4"></textarea></div>
+    <div class="grid-2">
+      <div class="form-group"><label>Priority</label><select id="ePriority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+      <div class="form-group"><label>Due date</label><input type="date" id="eDue"></div>
+    </div>
+    <div class="form-group"><label>Status</label><select id="eStatus"></select></div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('editModal')">Cancel</button><button class="btn btn-primary" id="eSave" onclick="saveEdit()">Save changes</button></div>
+</div></div>
+
 <div id="requestModal" class="modal-overlay" style="display:none"><div class="modal">
   <div class="modal-header"><h3><i class="fas fa-paperclip"></i> Request a file or update</h3><button class="modal-close" onclick="closeModal('requestModal')"><i class="fas fa-times"></i></button></div>
   <div class="modal-body">
@@ -201,7 +216,9 @@ async function loadTasks() {
       <td>${t.due_date ? fmtDate(t.due_date) : '-'}${t.overdue ? ' <span class="badge badge-rejected">overdue</span>' : ''}</td>
       <td>${stBadge(t.status)}</td>
       <td>${t.submission_count}${t.latest_review === 'pending' ? ' <span class="badge badge-pending">review</span>' : ''}</td>
-      <td><button class="btn btn-secondary btn-sm" onclick="openDetail(${t.id})">Open</button></td></tr>`).join('')
+      <td style="white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="openDetail(${t.id})">Open</button>
+        <button class="btn btn-secondary btn-sm" title="Edit task" aria-label="Edit task" onclick="openEditTask(${t.id})"><i class="fas fa-pen"></i></button>
+        <button class="btn btn-danger btn-sm" title="Delete task" aria-label="Delete task" onclick="deleteTask(${t.id})"><i class="fas fa-trash"></i></button></td></tr>`).join('')
       : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-tasks"></i><h3>No tasks found</h3><p>Assign a task to get started.</p></div></td></tr>';
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -247,7 +264,7 @@ function renderDetail() {
       <div class="flex" style="justify-content:space-between"><b>Version ${s.version}</b><span class="badge ${s.review_status === 'approved' ? 'badge-active' : s.review_status === 'pending' ? 'badge-pending' : 'badge-rejected'}">${s.review_status.replace('_', ' ')}</span></div>
       <div class="text-xs text-light">${fmtDateTime(s.created_at)}</div>
       ${s.note ? `<p style="margin:8px 0;white-space:pre-wrap">${esc(s.note)}</p>` : ''}
-      ${s.has_file ? `<div style="margin:6px 0">${fileBtn('submission', s.id, s.file_name || 'file')}</div>` : ''}
+      ${(s.files || []).length ? `<div style="margin:6px 0;display:flex;flex-direction:column;gap:4px">${s.files.map(f => `<div>${fileBtn(f.kind, f.id, f.name)}</div>`).join('')}</div>` : ''}
       ${s.feedback ? `<div class="alert alert-info" style="margin-top:8px"><b>Your feedback:</b> ${esc(s.feedback)}</div>` : ''}
       ${s.review_status === 'pending' ? `<textarea id="fb${s.id}" rows="2" placeholder="Feedback (required when asking for changes)" style="width:100%;margin-top:8px"></textarea>
         <div class="flex gap-2" style="margin-top:8px"><button class="btn btn-success btn-sm" onclick="review(${s.id}, 'approved')"><i class="fas fa-check"></i> Approve</button>
@@ -263,7 +280,8 @@ function renderDetail() {
       <select id="dStatus">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       <button class="btn btn-secondary btn-sm" onclick="saveStatus()">Set status</button>
       <button class="btn btn-secondary btn-sm" onclick="requestForTask()"><i class="fas fa-paperclip"></i> Request file / update</button>
-      <button class="btn btn-danger btn-sm" onclick="deleteTask()"><i class="fas fa-trash"></i> Delete</button>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('detailModal');openEditTask(currentTask.id)"><i class="fas fa-pen"></i> Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteTask(currentTask.id)"><i class="fas fa-trash"></i> Delete</button>
     </div>
     <h4 style="margin-bottom:8px">Submissions</h4>${subs}
     ${reqs ? `<h4 style="margin:16px 0 8px">Requests on this task</h4>${reqs}` : ''}
@@ -286,10 +304,38 @@ async function saveStatus() {
   try { await API.put('/api/tasks/' + currentTask.id, { status: document.getElementById('dStatus').value }); showToast('Status updated'); await openDetail(currentTask.id); loadSummary(); loadTasks(); }
   catch (e) { showToast(e.message, 'error'); }
 }
-async function deleteTask() {
-  if (!confirm('Delete this task and everything submitted on it?')) return;
-  try { await API.delete('/api/tasks/' + currentTask.id); closeModal('detailModal'); showToast('Task deleted'); loadSummary(); loadTasks(); }
+async function deleteTask(id) {
+  if (!confirm('Delete this task and everything submitted on it? This cannot be undone.')) return;
+  try { await API.delete('/api/tasks/' + id); closeModal('detailModal'); showToast('Task deleted'); loadSummary(); loadTasks(); }
   catch (e) { showToast(e.message, 'error'); }
+}
+
+// ── edit ───────────────────────────────────────────────
+let editingId = null;
+async function openEditTask(id) {
+  try {
+    const t = await API.get('/api/tasks/' + id);
+    editingId = id;
+    document.getElementById('eFor').textContent = `Assigned to ${t.employee.full_name}`;
+    document.getElementById('eTitle').value = t.title;
+    document.getElementById('eDesc').value = t.description || '';
+    document.getElementById('ePriority').value = t.priority;
+    document.getElementById('eDue').value = t.due_date || '';
+    document.getElementById('eStatus').innerHTML = Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v[0]}</option>`).join('');
+    openModal('editModal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function saveEdit() {
+  const title = document.getElementById('eTitle').value.trim();
+  if (!title) return showToast('A task needs a title', 'warning');
+  const btn = document.getElementById('eSave'); btn.disabled = true;
+  try {
+    await API.put('/api/tasks/' + editingId, { title, description: document.getElementById('eDesc').value, priority: document.getElementById('ePriority').value,
+      due_date: document.getElementById('eDue').value || null, status: document.getElementById('eStatus').value });
+    closeModal('editModal'); showToast('Task updated'); loadSummary(); loadTasks();
+    if (currentTask && currentTask.id === editingId && document.getElementById('detailModal').style.display !== 'none') openDetail(editingId);
+  } catch (e) { showToast(e.message, 'error'); }
+  btn.disabled = false;
 }
 
 // ── requests ───────────────────────────────────────────
