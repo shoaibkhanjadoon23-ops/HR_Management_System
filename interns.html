@@ -451,6 +451,7 @@ async function loadInterns() {
       <td><div class="table-actions">
         <button class="btn btn-sm btn-secondary" title="Reset sign-in (back to the Intern ID)" onclick="resetLogin(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-key"></i></button>
         ${r.status === 'joined' ? `<button class="btn btn-sm btn-primary" title="Finalize internship" onclick="finalizeIntern(${r.job_id},${r.intern_id},'${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-check"></i></button>` : ''}
+        <button class="btn btn-sm btn-warning" title="Terminate intern" onclick="terminateIntern(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>
         <button class="btn btn-sm btn-danger" title="Remove from this internship" onclick="removeIntern(${r.enrollment_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
       </div></td></tr>`).join('')
       : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><h3>No interns found</h3><p>Use <b>Select interns</b> to add some.</p></div></td></tr>';
@@ -461,6 +462,12 @@ async function resetLogin(id, name) {
   try { const r = await API.post(`/api/interns/${id}/reset-login`, {}); showToast(r.message); loadInterns(); } catch (e) { showToast(e.message, 'error'); }
 }
 async function finalizeIntern(jobId,internId,name){if(!confirm(`Finalize the internship for ${name}? Their portal becomes read-only and they become eligible for a certificate.`))return;try{const r=await API.post(`/api/internships/${jobId}/interns/${internId}/complete`,{});showToast(r.message);loadInterns();}catch(e){showToast(e.message,'error');}}
+async function terminateIntern(id, name) {
+  if (!confirm(`Terminate ${name}?\n\nTheir intern account and ALL their data (every internship, submissions, files, progress) is deleted and they can no longer sign in. This cannot be undone.`)) return;
+  const reason = prompt('Reason (optional, kept in the audit log):', '') ;
+  if (reason === null) return;
+  try { const r = await API.post(`/api/interns/${id}/terminate`, { reason: reason.trim() }); showToast(r.message || 'Intern terminated'); init(); } catch (e) { showToast(e.message, 'error'); }
+}
 async function removeIntern(id, name) {
   if (!confirm(`Remove ${name} from this internship?\n\nIf it is their only internship, their intern account and watch data are deleted too. This cannot be undone.`)) return;
   try { await API.delete('/api/interns/enrollments/' + id); showToast('Removed'); init(); } catch (e) { showToast(e.message, 'error'); }
