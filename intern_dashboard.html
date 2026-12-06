@@ -83,7 +83,7 @@
         <section id="sec-tasks" class="sec"><div class="sec-h"><p>Complete your assignments before the deadline. HR may ask for a revision.</p></div><div id="c-tasks"></div></section>
         <section id="sec-discussion" class="sec"><div class="sec-h"><p>Ask a question or share an idea with your cohort and HR.</p></div><div id="c-discussion"></div></section>
         <section id="sec-assessments" class="sec"><div class="sec-h"><p>Quizzes and written assessments for your internship.</p></div><div id="c-assessments"></div></section>
-        <section id="sec-attendance" class="sec"><div class="sec-h"><p>After completing a video or submitting a task, mark attendance for that activity.</p></div><div id="c-attendance"></div></section>
+        <section id="sec-attendance" class="sec"><div class="sec-h"><p>Attendance is marked once per day. Complete a video or submit a task, then mark that day. Doing more tasks on the same day does not add more attendance.</p></div><div id="c-attendance"></div></section>
         <section id="sec-requests" class="sec"><div class="sec-h"><p>Documents HR has asked you to send.</p></div><div id="c-requests"></div></section>
         <section id="sec-certificates" class="sec"><div class="sec-h"><p>Certificates appear here after HR finalizes your internship.</p></div><div id="c-certificates"></div></section>
       </div>
@@ -308,7 +308,7 @@ async function loadHome() {
     const watched = prog.watched_seconds ?? mats.reduce((a, m) => a + (m.kind === 'video' || m.kind === 'audio' ? m.progress.watched_seconds : 0), 0);
     const stats = [['fa-book-open', 't-i', `${prog.materials_completed} / ${prog.materials_total}`, 'Materials completed', ''], ['fa-clock', 't-b', mmss(watched), 'Video time watched', ''],
       ['fa-list-check', 't-a', `${prog.tasks_submitted} / ${prog.tasks_total}`, 'Tasks submitted', prog.tasks_overdue ? `${prog.tasks_overdue} overdue` : ''],
-      ['fa-clipboard-check', 't-g', `${prog.assessments_graded} / ${prog.assessments_total}`, 'Assessments graded', ''], ['fa-calendar-check', 't-p', prog.attendance_activities, 'Attendance activities', '']]
+      ['fa-clipboard-check', 't-g', `${prog.assessments_graded} / ${prog.assessments_total}`, 'Assessments graded', ''], ['fa-calendar-check', 't-p', prog.attendance_activities, 'Days attended', '']]
       .map(([ic, t, v, l, sub]) => `<div class="card stat"><div class="si ${t}"><i class="fas ${ic}"></i></div><div><b>${esc(v)}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div></div>`).join('');
     const items = [];
     tasks.filter(t => !t.submission || t.submission.status === 'revision_requested').sort((a, b) => (b.is_overdue - a.is_overdue) || ((a.due_at || '9') > (b.due_at || '9') ? 1 : -1)).slice(0, 3).forEach(t =>
@@ -334,7 +334,7 @@ async function loadMaterial() {
     `<div class="grid-m">${mats.map(m => {
       const p = m.progress, tracked = m.kind === 'video' || m.kind === 'audio', busyM = m.status !== 'ready', pct = p.completed ? 100 : p.percent;
       const badge = p.completed ? chip(tracked ? 'Completed' : 'Seen', 'ok', 'fa-check') : busyM ? chip(m.status === 'failed' ? 'Unavailable' : 'Preparing…', m.status === 'failed' ? 'bad' : 'warn') : '';
-      const canMark = m.kind === 'video' && elig.some(a => a.source_type === 'video' && a.source_id === m.id) && !readOnly();
+      const canMark = m.kind === 'video' && elig.some(a => (a.sources || []).some(x => x.source_type === 'video' && x.source_id === m.id)) && !readOnly();
       return `<article class="card mat"><button class="mat-open" ${busyM ? 'disabled' : `data-open="${m.id}"`} aria-label="Open ${esc(m.title)}">
         <div class="thumb k-${esc(m.kind)}"><i class="fas ${KIND_ICON[m.kind] || 'fa-file'}"></i>${badge}</div>
         <div class="mat-b"><h4>${esc(m.title)}</h4>${m.description ? `<p>${esc(m.description)}</p>` : ''}
@@ -406,10 +406,10 @@ function closeViewer(silent) {
 window.addEventListener('pagehide', () => flushProgress(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushProgress(true); });
 
-async function markAttendance(type, id, btn) {
+async function markAttendance(type, id, btn, day) {
   await busy(btn, async () => {
-    await iReq('POST', '/api/intern/attendance/mark', { source_type: type, source_id: id });
-    toast('Attendance marked'); bust(A.elig, A.att, A.prog);
+    const r = await iReq('POST', '/api/intern/attendance/mark', { source_type: type, source_id: id, ...(day ? { date: day } : {}) });
+    toast(r && r.already_marked ? 'Attendance is already marked for that day' : 'Attendance marked'); bust(A.elig, A.att, A.prog);
     if (!$('viewModal').classList.contains('on')) refresh(); else { const n = $('watchNote'); if (n) n.innerHTML = '<i class="fas fa-circle-check" style="color:var(--ok)"></i> Attendance marked.'; }
     rendered.material = rendered.tasks = rendered.attendance = null;
   });
@@ -427,13 +427,13 @@ async function loadTasks() {
   const [rows, elig] = await Promise.all([get(A.tasks), getElig()]);
   paint('tasks', [rows, elig, joined], () => !rows.length ? empty('fa-list-check', 'No tasks assigned yet', 'When HR assigns you work, it will appear here with its deadline.') :
     `<div class="stack">${roNote()}${rows.map(t => {
-      const s = t.submission, can = (!s || s.status === 'revision_requested') && !readOnly(), eligible = elig.some(a => a.source_type === 'task' && a.source_id === t.id) && !readOnly();
+      const s = t.submission, can = (!s || s.status === 'revision_requested') && !readOnly(), eligible = elig.some(a => (a.sources || []).some(x => x.source_type === 'task' && x.source_id === t.id)) && !readOnly();
       return `<article class="card item" data-task="${t.id}"><div class="top-r"><h4>${esc(t.title)}</h4>${dueChip(t.due_at, t.is_overdue && !s)}</div>
         ${t.description ? `<p class="body pre">${esc(t.description)}</p>` : ''}
         ${s ? `<div class="sub-st"><b>Submission #${s.revision_number}</b>${statusChip(s.status)}${(s.files || []).map(f => `<span class="muted"><i class="fas fa-paperclip"></i> ${esc(f.name)}</span>`).join('')}${s.submitted_at ? `<span class="muted xs">· ${fmtDT(s.submitted_at)}</span>` : ''}</div>${s.feedback ? `<div class="callout"><b>HR feedback:</b> ${esc(s.feedback)}</div>` : ''}` : `<div class="sub-st muted"><i class="fas fa-circle-info"></i> Not submitted yet</div>`}
         ${can ? `<div class="form-b"><div class="field"><label>Written response <span class="muted" style="font-weight:400">(optional if attaching a file)</span></label><textarea class="inp" rows="3" data-text placeholder="Write your response…"></textarea></div>
           <div class="field">${dropZoneMulti()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : ''}
-        ${eligible ? `<div class="form-b row"><span class="sm muted">Submitted. You can now mark attendance.</span><button class="btn btn-s btn-sm" data-mark="task:${t.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button></div>` : ''}</article>`;
+        ${eligible ? `<div class="form-b row"><span class="sm muted">Submitted. You can now mark attendance for the day (once per day, however many tasks you submit).</span><button class="btn btn-s btn-sm" data-mark="task:${t.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button></div>` : ''}</article>`;
     }).join('')}</div>`);
 }
 async function submitTask(id, btn) {
@@ -490,11 +490,11 @@ async function loadAttendance() {
   const [elig, hist] = await Promise.all([getElig(), get(A.att)]);
   paint('attendance', [elig, hist, joined], () => `<div class="stack">
     <div class="card"><div class="card-h"><h3><i class="fas fa-hourglass-half"></i> Waiting for attendance</h3>${chip(elig.length + ' pending', elig.length ? 'warn' : 'ok')}</div>
-      ${elig.length ? elig.map(a => `<div class="elig"><div class="si ${a.source_type === 'video' ? 't-i' : 't-a'}" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center"><i class="fas ${a.source_type === 'video' ? 'fa-circle-play' : 'fa-list-check'}"></i></div>
-        <div class="tt"><b>${esc(a.title)}</b><span class="xs muted">${a.source_type === 'video' ? 'Video completed' : 'Task submitted'}</span></div>${readOnly() ? '' : `<button class="btn btn-p btn-sm" data-mark="${esc(a.source_type)}:${a.source_id}">Mark attendance</button>`}</div>`).join('')
-        : `<div class="empty" style="padding:30px"><p>No activities are waiting for attendance.</p></div>`}</div>
+      ${elig.length ? elig.map(a => `<div class="elig"><div class="si t-a" style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center"><i class="fas fa-calendar-day"></i></div>
+        <div class="tt"><b>${esc(fmtDay(a.date))}</b><span class="xs muted">${a.activity_count} ${a.activity_count === 1 ? 'activity' : 'activities'} done: ${esc((a.sources || []).slice(0, 3).map(x => x.title).join(', '))}${(a.sources || []).length > 3 ? '…' : ''}</span></div>${readOnly() ? '' : `<button class="btn btn-p btn-sm" data-mark="${esc(a.source_type)}:${a.source_id}:${esc(a.date)}">Mark attendance</button>`}</div>`).join('')
+        : `<div class="empty" style="padding:30px"><p>No days are waiting for attendance.</p></div>`}</div>
     <div class="card"><div class="card-h"><h3><i class="fas fa-clock-rotate-left"></i> Attendance history</h3></div>
-      ${hist.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Activity</th><th>Marked at</th></tr></thead><tbody>${hist.map(a => `<tr><td data-l="Date"><b>${esc(fmtDay(a.attendance_date))}</b></td><td data-l="Activity">${chip(a.source_type === 'video' ? 'Course video' : 'Task submission', 'pri', a.source_type === 'video' ? 'fa-circle-play' : 'fa-list-check')}</td><td data-l="Marked at" class="muted">${fmtDT(a.marked_at)}</td></tr>`).join('')}</tbody></table>`
+      ${hist.length ? `<table class="tbl"><thead><tr><th>Date</th><th>Marked via</th><th>Marked at</th></tr></thead><tbody>${hist.map(a => `<tr><td data-l="Date"><b>${esc(fmtDay(a.attendance_date))}</b></td><td data-l="Activity">${chip(a.source_type === 'video' ? 'Course video' : 'Task submission', 'pri', a.source_type === 'video' ? 'fa-circle-play' : 'fa-list-check')}</td><td data-l="Marked at" class="muted">${fmtDT(a.marked_at)}</td></tr>`).join('')}</tbody></table>`
         : `<div class="empty" style="padding:30px"><p>No attendance marked yet.</p></div>`}</div></div>`);
 }
 
@@ -565,7 +565,7 @@ document.addEventListener('click', e => {
   if ('signout' in d) return signOut();
   if (d.join) return busy(t, async () => { await iReq('POST', `/api/intern/internships/${d.join}/join`); toast('You joined the internship'); bust(); rendered.home = null; await loadInternships(); });
   if (d.open) return openMaterial(+d.open);
-  if (d.mark) { e.stopPropagation(); const [ty, id] = d.mark.split(':'); return markAttendance(ty, +id, t); }
+  if (d.mark) { e.stopPropagation(); const [ty, id, day] = d.mark.split(':'); return markAttendance(ty, +id, t, day); }
   if (d.submitTask) return submitTask(+d.submitTask, t);
   if (d.submitReq) return submitFileRequest(+d.submitReq, t);
   if (d.dl) return downloadInternFile(d.dl, d.name, t);
