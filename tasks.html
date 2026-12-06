@@ -281,6 +281,7 @@ function renderDetail() {
       <button class="btn btn-secondary btn-sm" onclick="saveStatus()">Set status</button>
       <button class="btn btn-secondary btn-sm" onclick="requestForTask()"><i class="fas fa-paperclip"></i> Request file / update</button>
       <button class="btn btn-secondary btn-sm" onclick="closeModal('detailModal');openEditTask(currentTask.id)"><i class="fas fa-pen"></i> Edit</button>
+      ${t.submissions.some(s => (s.files || []).length) ? `<button class="btn btn-secondary btn-sm" onclick="deleteAllSubmissionFiles(currentTask.id)"><i class="fas fa-file-circle-xmark"></i> Delete all submission files</button>` : ''}
       <button class="btn btn-danger btn-sm" onclick="deleteTask(currentTask.id)"><i class="fas fa-trash"></i> Delete</button>
     </div>
     <h4 style="margin-bottom:8px">Submissions</h4>${subs}
@@ -302,6 +303,12 @@ async function sendComment() {
 }
 async function saveStatus() {
   try { await API.put('/api/tasks/' + currentTask.id, { status: document.getElementById('dStatus').value }); showToast('Status updated'); await openDetail(currentTask.id); loadSummary(); loadTasks(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function deleteAllSubmissionFiles(id) {
+  const n = currentTask.submissions.reduce((a, s) => a + (s.files || []).length, 0);
+  if (!confirm(`Delete all ${n} submitted attachment${n === 1 ? '' : 's'} on this task? The task, notes, review status and feedback are kept. This cannot be undone.`)) return;
+  try { const r = await API.delete(`/api/tasks/${id}/submission-files`); showToast(r.message || 'Attachments deleted'); await openDetail(id); loadSummary(); loadTasks(); }
   catch (e) { showToast(e.message, 'error'); }
 }
 async function deleteTask(id) {
