@@ -271,6 +271,28 @@
   </div>
 </div>
 
+<!-- Terminate Employee Modal -->
+<div id="terminateModal" class="modal-overlay" style="display:none">
+  <div class="modal">
+    <div class="modal-header"><h3><i class="fas fa-user-slash"></i> Terminate Employee</h3><button class="modal-close" onclick="closeModal('terminateModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <p>Terminate <strong id="terminateName"></strong>?</p>
+      <div class="alert alert-warning" style="margin:12px 0">
+        <i class="fas fa-exclamation-triangle"></i> Their employee portal access ends immediately and they are removed from <b>Employees</b> and <b>Interns</b>,
+        together with their payroll, attendance, leave, tasks and uploaded files. This cannot be undone.
+      </div>
+      <div class="form-group">
+        <label>Reason (optional, kept in the audit log)</label>
+        <textarea id="terminateReason" rows="3" maxlength="500" placeholder="e.g. Resigned, contract ended, misconduct..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('terminateModal')">Cancel</button>
+      <button class="btn btn-danger" id="terminateBtn" onclick="confirmTerminate()"><i class="fas fa-user-slash"></i> Terminate</button>
+    </div>
+  </div>
+</div>
+
 <!-- Custom Email Modal -->
 <div id="customEmailModal" class="modal-overlay" style="display:none">
   <div class="modal modal-lg">
@@ -359,6 +381,7 @@ async function loadEmployees() {
         <td><div class="table-actions">
           <button class="btn btn-sm btn-secondary" onclick="editEmployee(${e.id})"><i class="fas fa-edit"></i></button>
           <button class="btn btn-sm btn-info" onclick="openCustomEmailModal('${e.email}', '${e.full_name}')"><i class="fas fa-envelope"></i> Email</button>
+          <button class="btn btn-sm btn-warning" title="Terminate employee" onclick="openTerminate(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>
           <button class="btn btn-sm btn-danger" title="Delete employee" onclick="deleteEmployee(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
         </div></td>
       </tr>`).join('') :
@@ -373,6 +396,28 @@ async function deleteEmployee(id, name) {
     showToast(`${name} deleted`, 'success');
     loadEmployees();
   } catch (e) { showToast('Could not delete: ' + e.message, 'error'); }
+}
+
+let terminateEmpId = null;
+function openTerminate(id, name) {
+  terminateEmpId = id;
+  document.getElementById('terminateName').textContent = name;
+  document.getElementById('terminateReason').value = '';
+  openModal('terminateModal');
+}
+async function confirmTerminate() {
+  if (!terminateEmpId) return;
+  const btn = document.getElementById('terminateBtn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Terminating...';
+  try {
+    const r = await API.post(`/api/employees/${terminateEmpId}/terminate`, { reason: document.getElementById('terminateReason').value.trim() });
+    showToast(r.message || 'Employee terminated', 'success');
+    closeModal('terminateModal');
+    terminateEmpId = null;
+    const sel = document.getElementById('attEmployeeSelect'); if (sel) sel.innerHTML = '';   // re-fill the picker without the removed person
+    loadEmployees();
+  } catch (e) { showToast('Could not terminate: ' + e.message, 'error'); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-slash"></i> Terminate'; }
 }
 
 function clearEmpFilters() {
