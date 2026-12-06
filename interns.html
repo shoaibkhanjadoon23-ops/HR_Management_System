@@ -315,6 +315,8 @@
             <div><label>Signature style</label><select id="csSigStyle" onchange="csChanged()"><option value="great_vibes">Great Vibes</option><option value="allura">Allura</option></select></div>
             <div><label>Move name block</label><div class="cs-range"><input type="range" id="csNameShift" min="-8" max="8" step="0.5" value="0" oninput="csChanged()"><output id="csNameShiftOut">0</output></div></div>
             <div><label>Move description</label><div class="cs-range"><input type="range" id="csBodyShift" min="-8" max="8" step="0.5" value="0" oninput="csChanged()"><output id="csBodyShiftOut">0</output></div></div>
+            <div><label>Logo size</label><div class="cs-range"><input type="range" id="csLogoScale" min="50" max="200" step="5" value="100" oninput="csChanged()"><output id="csLogoScaleOut">100%</output></div></div>
+            <div><label>Stamp / seal size</label><div class="cs-range"><input type="range" id="csStampScale" min="50" max="200" step="5" value="100" oninput="csChanged()"><output id="csStampScaleOut">100%</output></div></div>
             <div class="full cs-toggles">
               <label class="cs-toggle"><input type="checkbox" id="csShowHeading" checked onchange="csChanged()"> Print heading</label>
               <label class="cs-toggle"><input type="checkbox" id="csShowCompany" checked onchange="csChanged()"> Company name</label>
@@ -576,7 +578,7 @@ function closePreview() { document.getElementById('pvBody').innerHTML = ''; clos
 const jobFor=id=>document.getElementById(id)?.value||'';
 const localISO=id=>{const v=document.getElementById(id)?.value;return v?new Date(v).toISOString():null;};
 let hrTasks=[];
-async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{const joined=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=joined.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);hrTasks=rows;document.getElementById('hrTaskList').innerHTML=rows.length?rows.map(t=>`<article class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(t.title)}</h3><span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" title="Edit task" aria-label="Edit task" onclick="openEditHrTask(${t.id})"><i class="fas fa-pen"></i> Edit</button> <button class="btn btn-sm btn-danger" title="Delete task" aria-label="Delete task" onclick="deleteHrTask(${t.id})"><i class="fas fa-trash"></i></button></span></div><p>${esc(t.description||'')}</p><p class="text-xs text-light">Deadline: ${t.due_at?fmtDateTime(t.due_at):'None'} · ${t.submission_count} submission(s) · ${t.status}</p>${t.submissions.map(s=>`<div class="sub-box"><b>${esc(s.intern_name)}</b> · Revision ${s.revision_number} · ${esc(s.status)} ${(s.files||[]).map(f=>`· <span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" onclick="API.download('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-paperclip"></i> ${esc(f.name)} <span class="text-xs text-light">(${fmtBytes(f.size)})</span></button><button class="btn btn-sm btn-danger" title="Delete this attachment to free space" aria-label="Delete attachment" onclick="deleteAttachment('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-trash"></i></button></span>`).join(' ')}${(s.files||[]).length>1?` <button class="btn btn-sm btn-danger" title="Delete all attachments of this submission" onclick="deleteAllAttachments(${s.id},${s.files.length})"><i class="fas fa-trash"></i> Delete all files</button>`:''}<p class="text-sm">${esc(s.text_response||'')}</p>${s.feedback?`<p class="text-sm">Feedback: ${esc(s.feedback)}</p>`:''}${s.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${s.id},'approved')">Approve</button> <button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${s.id},'revision_requested')">Request revision</button>`:''}</div>`).join('')}</div></article>`).join(''):'<div class="card card-body">No tasks created yet.</div>';}catch(e){showToast(e.message,'error');}}
+async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{const joined=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=joined.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);hrTasks=rows;document.getElementById('hrTaskList').innerHTML=rows.length?rows.map(t=>`<article class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(t.title)}</h3><span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" title="Edit task" aria-label="Edit task" onclick="openEditHrTask(${t.id})"><i class="fas fa-pen"></i> Edit</button> ${t.submissions.reduce((a,s)=>a+(s.files||[]).length,0)?`<button class="btn btn-sm btn-secondary" title="Delete every submitted attachment on this task to free space (the task and submissions stay)" aria-label="Delete all submission files" onclick="deleteAllTaskFiles(${t.id})"><i class="fas fa-file-circle-xmark"></i> Delete all submission files</button> `:''}<button class="btn btn-sm btn-danger" title="Delete task" aria-label="Delete task" onclick="deleteHrTask(${t.id})"><i class="fas fa-trash"></i></button></span></div><p>${esc(t.description||'')}</p><p class="text-xs text-light">Deadline: ${t.due_at?fmtDateTime(t.due_at):'None'} · ${t.submission_count} submission(s) · ${t.status}</p>${t.submissions.map(s=>`<div class="sub-box"><b>${esc(s.intern_name)}</b> · Revision ${s.revision_number} · ${esc(s.status)} ${(s.files||[]).map(f=>`· <span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" onclick="API.download('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-paperclip"></i> ${esc(f.name)} <span class="text-xs text-light">(${fmtBytes(f.size)})</span></button><button class="btn btn-sm btn-danger" title="Delete this attachment to free space" aria-label="Delete attachment" onclick="deleteAttachment('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-trash"></i></button></span>`).join(' ')}${(s.files||[]).length>1?` <button class="btn btn-sm btn-danger" title="Delete all attachments of this submission" onclick="deleteAllAttachments(${s.id},${s.files.length})"><i class="fas fa-trash"></i> Delete all files</button>`:''}<p class="text-sm">${esc(s.text_response||'')}</p>${s.feedback?`<p class="text-sm">Feedback: ${esc(s.feedback)}</p>`:''}${s.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${s.id},'approved')">Approve</button> <button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${s.id},'revision_requested')">Request revision</button>`:''}</div>`).join('')}</div></article>`).join(''):'<div class="card card-body">No tasks created yet.</div>';}catch(e){showToast(e.message,'error');}}
 let editingHrTask=null;
 const toLocalInput=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;};
 function openEditHrTask(id){
@@ -610,6 +612,11 @@ async function deleteAllAttachments(submissionId,count){
   if(!confirm(`Delete all ${count} attachments of this submission?\n\nThe files are removed from the database to free space. The intern's written answer and your feedback are kept. This cannot be undone.`))return;
   try{const r=await API.delete(`/api/internships/submissions/${submissionId}/files`);showToast(r.message||'Attachments deleted');loadHrTasks();}catch(e){showToast(e.message,'error');}
 }
+async function deleteAllTaskFiles(id){
+  const t=hrTasks.find(x=>x.id===id);const n=t?t.submissions.reduce((a,s)=>a+(s.files||[]).length,0):0;
+  if(!confirm(`Delete all ${n} submitted attachment${n===1?'':'s'} on "${t?t.title:'this task'}"?\n\nEvery file uploaded by interns on this task is removed from the database to free space. The task, the interns' written answers, statuses and your feedback are kept. This cannot be undone.`))return;
+  try{const r=await API.delete(`/api/internships/tasks/${id}/submission-files`);showToast(r.message||'Attachments deleted');loadHrTasks();}catch(e){showToast(e.message,'error');}
+}
 async function deleteHrTask(id){
   const t=hrTasks.find(x=>x.id===id);
   if(!confirm(`Delete "${t?t.title:'this task'}" and all submissions on it? This cannot be undone.`))return;
@@ -642,14 +649,14 @@ async function gradeAssessment(id,max,current){const raw=prompt(`Enter total sco
 async function loadHrAttendance(){const j=jobFor('attendanceJob');if(!j)return;try{const rows=await API.get(`/api/internships/${j}/attendance`);document.getElementById('hrAttendanceBody').innerHTML=rows.map(a=>`<tr><td>${esc(a.full_name)}<div class="text-xs text-light">${esc(a.email)}</div></td><td>${esc(a.intern_code)}</td><td>${esc(a.attendance_date)}</td><td>${a.source_type==='video'?'Video completed':'Task submitted'}</td><td>${fmtDateTime(a.marked_at)}</td></tr>`).join('')||'<tr><td colspan="5">No attendance records yet.</td></tr>';}catch(e){showToast(e.message,'error');}}
 async function loadHrProgress(){const j=jobFor('progressJob');if(!j)return;try{const rows=await API.get(`/api/internships/${j}/progress`);document.getElementById('progressBody').innerHTML=rows.map(r=>`<tr><td><b>${esc(r.full_name)}</b><div class="text-xs text-light">${esc(r.intern_code)} · ${esc(r.email)}</div></td><td>${r.materials_completed}/${r.materials_total}</td><td>${mmss(r.watched_seconds)}</td><td>${r.tasks_submitted}/${r.tasks_total}</td><td>${r.assessments_graded}/${r.assessments_total}${r.assessment_average!==null?`<div class="text-xs text-light">${r.assessment_average}% avg.</div>`:''}</td><td>${r.attendance_count}</td></tr>`).join('')||'<tr><td colspan="6">No joined interns yet.</td></tr>';}catch(e){showToast(e.message,'error');}}
 /* ───────── Certificate studio ───────── */
-const CS={templates:[],defaults:{},tpl:'wave',hasProfile:false,hasRef:false,pickedRef:null,timer:null,thumbTimer:null,ctl:null,thumbCtl:null,url:null,thumbUrls:{},ready:false};
+const CS={templates:[],defaults:{},tpl:'wave',hasProfile:false,hasRef:false,pickedRef:null,timer:null,thumbTimer:null,ctl:null,thumbCtl:null,url:null,thumbUrls:{},ready:false,small:{}};
 const $c=id=>document.getElementById(id);
 const CS_PLACEHOLDERS=['{name}','{internship}','{company}','{start}','{end}','{duration}','{date}'];
 function csSettings(tpl){
   const v=id=>$c(id).value,b=id=>$c(id).checked;
   return {template:tpl||CS.tpl,title:v('csTitle'),subtitle:v('csSubtitle'),recipient_label:v('csPresented'),completion_text:v('csCompletion'),body_text:v('csBody'),
     seal_text:v('csSeal'),signer2_name:v('csSigner2'),signer2_title:v('csSigner2Title'),name_font:v('csNameFont'),signature_style:v('csSigStyle'),
-    name_shift:+v('csNameShift'),body_shift:+v('csBodyShift'),show_heading:b('csShowHeading'),show_company:b('csShowCompany'),show_logo:b('csShowLogo'),
+    name_shift:+v('csNameShift'),body_shift:+v('csBodyShift'),logo_scale:+v('csLogoScale'),stamp_scale:+v('csStampScale'),show_heading:b('csShowHeading'),show_company:b('csShowCompany'),show_logo:b('csShowLogo'),
     show_seal:b('csShowSeal'),show_qr:b('csShowQr'),use_reference:(tpl||CS.tpl)==='reference'};
 }
 function csForm(tpl,withSignature){
@@ -657,7 +664,7 @@ function csForm(tpl,withSignature){
   fd.append('name','Default');fd.append('company_name',$c('csCompany').value.trim());fd.append('issuer_name',$c('csIssuer').value.trim());
   fd.append('issuer_title',$c('csIssuerTitle').value.trim());fd.append('primary_color',$c('csPrimary').value);fd.append('secondary_color',$c('csSecondary').value);
   fd.append('template_settings',JSON.stringify(csSettings(tpl)));
-  [['logo','csLogo'],['stamp','csStamp']].forEach(([k,id])=>{const f=$c(id).files[0];if(f)fd.append(k,f);});
+  [['logo','csLogo'],['stamp','csStamp']].forEach(([k,id])=>{const f=$c(id).files[0];if(!f)return;const small=!withSignature&&CS.small[id];fd.append(k,small||f,small?k+'.png':f.name);});
   if(CS.pickedRef)fd.append('reference_template',CS.pickedRef);
   if(withSignature){const f=$c('csSignature').files[0];if(f)fd.append('signature',f);}
   return fd;
@@ -667,19 +674,28 @@ async function csFetchPng(fd,width,signal){
   if(!r.ok){let m='Preview failed';try{m=(await r.json()).detail||m;}catch(_){}throw new Error(m);}
   return URL.createObjectURL(await r.blob());
 }
-function csChanged(colors){
+function csUpdateOuts(){
   ['csNameShift','csBodyShift'].forEach(id=>{const o=$c(id+'Out');if(o)o.textContent=$c(id).value;});
+  ['csLogoScale','csStampScale'].forEach(id=>{const o=$c(id+'Out');if(o)o.textContent=$c(id).value+'%';});
+}
+function csChanged(colors){
+  csUpdateOuts();
   clearTimeout(CS.timer);CS.timer=setTimeout(csRenderMain,450);
   if(colors){clearTimeout(CS.thumbTimer);CS.thumbTimer=setTimeout(csRenderThumbs,900);}
 }
-async function csRenderMain(){
-  if(!$c('csStage'))return;
-  CS.ctl?.abort();CS.ctl=new AbortController();const stage=$c('csStage'),img=$c('csPreviewImg');stage.classList.add('loading');
-  try{
-    const url=await csFetchPng(csForm(),1100,CS.ctl.signal);
-    if(CS.url)URL.revokeObjectURL(CS.url);CS.url=url;img.src=url;img.classList.add('ready');$c('csPh').style.display='none';
-  }catch(e){if(e.name!=='AbortError'){$c('csPh').style.display='grid';$c('csPh').textContent=e.message;img.classList.remove('ready');}}
-  finally{if(!CS.ctl.signal.aborted)stage.classList.remove('loading');}
+function csRenderMain(){
+  if(!$c('csStage'))return Promise.resolve();
+  CS.ctl?.abort();const ctl=CS.ctl=new AbortController();const stage=$c('csStage'),img=$c('csPreviewImg');stage.classList.add('loading');
+  CS.mainP=(async()=>{
+    try{
+      const url=await csFetchPng(csForm(),1000,ctl.signal);
+      if(ctl.signal.aborted){URL.revokeObjectURL(url);return;}
+      const old=CS.url;CS.url=url;img.src=url;img.classList.add('ready');$c('csPh').style.display='none';
+      if(old)setTimeout(()=>URL.revokeObjectURL(old),1500);
+    }catch(e){if(e.name!=='AbortError'){$c('csPh').style.display='grid';$c('csPh').textContent=e.message||'Preview failed';img.classList.remove('ready');}}
+    finally{if(CS.ctl===ctl)stage.classList.remove('loading');}
+  })();
+  return CS.mainP;
 }
 function csBuildGallery(){
   const list=CS.templates.map(t=>({id:t.id,name:t.name,description:t.description}));
@@ -689,11 +705,13 @@ function csBuildGallery(){
 }
 async function csRenderThumbs(){
   CS.thumbCtl?.abort();CS.thumbCtl=new AbortController();const sig=CS.thumbCtl.signal;
+  try{await CS.mainP;}catch(_){}
+  if(sig.aborted)return;
   const ids=CS.templates.map(t=>t.id);if(CS.hasRef||CS.pickedRef)ids.push('reference');
   for(const id of ids){
     if(sig.aborted)return;
     try{
-      const u=await csFetchPng(csForm(id),380,sig);
+      const u=await csFetchPng(csForm(id),340,sig);
       if(CS.thumbUrls[id])URL.revokeObjectURL(CS.thumbUrls[id]);CS.thumbUrls[id]=u;
       const el=document.querySelector(`.cs-tpl[data-id="${id}"] .thumb`);if(el)el.innerHTML=`<img alt="" src="${u}">`;
     }catch(e){if(e.name==='AbortError')return;}
@@ -706,7 +724,14 @@ function csPick(id){
   document.querySelectorAll('.cs-tpl').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
   csChanged(!CS.hasProfile&&!!t);
 }
-function csPickFile(input,labelId){const f=input.files[0];$c(labelId).textContent=f?f.name:'Choose file';csChanged(true);}
+async function csShrink(file){
+  try{const bmp=await createImageBitmap(file);const k=Math.min(1,700/Math.max(bmp.width,bmp.height));
+    const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bmp.width*k));cv.height=Math.max(1,Math.round(bmp.height*k));
+    cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+    return await new Promise(r=>cv.toBlob(r,'image/png'));}catch(_){return null;}
+}
+async function csPickFile(input,labelId){const f=input.files[0];$c(labelId).textContent=f?f.name:'Choose file';
+  CS.small[input.id]=f?await csShrink(f):null;csChanged(true);}
 function csPickReference(input){
   const f=input.files[0];if(!f)return;
   if(f.size>20*1024*1024){showToast('Reference file must be 20 MB or smaller','warning');input.value='';return;}
@@ -732,7 +757,7 @@ function csApplyProfile(p){
   const set=(id,v)=>{$c(id).value=v??'';};
   set('csTitle',t.title??d.title);set('csSubtitle',t.subtitle??d.subtitle);set('csPresented',t.recipient_label??d.recipient_label);set('csCompletion',t.completion_text??d.completion_text);
   set('csBody',t.body_text??d.body_text);set('csSeal',t.seal_text??d.seal_text);set('csSigner2',t.signer2_name);set('csSigner2Title',t.signer2_title);
-  set('csNameFont',t.name_font||'great_vibes');set('csSigStyle',t.signature_style||'great_vibes');set('csNameShift',t.name_shift||0);set('csBodyShift',t.body_shift||0);
+  set('csNameFont',t.name_font||'great_vibes');set('csSigStyle',t.signature_style||'great_vibes');set('csNameShift',t.name_shift||0);set('csBodyShift',t.body_shift||0);set('csLogoScale',t.logo_scale||100);set('csStampScale',t.stamp_scale||100);
   [['csShowHeading','show_heading'],['csShowCompany','show_company'],['csShowLogo','show_logo'],['csShowSeal','show_seal'],['csShowQr','show_qr']].forEach(([id,k])=>{$c(id).checked=t[k]!==false;});
   CS.tpl=t.template||'wave';CS.hasRef=!!p?.has_reference;CS.pickedRef=null;$c('csReference').value='';
   $c('csRefName').textContent=CS.hasRef?'Artwork saved · choose a file to replace':'Choose PDF / PNG / JPG';$c('csRefTag').textContent='';
@@ -744,7 +769,7 @@ function csApplyProfile(p){
   if(p?.has_signature&&t.signature_checked){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>A checked signature is on file (fingerprint <b>${esc(t.signature_fingerprint||'')}</b>). Upload a new picture only to replace it.</span>`;}
   else if(p?.has_signature){box.className='cs-result info';box.innerHTML='<i class="fas fa-circle-info"></i><span>A signature is on file. Upload a new picture to have it checked.</span>';}
   else box.className='cs-result';
-  ['csNameShift','csBodyShift'].forEach(id=>{$c(id+'Out').textContent=$c(id).value;});
+  csUpdateOuts();
 }
 async function loadCertificateProfile(){
   try{
