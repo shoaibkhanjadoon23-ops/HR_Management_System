@@ -62,7 +62,7 @@
   .cs-tpl:hover{border-color:#c7c9fb;transform:translateY(-1px)}
   .cs-tpl.active{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.15)}
   .cs-tpl .thumb{aspect-ratio:1.414/1;border-radius:7px;background:#f3f4fa;overflow:hidden;display:grid;place-items:center;color:#a5a8c8;font-size:20px}
-  .cs-tpl .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .cs-tpl .thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}
   .cs-tpl strong{display:block;font-size:13px;margin-top:8px}.cs-tpl span.d{display:block;font-size:11px;color:#6b7280;margin-top:2px;line-height:1.35}
   .cs-tpl .tick{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:#6366f1;color:#fff;font-size:11px;display:none;place-items:center}
   .cs-tpl.active .tick{display:grid}
@@ -304,9 +304,9 @@
         </section>
 
         <section class="cs-card">
-          <header><span class="cs-step">3</span><div><h3>Authority signature</h3><p>Upload a PNG or JPG signature image. It appears on the certificate.</p></div></header>
+          <header><span class="cs-step">3</span><div><h3>Authority signature</h3><p>Upload a scan or photo. The system extracts the handwriting and removes the paper background.</p></div></header>
           <div class="cs-body"><div class="cs-sig-box">
-            <div class="cs-sig-how"><i class="fas fa-shield-halved"></i><div>Upload a clear <b>PNG, JPG or JPEG</b>. The system checks that it is a readable image, then prints it above the manually entered authority name and designation. A verification ID and QR code are also printed.</div></div>
+            <div class="cs-sig-how"><i class="fas fa-shield-halved"></i><div>Upload a clear <b>PNG, JPG or JPEG</b>. The system extracts only the handwritten ink, removes the paper/photo background, crops the signature and saves it as a transparent digital-signature PNG. Only the clean signature ink is placed above the manually entered authority name and designation. A verification ID and QR code are also printed.</div></div>
             <label class="cs-file"><i class="fas fa-signature"></i><span class="nm" id="csSigName">Upload signature picture (PNG / JPG)</span><input id="csSignature" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csCheckSignature(this)"></label>
             <div class="cs-result" id="csSigResult"></div>
           </div></div>
@@ -770,20 +770,26 @@ async function csRenderThumbs(){
   CS.thumbCtl?.abort();CS.thumbCtl=new AbortController();const sig=CS.thumbCtl.signal;
   try{await CS.mainP;}catch(_){}
   if(sig.aborted)return;
-  const ids=CS.templates.map(t=>t.id);if(CS.hasRef||CS.pickedRef)ids.push('reference');
-  for(const id of ids){
-    if(sig.aborted)return;
+  const queue=CS.templates.map(t=>t.id);if(CS.hasRef||CS.pickedRef)queue.push('reference');
+  // Render a few genuine certificate PDFs at once, then replace each card's
+  // placeholder as soon as its own layout preview is ready.
+  const workers=Array.from({length:4},async()=>{while(queue.length&&!sig.aborted){
+    const id=queue.shift();
     try{
       const u=await csFetchPng(csForm(id),340,sig);
+      if(sig.aborted){URL.revokeObjectURL(u);return;}
       if(CS.thumbUrls[id])URL.revokeObjectURL(CS.thumbUrls[id]);CS.thumbUrls[id]=u;
-      const el=document.querySelector(`.cs-tpl[data-id="${id}"] .thumb`);if(el)el.innerHTML=`<img alt="" src="${u}">`;
+      const el=document.querySelector(`.cs-tpl[data-id="${id}"] .thumb`);if(el)el.innerHTML=`<img alt="${esc(CS.templates.find(t=>t.id===id)?.name||'Certificate design')} preview" src="${u}">`;
     }catch(e){if(e.name==='AbortError')return;}
-  }
+  }});
+  await Promise.all(workers);
 }
 function csPick(id){
   CS.tpl=id;const t=CS.templates.find(x=>x.id===id);
   if(t){$c('csNameFont').value=t.name_font;
     if(!CS.hasProfile){$c('csPrimary').value=t.primary;$c('csSecondary').value=t.accent;}}
+  const chosen=CS.templates.find(x=>x.id===id);
+  if(chosen)$c('certDesignNote').textContent=`${chosen.name}: ${chosen.description}. The preview rearranges the heading, recipient block, body and signatories to fit this layout.`;
   document.querySelectorAll('.cs-tpl').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
   csChanged(!CS.hasProfile&&!!t);
 }
@@ -808,7 +814,7 @@ async function csCheckSignature(input){
   try{
     const r=await fetch(`${BACKEND_URL}/api/internships/certificate-profile/check-signature`,{method:'POST',headers:{Authorization:'Bearer '+API.token()},body:fd});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||'Check failed');
-    if(d.ok){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>${esc(d.message)} <b>Fingerprint ${esc(d.fingerprint)}</b></span>`;csChanged();}
+    if(d.ok){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>${esc(d.message)} <b>Fingerprint ${esc(d.fingerprint)}</b></span>${d.preview?`<img class="cs-sig-clean-preview" src="${d.preview}" alt="Extracted transparent signature preview">`:''}`;csChanged();}
     else{box.className='cs-result bad';box.innerHTML=`<i class="fas fa-circle-xmark"></i><span>${esc(d.message)}</span>`;input.value='';$c('csSigName').textContent='Upload signature picture (PNG / JPG)';}
   }catch(e){box.className='cs-result bad';box.innerHTML=`<i class="fas fa-circle-xmark"></i><span>${esc(e.message)}</span>`;}
 }
