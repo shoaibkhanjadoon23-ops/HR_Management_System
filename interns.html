@@ -298,16 +298,16 @@
             <div><label>Second designation</label><input type="text" id="csSigner2Title" placeholder="e.g. HR Manager" oninput="csChanged()"></div>
             <div><label>Brand colour</label><input type="color" id="csPrimary" value="#7A1646" oninput="csChanged(true)"></div>
             <div><label>Accent colour</label><input type="color" id="csSecondary" value="#C9A24B" oninput="csChanged(true)"></div>
-            <div><label>Company logo</label><label class="cs-file"><i class="fas fa-image"></i><span class="nm" id="csLogoName">Upload logo</span><input id="csLogo" type="file" accept="image/png,image/jpeg,image/webp" onchange="csPickFile(this,'csLogoName')"></label></div>
-            <div><label>Company stamp / seal (optional)</label><label class="cs-file"><i class="fas fa-stamp"></i><span class="nm" id="csStampName">Upload stamp</span><input id="csStamp" type="file" accept="image/png,image/jpeg,image/webp" onchange="csPickFile(this,'csStampName')"></label><div class="cs-hint">Replaces the generated award seal.</div></div>
+            <div><label>Company logo</label><label class="cs-file"><i class="fas fa-image"></i><span class="nm" id="csLogoName">Upload logo</span><input id="csLogo" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csPickFile(this,'csLogoName')"></label></div>
+            <div><label>Company stamp / seal (optional)</label><label class="cs-file"><i class="fas fa-stamp"></i><span class="nm" id="csStampName">Upload stamp</span><input id="csStamp" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csPickFile(this,'csStampName')"></label><div class="cs-hint">Replaces the generated award seal.</div></div>
           </div></div>
         </section>
 
         <section class="cs-card">
-          <header><span class="cs-step">3</span><div><h3>Digital signature</h3><p>Upload a signature picture once. It is checked, never printed.</p></div></header>
+          <header><span class="cs-step">3</span><div><h3>Authority signature</h3><p>Upload a PNG or JPG signature image. It appears on the certificate.</p></div></header>
           <div class="cs-body"><div class="cs-sig-box">
-            <div class="cs-sig-how"><i class="fas fa-shield-halved"></i><div>Your signature picture is <b>verified</b> as a real signature and kept on file as proof of authorisation. Each certificate is then stamped with a <b>digital signature</b>: the signatory's name in signature script, the issue date and a unique verification ID that can be checked online through the QR code.</div></div>
-            <label class="cs-file"><i class="fas fa-signature"></i><span class="nm" id="csSigName">Upload signature picture (PNG / JPG)</span><input id="csSignature" type="file" accept="image/png,image/jpeg,image/webp" onchange="csCheckSignature(this)"></label>
+            <div class="cs-sig-how"><i class="fas fa-shield-halved"></i><div>Upload a clear <b>PNG, JPG or JPEG</b>. The system checks that it is a readable image, then prints it above the manually entered authority name and designation. A verification ID and QR code are also printed.</div></div>
+            <label class="cs-file"><i class="fas fa-signature"></i><span class="nm" id="csSigName">Upload signature picture (PNG / JPG)</span><input id="csSignature" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csCheckSignature(this)"></label>
             <div class="cs-result" id="csSigResult"></div>
           </div></div>
         </section>
@@ -729,7 +729,7 @@ function csForm(tpl,withSignature){
   fd.append('template_settings',JSON.stringify(csSettings(tpl)));
   [['logo','csLogo'],['stamp','csStamp']].forEach(([k,id])=>{const f=$c(id).files[0];if(!f)return;const small=!withSignature&&CS.small[id];fd.append(k,small||f,small?k+'.png':f.name);});
   if(CS.pickedRef)fd.append('reference_template',CS.pickedRef);
-  if(withSignature){const f=$c('csSignature').files[0];if(f)fd.append('signature',f);}
+  {const f=$c('csSignature').files[0];if(f)fd.append('signature',f);}
   return fd;
 }
 async function csFetchPng(fd,width,signal){
@@ -808,7 +808,7 @@ async function csCheckSignature(input){
   try{
     const r=await fetch(`${BACKEND_URL}/api/internships/certificate-profile/check-signature`,{method:'POST',headers:{Authorization:'Bearer '+API.token()},body:fd});
     const d=await r.json();if(!r.ok)throw new Error(d.detail||'Check failed');
-    if(d.ok){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>${esc(d.message)} <b>Fingerprint ${esc(d.fingerprint)}</b></span>`;}
+    if(d.ok){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>${esc(d.message)} <b>Fingerprint ${esc(d.fingerprint)}</b></span>`;csChanged();}
     else{box.className='cs-result bad';box.innerHTML=`<i class="fas fa-circle-xmark"></i><span>${esc(d.message)}</span>`;input.value='';$c('csSigName').textContent='Upload signature picture (PNG / JPG)';}
   }catch(e){box.className='cs-result bad';box.innerHTML=`<i class="fas fa-circle-xmark"></i><span>${esc(e.message)}</span>`;}
 }
@@ -829,7 +829,7 @@ function csApplyProfile(p){
   $c('csStampName').textContent=p?.has_stamp?'Stamp saved · choose a file to replace':'Upload stamp';
   $c('csSigName').textContent='Upload signature picture (PNG / JPG)';$c('csSignature').value='';
   const box=$c('csSigResult');
-  if(p?.has_signature&&t.signature_checked){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>A checked signature is on file (fingerprint <b>${esc(t.signature_fingerprint||'')}</b>). Upload a new picture only to replace it.</span>`;}
+  if(p?.has_signature&&t.signature_checked){box.className='cs-result ok';box.innerHTML=`<i class="fas fa-circle-check"></i><span>A signature image is saved (fingerprint <b>${esc(t.signature_fingerprint||'')}</b>). Upload a new picture only to replace it.</span>`;}
   else if(p?.has_signature){box.className='cs-result info';box.innerHTML='<i class="fas fa-circle-info"></i><span>A signature is on file. Upload a new picture to have it checked.</span>';}
   else box.className='cs-result';
   csUpdateOuts();
