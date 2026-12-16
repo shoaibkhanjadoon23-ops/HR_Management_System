@@ -34,6 +34,20 @@
   .page-header p { color:rgba(255,255,255,.78); margin:0; max-width:760px; }
   .page-header .btn { position:relative;z-index:1;background:#fff;color:#312e81;border:0;font-weight:700; }
   .sub-box { border:1px solid #e7ebf2; border-radius:12px; padding:15px 17px; background:#fff; }
+  /* Modern internship task board */
+  .hr-task-tools{display:grid;grid-template-columns:minmax(220px,1fr) minmax(190px,230px);gap:12px;margin:12px 0 18px}
+  .hr-task-tools input,.hr-task-tools select{width:100%;min-height:42px;border:1px solid #dfe4ee;border-radius:11px;padding:9px 12px;background:#fff;font:inherit;color:#253047}
+  .hr-task-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
+  .hr-task-stat{background:#fff;border:1px solid #e8ebf2;border-radius:13px;padding:12px 14px;min-width:0}
+  .hr-task-stat b{display:block;font-size:22px;line-height:1.15;color:#1f2a44}.hr-task-stat span{display:block;font-size:11px;color:#64748b;margin-top:4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .hr-task-card{border:1px solid #e7ebf2;border-radius:16px;background:#fff;margin:0 0 14px;overflow:hidden;box-shadow:0 4px 16px rgba(25,39,70,.035)}
+  .hr-task-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:17px 18px 12px}.hr-task-title{font-size:16px;font-weight:750;color:#1c2740;margin:0}.hr-task-desc{font-size:13px;color:#64748b;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .hr-task-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.hr-task-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 18px 12px;color:#64748b;font-size:12px}
+  .hr-task-progress{height:7px;background:#edf0f6;border-radius:99px;overflow:hidden;margin:0 18px 14px}.hr-task-progress>span{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#14b8a6);border-radius:99px}
+  .hr-task-counts{display:flex;gap:7px;flex-wrap:wrap;padding:0 18px 15px}.hr-task-count{font-size:11px;font-weight:700;border-radius:999px;padding:5px 9px;background:#f1f5f9;color:#475569}.hr-task-count.review{background:#fff7ed;color:#b45309}.hr-task-count.revision{background:#fff1f2;color:#be123c}.hr-task-count.approved{background:#ecfdf5;color:#047857}.hr-task-count.waiting{background:#eff6ff;color:#1d4ed8}
+  .hr-task-details{border-top:1px solid #edf0f5}.hr-task-details summary{cursor:pointer;padding:12px 18px;color:#475569;font-size:12px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}.hr-task-details summary::-webkit-details-marker{display:none}.hr-task-details summary:after{content:'＋';font-size:16px;color:#6366f1}.hr-task-details[open] summary:after{content:'−'}
+  .hr-task-submissions{padding:0 14px 14px;display:grid;gap:8px}.hr-task-sub{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(120px,.7fr) minmax(150px,1fr);gap:10px;align-items:center;border:1px solid #edf0f5;border-radius:11px;padding:10px 12px;min-width:0}.hr-task-sub-name{font-weight:700;color:#334155;font-size:12px;overflow-wrap:anywhere}.hr-task-sub-info{font-size:11px;color:#64748b;margin-top:3px}.hr-task-sub-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.hr-task-sub-files{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.hr-task-missing{border:1px dashed #d8deea;background:#fafbfe;border-radius:10px;padding:10px 12px;color:#64748b;font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  @media(max-width:760px){.hr-task-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-task-tools{grid-template-columns:1fr}.hr-task-head{flex-direction:column}.hr-task-actions{justify-content:flex-start;width:100%}.hr-task-sub{grid-template-columns:1fr}.hr-task-sub-actions{justify-content:flex-start}}
   .picklist { background:#fbfcfe; border:1px solid #e4e9f1; border-radius:11px; padding:10px 14px; }
   /* Certificate studio */
   .cs-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,520px);gap:20px;align-items:start}
@@ -117,6 +131,7 @@
       <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+      <a href="/documents.html" class="nav-item" data-path="/documents"><i class="fas fa-file-signature"></i> Documents Studio</a>
       <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
     </div>
     <div class="nav-section">
@@ -180,7 +195,7 @@
   <div id="internsTab" class="tab-content active">
     <div class="filters-bar">
       <div class="filter-group"><label>Internship</label><select id="fJob" onchange="loadInterns()"><option value="">All internships</option></select></div>
-      <div class="filter-group"><label>Status</label><select id="fStatus" onchange="loadInterns()"><option value="">All</option><option value="selected">Selected (not joined)</option><option value="joined">Joined</option><option value="completed">Completed</option></select></div>
+      <div class="filter-group"><label>Status</label><select id="fStatus" onchange="loadInterns()"><option value="">All</option><option value="selected">Selected (not joined)</option><option value="joined">Joined</option><option value="completed">Completed</option><option value="terminated">Terminated</option></select></div>
       <div class="filter-group" style="flex:2 1 260px"><label>Search name, email, phone or Intern ID</label><input type="text" id="fQ" placeholder="Type to search..." oninput="debounceLoad()"></div>
       <button class="btn btn-secondary btn-sm" onclick="clearFilters()"><i class="fas fa-times"></i> Clear</button>
     </div>
@@ -214,6 +229,8 @@
   <!-- Internship tasks -->
   <div id="tasksTab" class="tab-content">
     <div class="filters-bar"><div class="filter-group"><label>Internship</label><select id="taskJob" onchange="loadHrTasks()"></select></div></div>
+    <div class="hr-task-tools"><input id="hrTaskSearch" type="search" placeholder="Search tasks or instructions…" oninput="renderHrTasks()"><select id="hrTaskFilter" onchange="renderHrTasks()"><option value="all">All tasks</option><option value="needs_review">Needs review</option><option value="revision_requested">Revision requested</option><option value="approved">Approved</option><option value="awaiting_submission">Submission left</option><option value="overdue">Overdue</option></select></div>
+    <div id="hrTaskStats" class="hr-task-stats"></div>
     <div class="card" style="margin-bottom:16px"><div class="card-header"><h3>Create task</h3></div><div class="card-body">
       <div class="grid-2"><div class="form-group"><label>Task title *</label><input id="taskTitle" maxlength="200"></div><div class="form-group"><label>Deadline</label><input id="taskDue" type="datetime-local"></div></div>
       <div class="form-group"><label>Instructions</label><textarea id="taskDescription" rows="3"></textarea></div>
@@ -408,7 +425,7 @@ setActiveNav();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])).replace(/\n/g,' ');
 const mmss = s => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB';
-const ST = { selected: ['Selected', 'badge-pending'], joined: ['Joined', 'badge-active'], completed: ['Completed', 'badge-passed'] };
+const ST = { selected: ['Selected', 'badge-pending'], joined: ['Joined', 'badge-active'], completed: ['Completed', 'badge-passed'], terminated: ['Terminated', 'badge-rejected'] };
 const KIND_ICON = { video: 'fa-play-circle', image: 'fa-image', audio: 'fa-headphones', document: 'fa-file-alt' };
 let jobs = [], pollTimer = null;
 
@@ -449,10 +466,10 @@ async function loadInterns() {
       <td class="text-xs text-light">${fmtDate(r.selected_at)}</td>
       <td class="text-xs text-light">${r.last_login_at ? fmtDateTime(r.last_login_at) : 'never'}</td>
       <td><div class="table-actions">
-        <button class="btn btn-sm btn-secondary" title="Reset sign-in (back to the Intern ID)" onclick="resetLogin(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-key"></i></button>
+        <button class="btn btn-sm btn-secondary" title="Reset sign-in (back to the Intern ID)" ${r.status === 'terminated' ? 'disabled' : ''} onclick="resetLogin(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-key"></i></button>
         ${r.status === 'joined' ? `<button class="btn btn-sm btn-primary" title="Finalize internship" onclick="finalizeIntern(${r.job_id},${r.intern_id},'${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-check"></i></button>` : ''}
-        <button class="btn btn-sm btn-warning" title="Terminate intern" onclick="terminateIntern(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>
-        <button class="btn btn-sm btn-danger" title="Remove from this internship" onclick="removeIntern(${r.enrollment_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
+        ${r.status === 'terminated' ? '<button class="btn btn-sm btn-secondary" disabled><i class="fas fa-user-slash"></i> Terminated</button>' : `<button class="btn btn-sm btn-warning" title="Terminate intern" onclick="terminateIntern(${r.intern_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>`}
+        <button class="btn btn-sm btn-danger" title="Remove from this internship" ${r.status === 'terminated' ? 'disabled' : ''} onclick="removeIntern(${r.enrollment_id}, '${esc(r.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
       </div></td></tr>`).join('')
       : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><h3>No interns found</h3><p>Use <b>Select interns</b> to add some.</p></div></td></tr>';
   } catch (e) { showToast(e.message, 'error'); }
@@ -584,8 +601,47 @@ function closePreview() { document.getElementById('pvBody').innerHTML = ''; clos
 // ───────── internship learning admin ─────────
 const jobFor=id=>document.getElementById(id)?.value||'';
 const localISO=id=>{const v=document.getElementById(id)?.value;return v?new Date(v).toISOString():null;};
-let hrTasks=[];
-async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{const joined=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=joined.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);hrTasks=rows;document.getElementById('hrTaskList').innerHTML=rows.length?rows.map(t=>`<article class="card" style="margin-bottom:12px"><div class="card-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(t.title)}</h3><span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" title="Edit task" aria-label="Edit task" onclick="openEditHrTask(${t.id})"><i class="fas fa-pen"></i> Edit</button> ${t.submissions.reduce((a,s)=>a+(s.files||[]).length,0)?`<button class="btn btn-sm btn-secondary" title="Delete every submitted attachment on this task to free space (the task and submissions stay)" aria-label="Delete all submission files" onclick="deleteAllTaskFiles(${t.id})"><i class="fas fa-file-circle-xmark"></i> Delete all submission files</button> `:''}<button class="btn btn-sm btn-danger" title="Delete task" aria-label="Delete task" onclick="deleteHrTask(${t.id})"><i class="fas fa-trash"></i></button></span></div><p>${esc(t.description||'')}</p><p class="text-xs text-light">Deadline: ${t.due_at?fmtDateTime(t.due_at):'None'} · ${t.submission_count} submission(s) · ${t.status}</p>${t.submissions.map(s=>`<div class="sub-box"><b>${esc(s.intern_name)}</b> · Revision ${s.revision_number} · ${esc(s.status)} ${(s.files||[]).map(f=>`· <span style="white-space:nowrap"><button class="btn btn-sm btn-secondary" onclick="API.download('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-paperclip"></i> ${esc(f.name)} <span class="text-xs text-light">(${fmtBytes(f.size)})</span></button><button class="btn btn-sm btn-danger" title="Delete this attachment to free space" aria-label="Delete attachment" onclick="deleteAttachment('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-trash"></i></button></span>`).join(' ')}${(s.files||[]).length>1?` <button class="btn btn-sm btn-danger" title="Delete all attachments of this submission" onclick="deleteAllAttachments(${s.id},${s.files.length})"><i class="fas fa-trash"></i> Delete all files</button>`:''}<p class="text-sm">${esc(s.text_response||'')}</p>${s.feedback?`<p class="text-sm">Feedback: ${esc(s.feedback)}</p>`:''}${s.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${s.id},'approved')">Approve</button> <button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${s.id},'revision_requested')">Request revision</button>`:''}</div>`).join('')}</div></article>`).join(''):'<div class="card card-body">No tasks created yet.</div>';}catch(e){showToast(e.message,'error');}}
+let hrTasks=[],hrJoinedInterns=[];
+const hrTaskStatusLabel=s=>({submitted:'Needs review',approved:'Approved',revision_requested:'Revision requested'})[s]||s||'Pending';
+const hrTaskStatusClass=s=>({submitted:'review',approved:'approved',revision_requested:'revision'})[s]||'waiting';
+function renderHrTasks(){
+  const q=(document.getElementById('hrTaskSearch')?.value||'').trim().toLowerCase();
+  const filter=document.getElementById('hrTaskFilter')?.value||'all';
+  const now=Date.now();
+  const data=hrTasks.map(t=>{
+    const assigned=(t.assigned_intern_ids&&t.assigned_intern_ids.length)?hrJoinedInterns.filter(i=>t.assigned_intern_ids.includes(i.intern_id)):hrJoinedInterns;
+    const byIntern=new Map();(t.submissions||[]).forEach(x=>byIntern.set(x.intern_id,x));
+    const subs=[...byIntern.values()];
+    const counts={submitted:subs.filter(x=>x.status==='submitted').length,approved:subs.filter(x=>x.status==='approved').length,revision_requested:subs.filter(x=>x.status==='revision_requested').length};
+    const total=assigned.length||((t.assigned_intern_ids||[]).length)||subs.length;
+    const outstanding=Math.max(0,total-subs.length),overdue=!!(t.due_at&&new Date(t.due_at).getTime()<now);
+    return {...t,_assigned:assigned,_subs:subs,_counts:counts,_total:total,_outstanding:outstanding,_overdue:overdue};
+  });
+  const total=data.length,needs=data.reduce((n,t)=>n+t._counts.submitted,0),approved=data.reduce((n,t)=>n+t._counts.approved,0),revision=data.reduce((n,t)=>n+t._counts.revision_requested,0),left=data.reduce((n,t)=>n+t._outstanding,0);
+  document.getElementById('hrTaskStats').innerHTML=[['fa-list-check',total,'Tasks'],['fa-eye',needs,'Needs review'],['fa-check-circle',approved,'Approved'],['fa-rotate-left',revision,'Revision requested'],['fa-hourglass-half',left,'Submissions left']].map(([ic,n,l])=>`<div class="hr-task-stat"><b>${n}</b><span><i class="fas ${ic}"></i> ${l}</span></div>`).join('');
+  const filtered=data.filter(t=>{
+    if(q&&!(`${t.title} ${t.description||''}`).toLowerCase().includes(q))return false;
+    if(filter==='needs_review'&&!t._counts.submitted)return false;
+    if(filter==='revision_requested'&&!t._counts.revision_requested)return false;
+    if(filter==='approved'&&!t._counts.approved)return false;
+    if(filter==='awaiting_submission'&&!t._outstanding)return false;
+    if(filter==='overdue'&&!t._overdue)return false;
+    return true;
+  });
+  const root=document.getElementById('hrTaskList');
+  if(!filtered.length){root.innerHTML=`<div class="card card-body"><div class="empty-state"><i class="fas fa-filter"></i><h3>${data.length?'No tasks match these filters':'No tasks created yet'}</h3><p>${data.length?'Try another status or search term.':'Create a task above to start collecting intern submissions.'}</p></div></div>`;return;}
+  root.innerHTML=filtered.map(t=>{
+    const done=t._subs.length,progress=t._total?Math.min(100,Math.round(done/t._total*100)):(done?100:0);
+    const assignedIds=new Set(t._assigned.map(i=>i.intern_id));
+    const missing=t._assigned.filter(i=>!t._subs.some(x=>x.intern_id===i.intern_id));
+    const attachments=t._subs.reduce((n,x)=>n+(x.files||[]).length,0);
+    const submissionRows=t._subs.map(x=>`<div class="hr-task-sub"><div><div class="hr-task-sub-name">${esc(x.intern_name)}</div><div class="hr-task-sub-info">Revision ${x.revision_number} · ${x.submitted_at?fmtDateTime(x.submitted_at):'Submitted'}</div></div><div><span class="hr-task-count ${hrTaskStatusClass(x.status)}">${esc(hrTaskStatusLabel(x.status))}</span>${x.feedback?`<div class="hr-task-sub-info">Feedback: ${esc(x.feedback)}</div>`:''}${x.text_response?`<div class="hr-task-sub-info" style="white-space:pre-wrap">${esc(x.text_response)}</div>`:''}${(x.files||[]).length?`<div class="hr-task-sub-files">${x.files.map(f=>`<button class="btn btn-sm btn-secondary" onclick="API.download('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-paperclip"></i> ${esc(f.name)}</button><button class="btn btn-sm btn-danger" title="Delete attachment" onclick="deleteAttachment('${esc(f.url)}','${esc(f.name).replace(/'/g,'')}')"><i class="fas fa-trash"></i></button>`).join('')}</div>`:''}</div><div class="hr-task-sub-actions">${x.status==='submitted'?`<button class="btn btn-sm btn-primary" onclick="reviewTaskSubmission(${x.id},'approved')"><i class="fas fa-check"></i> Approve</button><button class="btn btn-sm btn-secondary" onclick="reviewTaskSubmission(${x.id},'revision_requested')"><i class="fas fa-rotate-left"></i> Request revision</button>`:`<span class="text-xs text-light">${x.status==='approved'?'Reviewed and approved':'Waiting for revision'}</span>`}${(x.files||[]).length>1?`<button class="btn btn-sm btn-danger" onclick="deleteAllAttachments(${x.id},${x.files.length})">Remove all files</button>`:''}</div></div>`).join('');
+    const missingHtml=missing.length?`<div class="hr-task-missing"><span><i class="fas fa-clock"></i> ${missing.length} submission(s) still left</span><span>${missing.slice(0,4).map(i=>esc(i.full_name)).join(', ')}${missing.length>4?` +${missing.length-4} more`:''}</span></div>`:'';
+    return `<article class="hr-task-card"><div class="hr-task-head"><div style="min-width:0"><h3 class="hr-task-title">${esc(t.title)}</h3><p class="hr-task-desc">${esc(t.description||'No additional instructions')}</p></div><div class="hr-task-actions"><button class="btn btn-sm btn-secondary" onclick="openEditHrTask(${t.id})"><i class="fas fa-pen"></i> Edit</button>${attachments?`<button class="btn btn-sm btn-secondary" title="Delete all submitted attachments" onclick="deleteAllTaskFiles(${t.id})"><i class="fas fa-file-circle-xmark"></i> Clear files</button>`:''}<button class="btn btn-sm btn-danger" onclick="deleteHrTask(${t.id})"><i class="fas fa-trash"></i></button></div></div><div class="hr-task-meta"><span><i class="fas fa-calendar"></i> ${t.due_at?fmtDateTime(t.due_at):'No deadline'}</span><span>·</span><span>${done}/${t._total||'—'} submitted</span><span>·</span><span class="${t._overdue?'text-danger':''}">${t._overdue?'Deadline passed':'Deadline active'}</span></div><div class="hr-task-progress"><span style="width:${progress}%"></span></div><div class="hr-task-counts"><span class="hr-task-count">${done} submitted</span><span class="hr-task-count review">${t._counts.submitted} needs review</span><span class="hr-task-count revision">${t._counts.revision_requested} revision</span><span class="hr-task-count approved">${t._counts.approved} approved</span><span class="hr-task-count waiting">${t._outstanding} left</span></div><details class="hr-task-details"><summary>View submissions and outstanding work <span>${done} submission(s)</span></summary><div class="hr-task-submissions">${submissionRows||'<div class="text-sm text-light">No submissions received yet.</div>'}${missingHtml}</div></details></article>`;
+  }).join('');
+}
+async function loadHrTasks(){const j=jobFor('taskJob');if(!j)return;try{hrJoinedInterns=await API.get(`/api/interns?job_id=${j}&status=joined`);document.getElementById('taskInterns').innerHTML=hrJoinedInterns.map(i=>`<option value="${i.intern_id}">${esc(i.full_name)} (${esc(i.intern_code)})</option>`).join('');const rows=await API.get(`/api/internships/${j}/tasks`);hrTasks=rows;renderHrTasks();}catch(e){showToast(e.message,'error');}}
+
 let editingHrTask=null;
 const toLocalInput=iso=>{if(!iso)return '';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;};
 function openEditHrTask(id){
