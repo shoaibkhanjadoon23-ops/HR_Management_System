@@ -81,6 +81,7 @@
       <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+      <a href="/documents.html" class="nav-item" data-path="/documents"><i class="fas fa-file-signature"></i> Documents Studio</a>
       <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
     </div>
     <div class="nav-section">
@@ -155,6 +156,7 @@
         <option value="interview_passed">Interview Passed</option>
         <option value="offer_sent">Offer Sent</option>
         <option value="hired">Hired</option>
+        <option value="terminated">Terminated</option>
         <option value="rejected">Rejected</option>
       </select>
     </div>
@@ -273,7 +275,7 @@
         </div>
         <div class="form-group"><label>Position</label><input type="text" id="offerPosition"></div>
         <div class="form-group"><label>Department</label><input type="text" id="offerDept"></div>
-        <div class="form-group"><label>Monthly Salary ($) *</label><input type="number" id="offerSalary" placeholder="5000"></div>
+        <div class="form-group"><label>Monthly Salary (PKR) *</label><input type="number" id="offerSalary" placeholder="50000"></div>
         <div class="form-group"><label>Joining Date *</label><input type="date" id="offerJoinDate"></div>
         <div class="form-group"><label>Reporting To</label><input type="text" id="offerReporting" placeholder="Department Manager"></div>
         <div class="form-group"><label>Benefits</label><input type="text" id="offerBenefits" placeholder="Health insurance, 15 days PTO..."></div>
@@ -288,12 +290,14 @@
       <div id="offerPreview" style="display:none">
         <label class="font-bold mb-4">Preview (Editable)</label>
         <textarea id="offerContent" class="letter-preview" rows="15" style="width:100%;font-family:Georgia,serif;border:1px solid var(--border);border-radius:8px;padding:16px"></textarea>
-        <div class="mt-2 text-sm text-light"><i class="fas fa-info-circle"></i> You can edit the content above before sending.</div>
+        <div class="mt-2 text-sm text-light"><i class="fas fa-info-circle"></i> Edit the wording, preview the branded PDF, then send it with secure accept/decline links.</div>
+        <div class="flex gap-2 mt-3"><button class="btn btn-secondary" onclick="previewOfferPdf()" id="previewOfferPdfBtn"><i class="fas fa-file-pdf"></i> Preview branded PDF</button></div>
+        <div id="offerPdfPreviewWrap" style="display:none;margin-top:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden"><div class="flex justify-between items-center p-2" style="background:var(--surface-2)"><strong class="text-sm">PDF preview</strong><button class="btn btn-sm btn-secondary" onclick="document.getElementById('offerPdfPreviewWrap').style.display='none'">Hide</button></div><iframe id="offerPdfFrame" title="Branded offer PDF preview" style="width:100%;height:520px;border:0;background:#eef1f5"></iframe></div>
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('offerModal')">Cancel</button>
-      <button class="btn btn-primary" onclick="sendOffer()" id="sendOfferBtn" style="display:none"><i class="fas fa-paper-plane"></i> Send to Applicant</button>
+      <button class="btn btn-primary" onclick="sendOffer()" id="sendOfferBtn" style="display:none"><i class="fas fa-paper-plane"></i> Send PDF Offer</button>
     </div>
   </div>
 </div>
@@ -493,9 +497,9 @@ function renderApps() {
       <td>
         <div class="table-actions">
           <button class="btn btn-sm btn-secondary" onclick="viewApp(${a.id})" title="View"><i class="fas fa-eye"></i></button>
-          <button class="btn btn-sm btn-success" onclick="quickStatus(${a.id},'shortlisted')" title="Shortlist"><i class="fas fa-check"></i></button>
-          <button class="btn btn-sm btn-danger" onclick="openReject(${a.id})" title="Reject"><i class="fas fa-times"></i></button>
-          <button class="btn btn-sm btn-info" data-email="${escapeAttr(a.applicant_email)}" data-name="${escapeAttr(displayName)}" onclick="openCustomEmailModal(this.dataset.email, this.dataset.name)" title="Send Custom Email"><i class="fas fa-envelope"></i></button>
+          <button class="btn btn-sm btn-success" ${a.status === 'terminated' ? 'disabled' : ''} onclick="quickStatus(${a.id},'shortlisted')" title="Shortlist"><i class="fas fa-check"></i></button>
+          <button class="btn btn-sm btn-danger" ${a.status === 'terminated' ? 'disabled' : ''} onclick="openReject(${a.id})" title="Reject"><i class="fas fa-times"></i></button>
+          <button class="btn btn-sm btn-info" ${a.status === 'terminated' ? 'disabled' : ''} data-email="${escapeAttr(a.applicant_email)}" data-name="${escapeAttr(displayName)}" onclick="openCustomEmailModal(this.dataset.email, this.dataset.name)" title="Send Custom Email"><i class="fas fa-envelope"></i></button>
           <button class="btn btn-sm btn-secondary" data-id="${a.id}" data-name="${escapeAttr(displayName)}" onclick="confirmDeleteAppPrompt(parseInt(this.dataset.id,10), this.dataset.name)" title="Delete Application"><i class="fas fa-trash"></i></button>
         </div>
       </td>
@@ -853,6 +857,7 @@ function openOfferModal(appId, jobTitle) {
   offerAppId = appId;
   currentOfferId = null;
   document.getElementById('offerPreview').style.display = 'none';
+  document.getElementById('offerPdfPreviewWrap').style.display = 'none';
   document.getElementById('sendOfferBtn').style.display = 'none';
   document.getElementById('offerPosition').value = jobTitle;
   openModal('offerModal');
@@ -861,58 +866,76 @@ function openOfferModal(appId, jobTitle) {
 function clearOfferPreview() {
   document.getElementById('offerPreview').style.display = 'block';
   document.getElementById('offerContent').value = '';
+  document.getElementById('offerPdfPreviewWrap').style.display = 'none';
   document.getElementById('sendOfferBtn').style.display = 'inline-flex';
   currentOfferId = null;
   showToast('You can now write your own letter content', 'info');
 }
 
+function offerDraftPayload() {
+  return {
+    application_id: offerAppId,
+    letter_type: document.getElementById('offerType').value,
+    position: document.getElementById('offerPosition').value,
+    department: document.getElementById('offerDept').value,
+    salary: parseFloat(document.getElementById('offerSalary').value) || 0,
+    joining_date: document.getElementById('offerJoinDate').value,
+    reporting_to: document.getElementById('offerReporting').value,
+    benefits: document.getElementById('offerBenefits').value,
+    job_type: document.getElementById('offerJobType').value,
+  };
+}
+
+async function saveOfferDraft() {
+  if (!currentOfferId) {
+    const data = await API.post('/api/offers/generate', offerDraftPayload());
+    currentOfferId = data.id;
+  }
+  await API.put(`/api/offers/${currentOfferId}`, {
+    content: document.getElementById('offerContent').value
+  });
+  return currentOfferId;
+}
+
 async function generateOffer() {
   try {
-    const data = await API.post('/api/offers/generate', {
-      application_id: offerAppId,
-      letter_type: document.getElementById('offerType').value,
-      position: document.getElementById('offerPosition').value,
-      department: document.getElementById('offerDept').value,
-      salary: parseFloat(document.getElementById('offerSalary').value) || 0,
-      joining_date: document.getElementById('offerJoinDate').value,
-      reporting_to: document.getElementById('offerReporting').value,
-      benefits: document.getElementById('offerBenefits').value,
-      job_type: document.getElementById('offerJobType').value,
-    });
+    const data = await API.post('/api/offers/generate', offerDraftPayload());
     currentOfferId = data.id;
     document.getElementById('offerContent').value = data.content;
     document.getElementById('offerPreview').style.display = 'block';
+    document.getElementById('offerPdfPreviewWrap').style.display = 'none';
     document.getElementById('sendOfferBtn').style.display = 'inline-flex';
-    showToast('Offer letter generated!', 'success');
+    showToast('Offer letter generated. You can edit it and preview the PDF.', 'success');
   } catch (e) { showToast('Error generating offer: ' + e.message, 'error'); }
 }
 
-async function sendOffer() {
-  if (!currentOfferId) {
-    try {
-      const data = await API.post('/api/offers/generate', {
-        application_id: offerAppId,
-        letter_type: document.getElementById('offerType').value,
-        position: document.getElementById('offerPosition').value,
-        department: document.getElementById('offerDept').value,
-        salary: parseFloat(document.getElementById('offerSalary').value) || 0,
-        joining_date: document.getElementById('offerJoinDate').value,
-        reporting_to: document.getElementById('offerReporting').value,
-        benefits: document.getElementById('offerBenefits').value,
-        job_type: document.getElementById('offerJobType').value,
-      });
-      currentOfferId = data.id;
-      await API.put(`/api/offers/${currentOfferId}`, { content: document.getElementById('offerContent').value });
-    } catch (e) { showToast('Error creating offer: ' + e.message, 'error'); return; }
-  } else {
-    try {
-      await API.put(`/api/offers/${currentOfferId}`, { content: document.getElementById('offerContent').value });
-    } catch (e) { showToast('Error saving changes: ' + e.message, 'error'); return; }
-  }
-
+async function previewOfferPdf() {
   try {
+    await saveOfferDraft();
+    const response = await fetch(`${BACKEND_URL}/api/offers/${currentOfferId}/preview`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${API.token()}` }
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.detail || `PDF preview failed (${response.status})`);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const frame = document.getElementById('offerPdfFrame');
+    if (frame.dataset.objectUrl) URL.revokeObjectURL(frame.dataset.objectUrl);
+    frame.dataset.objectUrl = url;
+    frame.src = url;
+    document.getElementById('offerPdfPreviewWrap').style.display = 'block';
+    showToast('Branded PDF preview is ready.', 'success');
+  } catch (e) { showToast('Unable to preview offer: ' + e.message, 'error'); }
+}
+
+async function sendOffer() {
+  try {
+    await saveOfferDraft();
     await API.post(`/api/offers/${currentOfferId}/send`, {});
-    showToast('Offer letter sent to applicant!', 'success');
+    showToast('Offer PDF sent to applicant with secure response links!', 'success');
     closeModal('offerModal');
     closeModal('appDetailModal');
     loadApps();
