@@ -33,6 +33,7 @@ const BACKEND_URL = 'https://hrhiringpro-hrpro.hf.space';
 const segments = window.location.pathname.split('/').filter(Boolean);
 const offerId = parseInt(segments[segments.length - 2], 10);
 const action = segments[segments.length - 1]; // "accept" or "decline"
+const offerToken = new URLSearchParams(window.location.search).get('token') || ''
 
 function showResult({ icon, title, message, success, showWelcome }) {
   document.getElementById('spinner').style.display = 'none';
@@ -46,7 +47,7 @@ function showResult({ icon, title, message, success, showWelcome }) {
 }
 
 async function submitResponse() {
-  if (!offerId || !['accept', 'decline'].includes(action)) {
+  if (!offerId || !offerToken || !['accept', 'decline'].includes(action)) {
     showResult({
       icon: '⚠️', title: 'Invalid Link',
       message: 'This offer link looks incomplete or incorrect. Please use the link from your offer email, or contact HR.',
@@ -59,7 +60,7 @@ async function submitResponse() {
     const res = await fetch(`${BACKEND_URL}/api/offers/${offerId}/respond`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: action === 'accept' ? 'accept' : 'decline' })
+      body: JSON.stringify({ action: action === 'accept' ? 'accept' : 'decline', token: offerToken })
     });
     const data = await res.json();
 
