@@ -427,12 +427,12 @@ async function loadTasks() {
   const [rows, elig] = await Promise.all([get(A.tasks), getElig()]);
   paint('tasks', [rows, elig, joined], () => !rows.length ? empty('fa-list-check', 'No tasks assigned yet', 'When HR assigns you work, it will appear here with its deadline.') :
     `<div class="stack">${roNote()}${rows.map(t => {
-      const s = t.submission, can = (!s || s.status === 'revision_requested') && !readOnly(), eligible = elig.some(a => (a.sources || []).some(x => x.source_type === 'task' && x.source_id === t.id)) && !readOnly();
+      const s = t.submission, can = (!s || s.status === 'revision_requested') && (!t.is_overdue || (s && s.status === 'revision_requested')) && !readOnly(), eligible = elig.some(a => (a.sources || []).some(x => x.source_type === 'task' && x.source_id === t.id)) && !readOnly();
       return `<article class="card item" data-task="${t.id}"><div class="top-r"><h4>${esc(t.title)}</h4>${dueChip(t.due_at, t.is_overdue && !s)}</div>
         ${t.description ? `<p class="body pre">${esc(t.description)}</p>` : ''}
         ${s ? `<div class="sub-st"><b>Submission #${s.revision_number}</b>${statusChip(s.status)}${(s.files || []).map(f => `<span class="muted"><i class="fas fa-paperclip"></i> ${esc(f.name)}</span>`).join('')}${s.submitted_at ? `<span class="muted xs">· ${fmtDT(s.submitted_at)}</span>` : ''}</div>${s.feedback ? `<div class="callout"><b>HR feedback:</b> ${esc(s.feedback)}</div>` : ''}` : `<div class="sub-st muted"><i class="fas fa-circle-info"></i> Not submitted yet</div>`}
         ${can ? `<div class="form-b"><div class="field"><label>Written response <span class="muted" style="font-weight:400">(optional if attaching a file)</span></label><textarea class="inp" rows="3" data-text placeholder="Write your response…"></textarea></div>
-          <div class="field">${dropZoneMulti()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : ''}
+          <div class="field">${dropZoneMulti()}</div><button class="btn btn-p" data-submit-task="${t.id}"><i class="fas fa-paper-plane"></i> ${s ? 'Submit revision' : 'Submit task'}</button></div>` : (!s && t.is_overdue ? `<div class="callout"><b>Deadline passed.</b> New submissions are closed. HR-requested revisions remain allowed.</div>` : '')}
         ${eligible ? `<div class="form-b row"><span class="sm muted">Submitted. You can now mark attendance for the day (once per day, however many tasks you submit).</span><button class="btn btn-s btn-sm" data-mark="task:${t.id}"><i class="fas fa-calendar-check"></i> Mark attendance</button></div>` : ''}</article>`;
     }).join('')}</div>`);
 }
