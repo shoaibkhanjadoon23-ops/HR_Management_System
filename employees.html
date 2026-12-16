@@ -23,6 +23,7 @@
       <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
       <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
       <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
+      <a href="/documents.html" class="nav-item" data-path="/documents"><i class="fas fa-file-signature"></i> Documents Studio</a>
       <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
     </div>
     <div class="nav-section">
@@ -381,7 +382,7 @@ async function loadEmployees() {
         <td><div class="table-actions">
           <button class="btn btn-sm btn-secondary" onclick="editEmployee(${e.id})"><i class="fas fa-edit"></i></button>
           <button class="btn btn-sm btn-info" onclick="openCustomEmailModal('${e.email}', '${e.full_name}')"><i class="fas fa-envelope"></i> Email</button>
-          <button class="btn btn-sm btn-warning" title="Terminate employee" onclick="openTerminate(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>
+          ${e.status === 'terminated' ? '<button class="btn btn-sm btn-secondary" disabled title="This employee is already terminated"><i class="fas fa-user-slash"></i> Terminated</button>' : `<button class="btn btn-sm btn-warning" title="Terminate employee" onclick="openTerminate(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-user-slash"></i> Terminate</button>`}
           <button class="btn btn-sm btn-danger" title="Delete employee" onclick="deleteEmployee(${e.id}, '${esc(e.full_name).replace(/'/g, '')}')"><i class="fas fa-trash"></i></button>
         </div></td>
       </tr>`).join('') :
@@ -390,7 +391,7 @@ async function loadEmployees() {
 }
 
 async function deleteEmployee(id, name) {
-  if (!confirm(`Delete ${name} permanently?\n\nThis also removes their payroll, attendance, leave, tasks and activity data. This cannot be undone.\n\n(To keep the records, set the employee to Inactive instead.)`)) return;
+  if (!confirm(`Delete ${name} permanently?\n\nThis permanently removes their HR history and cannot be undone.\n\nUse Terminate instead to preserve their records and disable portal access.`)) return;
   try {
     await API.delete(`/api/employees/${id}`);
     showToast(`${name} deleted`, 'success');
@@ -414,7 +415,7 @@ async function confirmTerminate() {
     showToast(r.message || 'Employee terminated', 'success');
     closeModal('terminateModal');
     terminateEmpId = null;
-    const sel = document.getElementById('attEmployeeSelect'); if (sel) sel.innerHTML = '';   // re-fill the picker without the removed person
+    const sel = document.getElementById('attEmployeeSelect'); if (sel) sel.innerHTML = '';   // Refresh employee picker after the status change
     loadEmployees();
   } catch (e) { showToast('Could not terminate: ' + e.message, 'error'); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-slash"></i> Terminate'; }
