@@ -26,6 +26,7 @@
 .doc-design-option small{display:block;color:#8792a4;font-size:10px;line-height:1.35;min-height:27px}
 .doc-design-loading{font-size:10px;color:#a0aabd;text-align:center;padding:12px}
 .doc-signature-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid #e4e8f0;border-radius:11px;padding:12px;margin-top:9px;background:repeating-conic-gradient(#f8fafc 0% 25%,#fff 0% 50%) 50%/16px 16px}.doc-signature-preview img{max-width:280px;max-height:82px;object-fit:contain}.doc-signature-preview span{font-size:11px;color:#64748b;max-width:260px}
+.doc-more{grid-column:1/-1;border:1.5px dashed #c9cfe3;background:#fafbff;color:#4b4a8e;border-radius:12px;padding:11px;font:700 12px inherit;cursor:pointer}.doc-asset-row{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}.doc-asset{display:inline-flex;gap:6px;align-items:center;border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700;background:#e9f8ef;color:#16834a}.doc-asset.miss{background:#fff3e0;color:#b45309}.doc-asset a{color:inherit;text-decoration:underline;cursor:pointer}.doc-group-title{grid-column:1/-1;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#7a86a0;margin:6px 0 -2px}
 @media(max-width:600px){.doc-design-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:950px){.doc-two-col{grid-template-columns:1fr}.doc-sticky{position:static}.doc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.doc-grid{grid-template-columns:1fr}.doc-field.full{grid-column:auto}.doc-hero{padding:22px}.doc-stats{gap:8px}.doc-stat{padding:11px}.doc-stat b{font-size:20px}}
@@ -74,12 +75,14 @@
         <div class="doc-card"><div class="doc-card-head"><div><h3>Prepare a letter</h3><p>Select the recipient and an editable saved template.</p></div><i class="fas fa-file-signature" style="color:#6258df;font-size:20px"></i></div><div class="doc-card-body">
           <div class="doc-grid">
             <div class="doc-field"><label>Recipient type</label><select id="recipientType" onchange="loadPeople()"><option value="employee">Employee</option><option value="intern">Internee</option><option value="applicant">Applicant</option></select></div>
-            <div class="doc-field"><label>Recipient</label><select id="recipientId"><option value="">Select a recipient</option></select></div>
+            <div class="doc-field"><label>Recipient</label><select id="recipientId" onchange="scheduleLetterPreview()"><option value="">Select a recipient</option></select></div>
             <div class="doc-field full"><label>Saved template</label><select id="issueTemplate" onchange="selectIssueTemplate()"><option value="">Loading templates…</option></select></div>
-            <div class="doc-field full"><label>Letterhead design for this letter</label><select id="issueLetterhead" onchange="syncDesignGallery('letterhead')"><option value="modern">Modern Corporate</option></select><div class="doc-design-gallery" id="issueLetterheadGallery"></div><div class="doc-help">Select a visual preview. The chosen layout will be used for this letter only.</div></div>
+            <div class="doc-field full"><label>Letterhead design for this letter</label><select id="issueLetterhead" onchange="syncDesignGallery('letterhead')"><option value="modern">Modern Corporate</option></select><div class="doc-design-gallery" id="issueLetterheadGallery"></div><div class="doc-help">Select a visual preview. The chosen layout will be used for this letter only. Content is placed inside the safe area of each design so it never covers the artwork.</div></div>
+            <div class="doc-field"><label>Letter text size</label><select id="issueBodySize" onchange="scheduleLetterPreview()"><option value="8.6">Small</option><option value="9.6" selected>Normal</option><option value="10.6">Large</option><option value="11.6">Extra large</option></select></div>
+            <div class="doc-field"><label>Signature ink colour</label><select id="issueSigInk" onchange="scheduleLetterPreview()"><option value="navy">Navy</option><option value="black">Black</option><option value="blue">Blue</option></select></div>
           </div>
           <div class="doc-hint" style="margin-top:14px"><b>Placeholders you can use:</b> {name}, {position}, {department}, {salary}, {joining_date}, {last_working_day}, {reason}, {date}, {company_name}, {location}, {address}, {employee_id}. Add more custom placeholders in the template editor.</div>
-          <div class="doc-grid" id="overrideFields">
+          <div class="doc-grid" id="overrideFields" oninput="scheduleLetterPreview(700)">
             <div class="doc-field"><label>Company name for this letter</label><input id="ovCompanyName" placeholder="Uses saved company name when blank"></div>
             <div class="doc-field"><label>Authority person's name</label><input id="ovSignerName" placeholder="Uses saved authority name when blank"></div>
             <div class="doc-field"><label>Authority designation</label><input id="ovSignerTitle" placeholder="Uses saved designation when blank"></div>
@@ -90,12 +93,12 @@
             <div class="doc-field full"><label>Reason / purpose / notes</label><input id="ovReason" placeholder="For example: completion of employment, resignation or confirmation"></div>
             <div class="doc-field full"><label>Extra fields for this template (one key=value per line)</label><textarea id="ovExtra" rows="3" placeholder="new_position=Senior Developer&#10;effective_date=2026-12-20&#10;new_department=Engineering"></textarea><div class="doc-help">Use this for custom placeholders such as new_salary, reporting_to, response_deadline, settlement amounts or transfer details. These values apply only to this letter.</div></div>
           </div>
-          <div class="doc-help" style="margin-top:8px">The company logo, stamp and signature image are taken from Branding settings. The company name and authorised signatory can be overridden above for this one letter, without changing your saved company profile.</div>
-          <div class="doc-field" style="margin-top:14px"><label>Letter content (editable for this letter)</label><textarea id="issueBody" rows="14" placeholder="Select a template to load its wording…"></textarea><div class="doc-help">Edits here apply only to this letter. To permanently change wording, update the saved template under Templates.</div></div>
-          <div class="doc-actions" style="margin-top:16px"><button class="doc-btn primary" onclick="previewLetter()"><i class="fas fa-eye"></i> Preview PDF</button><button class="doc-btn dark" onclick="issueLetter()"><i class="fas fa-stamp"></i> Issue & save letter</button><button class="doc-btn light" onclick="resetIssue()"><i class="fas fa-rotate-left"></i> Reset</button></div>
+          <div class="doc-help" style="margin-top:8px">The company logo, stamp and signature image are taken from Branding settings (or from the internship certificate studio when Branding has none). The company name and authorised signatory can be overridden above for this one letter, without changing your saved company profile.</div>
+          <div class="doc-field" style="margin-top:14px"><label>Letter content (editable for this letter)</label><textarea id="issueBody" rows="14" oninput="scheduleLetterPreview(700)" placeholder="Select a template to load its wording…"></textarea><div class="doc-help">Edits here apply only to this letter. To permanently change wording, update the saved template under Templates.</div></div>
+          <div class="doc-actions" style="margin-top:16px"><button class="doc-btn primary" onclick="previewLetter()"><i class="fas fa-file-pdf"></i> Open PDF preview</button><button class="doc-btn light" onclick="saveStyleToTemplate()" title="Keep this letterhead, text size and element positions as the default for the selected template"><i class="fas fa-thumbtack"></i> Save design &amp; placement to template</button><button class="doc-btn dark" onclick="issueLetter()"><i class="fas fa-stamp"></i> Issue & save letter</button><button class="doc-btn light" onclick="resetIssue()"><i class="fas fa-rotate-left"></i> Reset</button></div>
         </div></div>
       </div>
-      <div class="doc-card doc-sticky"><div class="doc-card-head"><div><h3>Live document preview</h3><p>Review the final layout before issuing.</p></div><span class="doc-tag">PDF</span></div><div class="doc-card-body"><div id="letterPreviewEmpty" class="doc-preview-empty"><div><i class="fas fa-file-pdf" style="font-size:30px;margin-bottom:10px"></i><br>Choose a recipient and template, then select Preview PDF.</div></div><iframe id="letterPreview" class="doc-preview" style="display:none" title="Letter PDF preview"></iframe><div class="doc-help" style="margin-top:10px">A unique document number and verification QR are added when the letter is issued. Confidential letters are not publicly verifiable.</div></div></div>
+      <div class="doc-card doc-sticky"><div class="doc-card-head"><div><h3>Live letter preview &amp; placement</h3><p>Updates automatically. Drag the logo, stamp, signature, QR or any text block to where you want it.</p></div><span class="doc-tag">Live</span></div><div class="doc-card-body"><div class="doc-asset-row" id="letterAssetRow"></div><div id="letterEditorHost"></div><div class="doc-help" style="margin-top:10px">Without a recipient the preview uses sample data. A unique document number and verification QR are added when the letter is issued. Confidential letters are not publicly verifiable.</div></div></div>
     </div>
   </section>
 
@@ -149,24 +152,26 @@
 
   <section class="doc-pane" id="cardsPane">
     <div class="doc-two-col">
-      <div class="doc-card"><div class="doc-card-head"><div><h3>Create an identity card</h3><p>Generate a branded CR80 card with holder details and QR verification.</p></div><i class="fas fa-id-card" style="color:#6258df;font-size:20px"></i></div><div class="doc-card-body">
+      <div class="doc-card"><div class="doc-card-head"><div><h3>Create an identity card</h3><p>Pick a design, check the live card on the right, move any element, then issue it.</p></div><i class="fas fa-id-card" style="color:#6258df;font-size:20px"></i></div><div class="doc-card-body">
         <div class="doc-grid">
           <div class="doc-field"><label>Person type</label><select id="cardPersonType" onchange="loadCardPeople()"><option value="employee">Employee</option><option value="intern">Internee</option></select></div>
-          <div class="doc-field"><label>Person</label><select id="cardPersonId"><option value="">Select person</option></select></div>
-          <div class="doc-field full"><label>Choose an ID-card design (20 visual styles)</label><select id="cardTemplate" onchange="syncDesignGallery('card')"><option value="corporate">Corporate Blue</option></select><div class="doc-design-gallery" id="cardDesignGallery"></div><div class="doc-help">These are actual card-front previews. The issued PDF includes the matching reverse side with emergency details and QR verification.</div></div>
-          <div class="doc-field"><label>Validity in days (0 = no expiry)</label><input id="cardValidity" type="number" min="0" max="3650" value="365"></div>
-          <div class="doc-field"><label>Date of birth</label><input id="cardDob" type="date"></div><div class="doc-field"><label>Blood group</label><input id="cardBlood" placeholder="Optional"></div>
-          <div class="doc-field"><label>Emergency contact name</label><input id="cardEmergency" placeholder="Optional"></div><div class="doc-field"><label>Emergency phone</label><input id="cardEmergencyPhone" placeholder="Optional"></div>
+          <div class="doc-field"><label>Person</label><select id="cardPersonId" onchange="scheduleCardPreview()"><option value="">Select person (sample card until chosen)</option></select></div>
+          <div class="doc-field full"><label>Choose an ID-card design (13 artwork designs: landscape &amp; portrait)</label><select id="cardTemplate" onchange="syncDesignGallery('card')"><option value="corporate">Corporate Blue</option></select><div class="doc-design-gallery" id="cardDesignGallery"></div><div class="doc-help">Each design has its own safe areas for photo, text, QR, stamp and signature. The issued PDF includes the matching reverse side.</div></div>
+          <div class="doc-field"><label>Validity in days (0 = no expiry)</label><input id="cardValidity" type="number" min="0" max="3650" value="365" oninput="scheduleCardPreview(600)"></div>
+          <div class="doc-field"><label>Date of birth</label><input id="cardDob" type="date"></div><div class="doc-field"><label>Blood group</label><input id="cardBlood" placeholder="Optional" oninput="scheduleCardPreview(600)"></div>
+          <div class="doc-field"><label>Emergency contact name</label><input id="cardEmergency" placeholder="Optional" oninput="scheduleCardPreview(600)"></div><div class="doc-field"><label>Emergency phone</label><input id="cardEmergencyPhone" placeholder="Optional" oninput="scheduleCardPreview(600)"></div>
           <div class="doc-field full"><label>Address</label><textarea id="cardAddress" rows="2" placeholder="Optional"></textarea></div>
-          <div class="doc-field full"><label>Photo (optional)</label><input id="cardPhoto" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"><div class="doc-help">Use a clear front-facing portrait. The server normalises and stores the image securely.</div></div>
+          <div class="doc-field full"><label>Photo (optional)</label><input id="cardPhoto" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="scheduleCardPreview(200)"><div class="doc-help">Use a clear front-facing portrait. It is cropped to the design's photo shape automatically.</div></div>
         </div>
         <div class="doc-actions" style="margin-top:15px"><button class="doc-btn primary" onclick="issueCard()"><i class="fas fa-id-card"></i> Issue ID card</button><button class="doc-btn light" onclick="resetCardForm()">Reset</button></div>
       </div></div>
-      <div class="doc-card"><div class="doc-card-head"><div><h3>Card register</h3><p>Reissuing a card automatically revokes the previous active card.</p></div><div class="doc-actions"><button class="doc-btn light" onclick="API.download('/api/documents/cards/bulk-sheet','active-id-cards-a4-sheet.pdf')"><i class="fas fa-print"></i> A4 print sheet</button><button class="doc-btn light" onclick="loadCards()"><i class="fas fa-rotate"></i> Refresh</button></div></div><div class="doc-card-body"><div id="cardRegister" class="doc-table-wrap"><div class="doc-empty">Loading ID cards…</div></div></div></div>
+      <div class="doc-card doc-sticky"><div class="doc-card-head"><div><h3>Live card preview &amp; placement</h3><p>Front and back update as you change anything. Drag logo, photo, stamp, signature, QR or text.</p></div><span class="doc-tag">Live</span></div><div class="doc-card-body"><div class="doc-asset-row" id="cardAssetRow"></div><div id="cardEditorHost"></div><div class="doc-help" style="margin-top:10px">Stamp and signature are shown on the back by default. Select “Stamp (front)” or “Signature (front)” and tick Show to place them on the front too.</div></div></div>
     </div>
+    <div class="doc-card"><div class="doc-card-head"><div><h3>Card register</h3><p>Reissuing a card automatically revokes the previous active card.</p></div><div class="doc-actions"><button class="doc-btn light" onclick="API.download('/api/documents/cards/bulk-sheet','active-id-cards-a4-sheet.pdf')"><i class="fas fa-print"></i> A4 print sheet</button><button class="doc-btn light" onclick="loadCards()"><i class="fas fa-rotate"></i> Refresh</button></div></div><div class="doc-card-body"><div id="cardRegister" class="doc-table-wrap"><div class="doc-empty">Loading ID cards…</div></div></div></div>
   </section>
 </div></div>
 <script src="/static/app.js"></script>
+<script src="/static/placement_editor.js"></script>
 <script>
 let docTemplates=[],docBranding=null,issuedLetters=[],issuedCards=[],previewUrl=null,docDesignCatalog=null,brandSignaturePreviewUrl=null;
 const $=id=>document.getElementById(id);
@@ -178,19 +183,37 @@ async function binaryPost(url,payload){const res=await fetch(BACKEND_URL+url,{me
 function switchPane(id){document.querySelectorAll('.doc-tab').forEach(b=>b.classList.toggle('active',b.dataset.pane===id));document.querySelectorAll('.doc-pane').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='registerPane')loadRegister();if(id==='cardsPane')loadCards();if(id==='brandingPane')loadBranding();}
 document.querySelectorAll('.doc-tab').forEach(b=>b.addEventListener('click',()=>switchPane(b.dataset.pane)));
 $('brandSignature').addEventListener('change',previewBrandSignature);
-function setPreview(blob){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);$('letterPreview').src=previewUrl;$('letterPreview').style.display='block';$('letterPreviewEmpty').style.display='none';}
+
 function getOverrides(){const extra={};$('ovExtra').value.split('\n').forEach(line=>{const i=line.indexOf('=');if(i>0){const key=line.slice(0,i).trim();if(/^[a-zA-Z0-9_]{1,50}$/.test(key))extra[key]=line.slice(i+1).trim();}});return {company_name:$('ovCompanyName').value.trim(),signer_name:$('ovSignerName').value.trim(),signer_title:$('ovSignerTitle').value.trim(),salary:$('ovSalary').value.trim(),joining_date:$('ovJoining').value,last_working_day:$('ovLastDay').value,location:$('ovLocation').value.trim(),reason:$('ovReason').value.trim(),...extra};}
-function issuePayload(){return {template_id:Number($('issueTemplate').value),person_type:$('recipientType').value,person_id:Number($('recipientId').value),body_override:$('issueBody').value,letterhead_layout:$('issueLetterhead').value,overrides:getOverrides()};}
+function issuePayload(){return {template_id:Number($('issueTemplate').value),person_type:$('recipientType').value,person_id:Number($('recipientId').value),body_override:$('issueBody').value,letterhead_layout:$('issueLetterhead').value,overrides:getOverrides(),style_override:letterStyleOverride()};}
+function letterStyleOverride(){return {layout:$('issueLetterhead').value,elements:letterEditor?letterEditor.getElements():{},body_size:Number($('issueBodySize').value),signature_ink:$('issueSigInk').value};}
 const docDesignPreviewUrls={letterhead:{},card:{}};
+let docShowClassic=false;
 function designGalleryMarkup(items,kind,selectId){
   const selected=$(selectId).value;
-  return items.map(item=>`<button type="button" class="doc-design-option ${kind==='card'?'card-option':''} ${item.id===selected?'active':''}" data-design-kind="${kind}" data-design-id="${escDoc(item.id)}" onclick="pickDocumentDesign('${kind}','${escDoc(item.id)}','${selectId}')"><div class="doc-design-art"><img id="design-img-${kind}-${escDoc(item.id)}" data-design-image="${kind}:${escDoc(item.id)}" alt="${escDoc(item.name)} preview" loading="lazy"><span class="doc-design-loading" id="design-loading-${kind}-${escDoc(item.id)}">Rendering preview…</span></div><b>${escDoc(item.name)}</b><small>${escDoc(item.description||'')}</small></button>`).join('');
+  const art=items.filter(i=>i.group!=='classic'),classic=items.filter(i=>i.group==='classic');
+  const one=item=>`<button type="button" class="doc-design-option ${kind==='card'?'card-option':''} ${item.id===selected?'active':''}" data-design-kind="${kind}" data-design-id="${escDoc(item.id)}" onclick="pickDocumentDesign('${kind}','${escDoc(item.id)}','${selectId}')"><div class="doc-design-art"><img id="design-img-${kind}-${escDoc(item.id)}" data-design-image="${kind}:${escDoc(item.id)}" alt="${escDoc(item.name)} preview" loading="lazy"><span class="doc-design-loading" id="design-loading-${kind}-${escDoc(item.id)}">Rendering preview…</span></div><b>${escDoc(item.name)}</b><small>${escDoc(item.description||'')}</small></button>`;
+  let html=art.map(one).join('');
+  if(classic.length){html+=docShowClassic?`<div class="doc-group-title">Simple line letterheads</div>`+classic.map(one).join(''):`<button type="button" class="doc-more" onclick="showClassicDesigns()">Show ${classic.length} simple line letterheads</button>`;}
+  return html;
+}
+function showClassicDesigns(){docShowClassic=true;renderGalleries();loadDesignGalleryImages('letterhead',docDesignCatalog.letterheads);}
+function renderGalleries(){
+  if(!docDesignCatalog)return;
+  $('templateLayoutGallery').innerHTML=designGalleryMarkup(docDesignCatalog.letterheads,'letterhead','templateLayout');
+  $('issueLetterheadGallery').innerHTML=designGalleryMarkup(docDesignCatalog.letterheads,'letterhead','issueLetterhead');
+  $('cardDesignGallery').innerHTML=designGalleryMarkup(docDesignCatalog.cards,'card','cardTemplate');
+  Object.keys(docDesignPreviewUrls).forEach(kind=>Object.entries(docDesignPreviewUrls[kind]).forEach(([id,url])=>{document.querySelectorAll(`[data-design-image="${kind}:${id}"]`).forEach(img=>{img.src=url;});document.querySelectorAll(`#design-loading-${kind}-${id}`).forEach(el=>el.remove());}));
 }
 function syncDesignGallery(kind){
   const links=kind==='letterhead'?[['templateLayoutGallery','templateLayout'],['issueLetterheadGallery','issueLetterhead']]:[['cardDesignGallery','cardTemplate']];
   links.forEach(([galleryId,selectId])=>{const host=$(galleryId);if(!host)return;const selected=$(selectId).value;host.querySelectorAll('.doc-design-option').forEach(el=>el.classList.toggle('active',el.dataset.designId===selected));});
 }
-function pickDocumentDesign(kind,id,selectId){$(selectId).value=id;syncDesignGallery(kind);}
+function pickDocumentDesign(kind,id,selectId){
+  $(selectId).value=id;syncDesignGallery(kind);
+  if(kind==='card'){if(cardEditor)cardEditor.setElements({},true);scheduleCardPreview(0);}
+  else if(selectId==='issueLetterhead'){scheduleLetterPreview(0);}
+}
 async function loadOneDesignPreview(kind,item){
   if(docDesignPreviewUrls[kind][item.id])return docDesignPreviewUrls[kind][item.id];
   const res=await fetch(`${BACKEND_URL}/api/documents/design-preview/${kind}/${encodeURIComponent(item.id)}`,{headers:{Authorization:`Bearer ${API.token()}`}});
@@ -208,42 +231,96 @@ async function loadDesignCatalog(){
     docDesignCatalog=await API.get('/api/documents/design-catalog');
     const letterOptions=docDesignCatalog.letterheads.map(x=>`<option value="${escDoc(x.id)}">${escDoc(x.name)}</option>`).join('');
     $('templateLayout').innerHTML=letterOptions;$('issueLetterhead').innerHTML=letterOptions;
-    $('cardTemplate').innerHTML=docDesignCatalog.cards.map(x=>`<option value="${escDoc(x.id)}">${escDoc(x.name)}</option>`).join('');
-    $('templateLayoutGallery').innerHTML=designGalleryMarkup(docDesignCatalog.letterheads,'letterhead','templateLayout');
-    $('issueLetterheadGallery').innerHTML=designGalleryMarkup(docDesignCatalog.letterheads,'letterhead','issueLetterhead');
-    $('cardDesignGallery').innerHTML=designGalleryMarkup(docDesignCatalog.cards,'card','cardTemplate');
-    syncDesignGallery('letterhead');syncDesignGallery('card');
-    // Load the studio immediately; thumbnails fill in progressively so a large catalogue does not block the workspace.
-    loadDesignGalleryImages('letterhead',docDesignCatalog.letterheads);
+    $('cardTemplate').innerHTML=docDesignCatalog.cards.map(x=>`<option value="${escDoc(x.id)}">${escDoc(x.name)}${x.orientation==='portrait'?' (portrait)':''}</option>`).join('');
+    renderGalleries();syncDesignGallery('letterhead');syncDesignGallery('card');
+    initEditors();
+    loadDesignGalleryImages('letterhead',docDesignCatalog.letterheads.filter(x=>x.group!=='classic'));
     loadDesignGalleryImages('card',docDesignCatalog.cards);
   }catch(e){showToast(e.message,'error');}
 }
 async function loadPeople(){const kind=$('recipientType').value;try{const people=await API.get('/api/documents/people?kind='+encodeURIComponent(kind));$('recipientId').innerHTML='<option value="">Select a recipient</option>'+people.map(p=>`<option value="${p.id}">${escDoc(p.label)}</option>`).join('');}catch(e){showToast(e.message,'error');}}
-function selectIssueTemplate(){const t=docTemplates.find(x=>x.id===Number($('issueTemplate').value));$('issueBody').value=t?.body||'';if(t?.style?.layout)$('issueLetterhead').value=t.style.layout;syncDesignGallery('letterhead');}
+function selectIssueTemplate(){
+  const t=docTemplates.find(x=>x.id===Number($('issueTemplate').value));
+  $('issueBody').value=t?.body||'';
+  if(t?.style?.layout)$('issueLetterhead').value=t.style.layout;
+  $('issueBodySize').value=String(t?.style?.body_size&&['8.6','9.6','10.6','11.6'].includes(String(t.style.body_size))?t.style.body_size:'9.6');
+  $('issueSigInk').value=t?.style?.signature_ink||'navy';
+  syncDesignGallery('letterhead');
+  if(letterEditor)letterEditor.setElements(t?.style?.elements||{},true);
+  scheduleLetterPreview(0);
+}
 async function loadTemplates(){docTemplates=await API.get('/api/documents/templates');$('statTemplates').textContent=docTemplates.length;$('issueTemplate').innerHTML='<option value="">Select a saved template</option>'+docTemplates.map(t=>`<option value="${t.id}">${escDoc(t.name)} · ${escDoc(t.letter_type)}</option>`).join('');renderTemplateChoices();}
 function renderTemplateChoices(){const host=$('templateChoices');host.innerHTML=docTemplates.map(t=>`<button type="button" class="doc-template-choice ${Number($('templateId').value)===t.id?'active':''}" onclick="editTemplate(${t.id})"><b>${escDoc(t.name)}</b><small>${escDoc(t.letter_type.replaceAll('_',' '))} · ${t.has_background?'Custom letterhead':'Standard letterhead'}</small></button>`).join('')||'<div class="doc-empty">No templates saved yet.</div>';}
 function editTemplate(id){const t=docTemplates.find(x=>x.id===id);if(!t)return;$('templateId').value=t.id;$('templateName').value=t.name;$('templateType').value=t.letter_type;$('templateSubject').value=t.subject;$('templateBody').value=t.body;$('templateLayout').value=t.style?.layout||'modern';syncDesignGallery('letterhead');$('templatePrimary').value=t.style?.primary_color||docBranding?.primary_color||'#17365D';$('templateSecondary').value=t.style?.secondary_color||docBranding?.secondary_color||'#C8A951';$('templateRequired').value=(t.required_fields||[]).join(', ');$('templatePublic').checked=t.public_verification;$('deleteTemplateBtn').disabled=false;$('removeBackground').checked=false;renderTemplateChoices();}
 function newTemplate(){['templateId','templateName','templateSubject','templateBody','templateRequired'].forEach(id=>$(id).value='');$('templateType').value='custom';$('templateLayout').value='modern';syncDesignGallery('letterhead');$('templatePrimary').value=docBranding?.primary_color||'#17365D';$('templateSecondary').value=docBranding?.secondary_color||'#C8A951';$('templatePublic').checked=false;$('templateBackground').value='';$('removeBackground').checked=false;$('deleteTemplateBtn').disabled=true;renderTemplateChoices();}
-async function saveTemplate(){const f=new FormData();f.append('name',$('templateName').value.trim());f.append('letter_type',$('templateType').value);f.append('subject',$('templateSubject').value);f.append('body',$('templateBody').value);if($('templateId').value)f.append('template_id',$('templateId').value);f.append('style',JSON.stringify({layout:$('templateLayout').value,primary_color:$('templatePrimary').value,secondary_color:$('templateSecondary').value}));f.append('required_fields',JSON.stringify($('templateRequired').value.split(',').map(x=>x.trim()).filter(Boolean)));f.append('public_verification',$('templatePublic').checked?'true':'false');if($('templateBackground').files[0])f.append('background',$('templateBackground').files[0]);if($('removeBackground').checked)f.append('remove_background','true');try{const r=await formPost('/api/documents/templates',f);showToast('Template saved');await loadTemplates();editTemplate(r.id);}catch(e){showToast(e.message,'error');}}
+async function saveTemplate(){const f=new FormData();f.append('name',$('templateName').value.trim());f.append('letter_type',$('templateType').value);f.append('subject',$('templateSubject').value);f.append('body',$('templateBody').value);if($('templateId').value)f.append('template_id',$('templateId').value);const prevTpl=docTemplates.find(x=>x.id===Number($('templateId').value));f.append('style',JSON.stringify(Object.assign({},prevTpl?.style||{},{layout:$('templateLayout').value,primary_color:$('templatePrimary').value,secondary_color:$('templateSecondary').value})));f.append('required_fields',JSON.stringify($('templateRequired').value.split(',').map(x=>x.trim()).filter(Boolean)));f.append('public_verification',$('templatePublic').checked?'true':'false');if($('templateBackground').files[0])f.append('background',$('templateBackground').files[0]);if($('removeBackground').checked)f.append('remove_background','true');try{const r=await formPost('/api/documents/templates',f);showToast('Template saved');await loadTemplates();editTemplate(r.id);}catch(e){showToast(e.message,'error');}}
 async function deleteTemplate(){const id=$('templateId').value;if(!id||!confirm('Delete this saved template? Issued template history is protected.'))return;try{await API.delete('/api/documents/templates/'+id);showToast('Template deleted');newTemplate();await loadTemplates();}catch(e){showToast(e.message,'error');}}
 function setBrandSignaturePreview(blob){if(brandSignaturePreviewUrl)URL.revokeObjectURL(brandSignaturePreviewUrl);brandSignaturePreviewUrl=URL.createObjectURL(blob);$('brandSignaturePreview').src=brandSignaturePreviewUrl;$('brandSignaturePreviewWrap').style.display='flex';}
 async function previewBrandSignature(){const file=$('brandSignature').files[0];if(!file){$('brandSignaturePreviewWrap').style.display='none';return;}const f=new FormData();f.append('signature',file);$('signatureState').textContent='Extracting signature ink and removing the paper background…';try{const res=await fetch(BACKEND_URL+'/api/documents/signature-preview',{method:'POST',headers:{Authorization:`Bearer ${API.token()}`},body:f});if(!res.ok){const err=await res.json().catch(()=>({}));throw new Error(err.detail||'Could not extract signature');}setBrandSignaturePreview(await res.blob());$('signatureState').textContent='Signature extracted. Review the transparent preview below, then save brand settings.';}catch(e){$('signatureState').textContent=e.message;$('brandSignaturePreviewWrap').style.display='none';showToast(e.message,'error');}}
 async function loadSavedBrandSignaturePreview(){try{const res=await fetch(BACKEND_URL+'/api/documents/branding/signature-preview',{headers:{Authorization:`Bearer ${API.token()}`}});if(res.ok)setBrandSignaturePreview(await res.blob());}catch(e){/* the branding status still explains whether a signature is saved */}}
 async function loadBranding(){try{docBranding=await API.get('/api/documents/branding');$('brandName').value=docBranding.company_name||'';$('brandEmail').value=docBranding.email||'';$('brandPhone').value=docBranding.phone||'';$('brandWebsite').value=docBranding.website||'';$('brandAddress').value=docBranding.address||'';$('brandAuthorityName').value=docBranding.authority_name||'';$('brandAuthorityTitle').value=docBranding.authority_title||'';$('brandPrimary').value=docBranding.primary_color||'#17365D';$('brandSecondary').value=docBranding.secondary_color||'#C8A951';if(!$('ovCompanyName').value)$('ovCompanyName').value=docBranding.company_name||'';if(!$('ovSignerName').value)$('ovSignerName').value=docBranding.authority_name||'';if(!$('ovSignerTitle').value)$('ovSignerTitle').value=docBranding.authority_title||'';$('logoState').textContent=docBranding.has_logo?'Saved logo is active. Upload a new file to replace it.':'No logo uploaded.';$('stampState').textContent=docBranding.has_stamp?'Saved stamp is active. Upload a new file to replace it.':'No stamp uploaded.';$('signatureState').textContent=docBranding.has_signature?'Saved transparent digital signature is active. Upload a new image to replace it.':'No signature uploaded.';if(docBranding.has_signature&&!$('brandSignature').files[0])await loadSavedBrandSignaturePreview();}catch(e){showToast(e.message,'error');}}
-async function saveBranding(){const f=new FormData();[['company_name','brandName'],['email','brandEmail'],['phone','brandPhone'],['website','brandWebsite'],['address','brandAddress'],['authority_name','brandAuthorityName'],['authority_title','brandAuthorityTitle'],['primary_color','brandPrimary'],['secondary_color','brandSecondary']].forEach(([a,b])=>f.append(a,$(b).value));[['logo','brandLogo'],['stamp','brandStamp'],['signature','brandSignature']].forEach(([a,b])=>{if($(b).files[0])f.append(a,$(b).files[0]);});try{docBranding=await formPost('/api/documents/branding',f);showToast('Brand settings saved');await loadBranding();}catch(e){showToast(e.message,'error');}}
+async function saveBranding(){const f=new FormData();[['company_name','brandName'],['email','brandEmail'],['phone','brandPhone'],['website','brandWebsite'],['address','brandAddress'],['authority_name','brandAuthorityName'],['authority_title','brandAuthorityTitle'],['primary_color','brandPrimary'],['secondary_color','brandSecondary']].forEach(([a,b])=>f.append(a,$(b).value));[['logo','brandLogo'],['stamp','brandStamp'],['signature','brandSignature']].forEach(([a,b])=>{if($(b).files[0])f.append(a,$(b).files[0]);});try{docBranding=await formPost('/api/documents/branding',f);showToast('Brand settings saved');await loadBranding();scheduleLetterPreview(0);scheduleCardPreview(0);}catch(e){showToast(e.message,'error');}}
 function resetIssue(){if(!confirm('Clear this letter draft?'))return;$('recipientId').value='';$('issueTemplate').value='';$('issueBody').value='';['ovCompanyName','ovSignerName','ovSignerTitle','ovSalary','ovJoining','ovLastDay','ovLocation','ovReason','ovExtra'].forEach(id=>$(id).value='');$('ovCompanyName').value=docBranding?.company_name||'';$('ovSignerName').value=docBranding?.authority_name||'';$('ovSignerTitle').value=docBranding?.authority_title||'';$('letterPreview').style.display='none';$('letterPreviewEmpty').style.display='grid';}
-async function previewLetter(){if(!$('recipientId').value||!$('issueTemplate').value)return showToast('Choose a recipient and a template first','warning');try{const blob=await binaryPost('/api/documents/letters/preview',issuePayload());setPreview(blob);}catch(e){showToast(e.message,'error');}}
+async function previewLetter(){
+  if(!$('recipientId').value||!$('issueTemplate').value)return showToast('Choose a recipient and a template to open the final PDF (the live preview works without a recipient)','warning');
+  try{const blob=await binaryPost('/api/documents/letters/preview',issuePayload());if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=URL.createObjectURL(blob);window.open(previewUrl,'_blank');}catch(e){showToast(e.message,'error');}
+}
+async function saveStyleToTemplate(){
+  const t=docTemplates.find(x=>x.id===Number($('issueTemplate').value));
+  if(!t)return showToast('Choose a saved template first','warning');
+  const f=new FormData();f.append('name',t.name);f.append('letter_type',t.letter_type);f.append('subject',t.subject||'');f.append('body',t.body);f.append('template_id',t.id);
+  f.append('style',JSON.stringify(Object.assign({},t.style||{},letterStyleOverride())));f.append('required_fields',JSON.stringify(t.required_fields||[]));f.append('public_verification',t.public_verification?'true':'false');
+  try{await formPost('/api/documents/templates',f);showToast('Design and placement saved to this template');const keep=t.id;await loadTemplates();$('issueTemplate').value=keep;}catch(e){showToast(e.message,'error');}
+}
 async function issueLetter(){if(!$('recipientId').value||!$('issueTemplate').value)return showToast('Choose a recipient and a template first','warning');if(!confirm('Issue this letter and save an immutable PDF copy?'))return;try{const r=await API.post('/api/documents/letters/issue',issuePayload());showToast(`${r.message} · ${r.letter_number}`);await loadRegister();switchPane('registerPane');}catch(e){showToast(e.message,'error');}}
 async function loadRegister(){try{issuedLetters=await API.get('/api/documents/letters');$('statLetters').textContent=issuedLetters.length;$('lettersRows').innerHTML=issuedLetters.map(r=>`<tr><td><b>${escDoc(r.letter_number)}</b><br><span style="color:#8994a6">${escDoc(r.subject)}</span></td><td>${escDoc(r.recipient_name)}<br><span style="color:#8994a6">${escDoc(r.recipient_email||'No email')}</span></td><td>${escDoc(r.letter_type.replaceAll('_',' '))}</td><td>${docDate(r.issued_at)}</td><td>${docStatus(r.status)}</td><td><div class="doc-actions"><button class="doc-btn light" onclick="API.download('/api/documents/letters/${r.id}/pdf','${escDoc(r.letter_number)}.pdf')"><i class="fas fa-download"></i></button>${r.status!=='revoked'&&r.recipient_email?`<button class="doc-btn light" title="Email PDF" onclick="sendIssued(${r.id})"><i class="fas fa-envelope"></i></button>`:''}${r.status!=='revoked'?`<button class="doc-btn danger" title="Revoke" onclick="revokeLetter(${r.id})"><i class="fas fa-ban"></i></button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="doc-empty">No letters have been issued yet.</td></tr>';}catch(e){$('lettersRows').innerHTML=`<tr><td colspan="6">${escDoc(e.message)}</td></tr>`;}}
 async function sendIssued(id){if(!confirm('Email this PDF to the recipient?'))return;try{const r=await API.post(`/api/documents/letters/${id}/send`,{});showToast(r.message);loadRegister();}catch(e){showToast(e.message,'error');}}
 async function revokeLetter(id){if(!confirm('Revoke this document? It will remain in the register but verification will fail.'))return;try{await API.post(`/api/documents/letters/${id}/revoke`,{});showToast('Letter revoked');loadRegister();}catch(e){showToast(e.message,'error');}}
 async function loadCardPeople(){const kind=$('cardPersonType').value;try{const people=await API.get('/api/documents/people?kind='+kind);$('cardPersonId').innerHTML='<option value="">Select a person</option>'+people.map(p=>`<option value="${p.id}">${escDoc(p.label)}</option>`).join('');}catch(e){showToast(e.message,'error');}}
-function resetCardForm(){['cardDob','cardBlood','cardAddress','cardEmergency','cardEmergencyPhone'].forEach(id=>$(id).value='');$('cardPhoto').value='';$('cardValidity').value=365;}
-async function issueCard(){if(!$('cardPersonId').value)return showToast('Choose a person first','warning');const f=new FormData();[['person_type','cardPersonType'],['person_id','cardPersonId'],['template','cardTemplate'],['validity_days','cardValidity'],['date_of_birth','cardDob'],['blood_group','cardBlood'],['address','cardAddress'],['emergency_contact','cardEmergency'],['emergency_phone','cardEmergencyPhone']].forEach(([a,b])=>f.append(a,$(b).value));if($('cardPhoto').files[0])f.append('photo',$('cardPhoto').files[0]);try{const r=await formPost('/api/documents/cards/issue',f);showToast(`${r.message}: ${r.card_number}`);await loadCards();await API.download(r.pdf_url,`${r.card_number}.pdf`);resetCardForm();}catch(e){showToast(e.message,'error');}}
+function resetCardForm(){['cardDob','cardBlood','cardAddress','cardEmergency','cardEmergencyPhone'].forEach(id=>$(id).value='');$('cardPhoto').value='';$('cardValidity').value=365;scheduleCardPreview(0);}
+async function issueCard(){if(!$('cardPersonId').value)return showToast('Choose a person first','warning');const f=cardFormData();try{const r=await formPost('/api/documents/cards/issue',f);showToast(`${r.message}: ${r.card_number}`);await loadCards();await API.download(r.pdf_url,`${r.card_number}.pdf`);resetCardForm();}catch(e){showToast(e.message,'error');}}
 function cardDesignName(id){return docDesignCatalog?.cards?.find(x=>x.id===id)?.name||id||'—';}
 async function loadCards(){try{issuedCards=await API.get('/api/documents/cards');$('statCards').textContent=issuedCards.length;$('statActiveCards').textContent=issuedCards.filter(c=>c.status==='active'&&(!c.expires_at||new Date(c.expires_at)>new Date())).length;$('cardRegister').innerHTML=`<table class="doc-table"><thead><tr><th>Card</th><th>Person</th><th>Issued</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody>${issuedCards.map(c=>`<tr><td><b>${escDoc(c.card_number)}</b><br><span style="color:#8994a6">${escDoc(cardDesignName(c.template))}</span></td><td>${escDoc(c.person_name)}<br><span style="color:#8994a6">${escDoc(c.position||'')}</span></td><td>${docDate(c.issued_at)}</td><td>${docDate(c.expires_at)}</td><td>${docStatus(c.status)}</td><td><div class="doc-actions"><button class="doc-btn light" onclick="API.download('/api/documents/cards/${c.id}/pdf','${escDoc(c.card_number)}.pdf')"><i class="fas fa-download"></i></button>${c.status==='active'?`<button class="doc-btn danger" onclick="revokeCard(${c.id})"><i class="fas fa-ban"></i></button>`:''}</div></td></tr>`).join('')||'<tr><td colspan="6" class="doc-empty">No ID cards issued yet.</td></tr>'}</tbody></table>`;}catch(e){$('cardRegister').innerHTML=`<div class="doc-empty">${escDoc(e.message)}</div>`;}}
 async function revokeCard(id){if(!confirm('Revoke this ID card?'))return;try{await API.post(`/api/documents/cards/${id}/revoke`,{});showToast('Card revoked');loadCards();}catch(e){showToast(e.message,'error');}}
-async function bootDocuments(){if(!requireAuth())return;try{renderSidebarUser();setActiveNav();await Promise.all([loadBranding(),loadTemplates(),loadDesignCatalog(),loadPeople(),loadCardPeople(),loadRegister(),loadCards()]);}catch(e){showToast(e.message,'error');}}
+
+let letterEditor=null,cardEditor=null,letterTimer=null,cardTimer=null;
+const ASSET_LABEL={logo:'Logo',stamp:'Stamp',signature:'Signature'};
+function assetRow(hostId,meta){
+  const host=$(hostId);if(!host||!meta)return;const src=meta.asset_sources||{},miss=meta.missing||[];
+  host.innerHTML=['logo','stamp','signature'].map(k=>miss.includes(k)?`<span class="doc-asset miss"><i class="fas fa-triangle-exclamation"></i> ${ASSET_LABEL[k]} missing — <a onclick="switchPane('brandingPane')">upload in Branding</a></span>`:`<span class="doc-asset"><i class="fas fa-circle-check"></i> ${ASSET_LABEL[k]} in use${src[k]&&src[k]!=='branding'?' (from '+escDoc(src[k])+')':''}</span>`).join('');
+}
+function scheduleLetterPreview(ms){if(letterEditor)letterEditor.refresh(ms==null?400:ms);}
+function scheduleCardPreview(ms){if(cardEditor)cardEditor.refresh(ms==null?400:ms);}
+function cardFormData(){
+  const f=new FormData();
+  [['person_type','cardPersonType'],['person_id','cardPersonId'],['template','cardTemplate'],['validity_days','cardValidity'],['date_of_birth','cardDob'],['blood_group','cardBlood'],['address','cardAddress'],['emergency_contact','cardEmergency'],['emergency_phone','cardEmergencyPhone']].forEach(([a,b])=>f.append(a,$(b).value));
+  f.append('elements',JSON.stringify(cardEditor?cardEditor.getElements():{}));
+  if($('cardPhoto').files[0])f.append('photo',$('cardPhoto').files[0]);
+  return f;
+}
+function initEditors(){
+  if(!letterEditor){
+    letterEditor=PlaceEditor.create($('letterEditorHost'),{
+      catalog:docDesignCatalog.letter_elements,layout:'column',groupKey:'page',emptyText:'Choose a saved template to see the live letter.',
+      relevantMissing:[],assetOf:id=>({logo:'logo',stamp:'stamp',signature:'signature'})[id],
+      fetcher:async()=>{
+        if(!$('issueTemplate').value)throw new Error('Choose a saved template to see the live letter.');
+        const r=await API.post('/api/documents/letters/preview-live',Object.assign(issuePayload(),{person_id:$('recipientId').value?Number($('recipientId').value):null,person_type:$('recipientId').value?$('recipientType').value:''}));
+        assetRow('letterAssetRow',r);return r;
+      }
+    });
+  }
+  if(!cardEditor){
+    cardEditor=PlaceEditor.create($('cardEditorHost'),{
+      catalog:docDesignCatalog.card_elements,layout:'row',groupKey:'side',emptyText:'Preparing the card preview…',
+      maxPageWidth:pg=>pg.w>pg.h?330:196,relevantMissing:[],
+      assetOf:id=>({logo:'logo',f_stamp:'stamp',b_stamp:'stamp',f_signature:'signature',b_signature:'signature'})[id],
+      fetcher:async()=>{const r=await formPost('/api/documents/cards/preview-live',cardFormData());assetRow('cardAssetRow',r);return r;}
+    });
+    cardEditor.refresh(0);
+  }
+}
+async function bootDocuments(){if(!requireAuth())return;try{renderSidebarUser();setActiveNav();await loadDesignCatalog();await Promise.all([loadBranding(),loadTemplates(),loadPeople(),loadCardPeople(),loadRegister(),loadCards()]);if(docTemplates.length&&!$('issueTemplate').value){$('issueTemplate').value=docTemplates[0].id;selectIssueTemplate();}}catch(e){showToast(e.message,'error');}}
 bootDocuments();
 </script>
 </body></html>
