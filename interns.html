@@ -309,6 +309,11 @@
             <div class="cs-sig-how"><i class="fas fa-shield-halved"></i><div>Upload a clear <b>PNG, JPG or JPEG</b>. The system extracts only the handwritten ink, removes the paper/photo background, crops the signature and saves it as a transparent digital-signature PNG. Only the clean signature ink is placed above the manually entered authority name and designation. A verification ID and QR code are also printed.</div></div>
             <label class="cs-file"><i class="fas fa-signature"></i><span class="nm" id="csSigName">Upload signature picture (PNG / JPG)</span><input id="csSignature" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csCheckSignature(this)"></label>
             <div class="cs-result" id="csSigResult"></div>
+            <div class="cs-fields" style="margin-top:12px">
+              <div><label>Signature ink colour</label><select id="csSigInk" onchange="csChanged()"><option value="navy">Navy</option><option value="black">Black</option><option value="blue">Blue</option></select></div>
+              <div><label>Second signature picture (optional)</label><label class="cs-file"><i class="fas fa-signature"></i><span class="nm" id="csSig2Name">Upload 2nd signature</span><input id="csSignature2" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" onchange="csPickFile(this,'csSig2Name')"></label><div class="cs-hint" id="csSig2Hint">Used above the second signatory's name (same ink extraction).</div></div>
+              <div class="full"><label class="cs-toggle"><input type="checkbox" id="csShowSigLine" checked onchange="csChanged()"> Print the small “Digitally signed · date · ID” line under each signature</label></div>
+            </div>
           </div></div>
         </section>
 
@@ -346,8 +351,8 @@
       </div>
 
       <aside class="cs-preview">
-        <div class="cs-stage loading" id="csStage"><div class="ph" id="csPh">Rendering preview…</div><img id="csPreviewImg" alt="Certificate preview"></div>
-        <p class="cs-note"><i class="fas fa-circle-info"></i> This is the real certificate rendered with sample data (A4 landscape). The PDF for each intern uses their name, dates and a unique verification ID.</p>
+        <div id="csEditorHost"></div>
+        <p class="cs-note"><i class="fas fa-circle-info"></i> This is the real certificate rendered with sample data (A4 landscape). <b>Drag the logo, stamp, signatures, QR or any text</b> to place it exactly where you want, or use the arrow buttons under the preview. The PDF for each intern uses their name, dates and a unique verification ID.</p>
         <div class="cs-actions">
           <button class="btn btn-secondary" onclick="generateCertificateDesign()"><i class="fas fa-wand-magic-sparkles"></i> Suggest colours with AI</button>
           <button class="btn btn-primary" id="saveCertProfileBtn" onclick="saveCertificateProfile()"><i class="fas fa-save"></i> Save design</button>
@@ -418,6 +423,7 @@
 </div></div>
 
 <script src="/static/app.js"></script>
+<script src="/static/placement_editor.js"></script>
 <script>
 requireAuth();
 renderSidebarUser();
@@ -712,7 +718,7 @@ async function gradeAssessment(id,max,current){const raw=prompt(`Enter total sco
 async function loadHrAttendance(){const j=jobFor('attendanceJob');if(!j)return;try{const rows=await API.get(`/api/internships/${j}/attendance`);document.getElementById('hrAttendanceBody').innerHTML=rows.map(a=>`<tr><td>${esc(a.full_name)}<div class="text-xs text-light">${esc(a.email)}</div></td><td>${esc(a.intern_code)}</td><td>${esc(a.attendance_date)}</td><td>${a.source_type==='video'?'Video completed':'Task submitted'}</td><td>${fmtDateTime(a.marked_at)}</td></tr>`).join('')||'<tr><td colspan="5">No attendance records yet.</td></tr>';}catch(e){showToast(e.message,'error');}}
 async function loadHrProgress(){const j=jobFor('progressJob');if(!j)return;try{const rows=await API.get(`/api/internships/${j}/progress`);document.getElementById('progressBody').innerHTML=rows.map(r=>`<tr><td><b>${esc(r.full_name)}</b><div class="text-xs text-light">${esc(r.intern_code)} · ${esc(r.email)}</div></td><td>${r.materials_completed}/${r.materials_total}</td><td>${mmss(r.watched_seconds)}</td><td>${r.tasks_submitted}/${r.tasks_total}</td><td>${r.assessments_graded}/${r.assessments_total}${r.assessment_average!==null?`<div class="text-xs text-light">${r.assessment_average}% avg.</div>`:''}</td><td>${r.attendance_count}</td></tr>`).join('')||'<tr><td colspan="6">No joined interns yet.</td></tr>';}catch(e){showToast(e.message,'error');}}
 /* ───────── Certificate studio ───────── */
-const CS={templates:[],defaults:{},tpl:'wave',hasProfile:false,hasRef:false,pickedRef:null,timer:null,thumbTimer:null,ctl:null,thumbCtl:null,url:null,thumbUrls:{},ready:false,small:{}};
+const CS={elements:{},elementCatalog:[],editor:null,templates:[],defaults:{},tpl:'wave',hasProfile:false,hasRef:false,pickedRef:null,timer:null,thumbTimer:null,ctl:null,thumbCtl:null,url:null,thumbUrls:{},ready:false,small:{}};
 const $c=id=>document.getElementById(id);
 const CS_PLACEHOLDERS=['{name}','{internship}','{company}','{start}','{end}','{duration}','{date}'];
 function csSettings(tpl){
@@ -720,7 +726,8 @@ function csSettings(tpl){
   return {template:tpl||CS.tpl,title:v('csTitle'),subtitle:v('csSubtitle'),recipient_label:v('csPresented'),completion_text:v('csCompletion'),body_text:v('csBody'),
     seal_text:v('csSeal'),signer2_name:v('csSigner2'),signer2_title:v('csSigner2Title'),name_font:v('csNameFont'),signature_style:v('csSigStyle'),
     name_shift:+v('csNameShift'),body_shift:+v('csBodyShift'),logo_scale:+v('csLogoScale'),stamp_scale:+v('csStampScale'),show_heading:b('csShowHeading'),show_company:b('csShowCompany'),show_logo:b('csShowLogo'),
-    show_seal:b('csShowSeal'),show_qr:b('csShowQr'),use_reference:(tpl||CS.tpl)==='reference'};
+    show_seal:b('csShowSeal'),show_qr:b('csShowQr'),show_sig_line:b('csShowSigLine'),signature_ink:v('csSigInk'),use_reference:(tpl||CS.tpl)==='reference',
+    elements:tpl?{}:(CS.elements||{})};
 }
 function csForm(tpl,withSignature){
   const fd=new FormData();
@@ -730,12 +737,29 @@ function csForm(tpl,withSignature){
   [['logo','csLogo'],['stamp','csStamp']].forEach(([k,id])=>{const f=$c(id).files[0];if(!f)return;const small=!withSignature&&CS.small[id];fd.append(k,small||f,small?k+'.png':f.name);});
   if(CS.pickedRef)fd.append('reference_template',CS.pickedRef);
   {const f=$c('csSignature').files[0];if(f)fd.append('signature',f);}
+  {const f=$c('csSignature2').files[0];if(f)fd.append('signature2',f);}
   return fd;
 }
 async function csFetchPng(fd,width,signal){
   const r=await fetch(`${BACKEND_URL}/api/internships/certificate-profile/preview?width=${width}`,{method:'POST',headers:{Authorization:'Bearer '+API.token()},body:fd,signal});
   if(!r.ok){let m='Preview failed';try{m=(await r.json()).detail||m;}catch(_){}throw new Error(m);}
   return URL.createObjectURL(await r.blob());
+}
+async function csFetchJson(fd,width){
+  const r=await fetch(`${BACKEND_URL}/api/internships/certificate-profile/preview?width=${width}&as_json=true`,{method:'POST',headers:{Authorization:'Bearer '+API.token()},body:fd});
+  if(!r.ok){let m='Preview failed';try{m=(await r.json()).detail||m;}catch(_){}throw new Error(m);}
+  const d=await r.json();
+  return {pages:[{image:d.image,w:d.page.w,h:d.page.h}],elements:d.elements,missing:d.missing};
+}
+function csInitEditor(){
+  if(CS.editor||!$c('csEditorHost'))return;
+  CS.editor=PlaceEditor.create($c('csEditorHost'),{
+    catalog:CS.elementCatalog,layout:'column',groupKey:'page',elements:CS.elements,emptyText:'Rendering preview…',
+    relevantMissing:['logo','stamp','signature'],missingHelp:'upload them in the steps below (details and authority signature)',
+    assetOf:id=>({logo:'logo',seal:'stamp',sig1:'signature'})[id],
+    fetcher:async(els)=>{CS.elements=els;return csFetchJson(csForm(),1100);},
+    onChange:(els)=>{CS.elements=els;}
+  });
 }
 function csUpdateOuts(){
   ['csNameShift','csBodyShift'].forEach(id=>{const o=$c(id+'Out');if(o)o.textContent=$c(id).value;});
@@ -746,20 +770,7 @@ function csChanged(colors){
   clearTimeout(CS.timer);CS.timer=setTimeout(csRenderMain,450);
   if(colors){clearTimeout(CS.thumbTimer);CS.thumbTimer=setTimeout(csRenderThumbs,900);}
 }
-function csRenderMain(){
-  if(!$c('csStage'))return Promise.resolve();
-  CS.ctl?.abort();const ctl=CS.ctl=new AbortController();const stage=$c('csStage'),img=$c('csPreviewImg');stage.classList.add('loading');
-  CS.mainP=(async()=>{
-    try{
-      const url=await csFetchPng(csForm(),1000,ctl.signal);
-      if(ctl.signal.aborted){URL.revokeObjectURL(url);return;}
-      const old=CS.url;CS.url=url;img.src=url;img.classList.add('ready');$c('csPh').style.display='none';
-      if(old)setTimeout(()=>URL.revokeObjectURL(old),1500);
-    }catch(e){if(e.name!=='AbortError'){$c('csPh').style.display='grid';$c('csPh').textContent=e.message||'Preview failed';img.classList.remove('ready');}}
-    finally{if(CS.ctl===ctl)stage.classList.remove('loading');}
-  })();
-  return CS.mainP;
-}
+function csRenderMain(){csInitEditor();CS.editor.refresh(0);CS.mainP=Promise.resolve();return CS.mainP;}
 function csBuildGallery(){
   const list=CS.templates.map(t=>({id:t.id,name:t.name,description:t.description}));
   if(CS.hasRef||CS.pickedRef)list.push({id:'reference',name:'Your artwork',description:'Your uploaded design with live fields on top'});
@@ -785,7 +796,7 @@ async function csRenderThumbs(){
   await Promise.all(workers);
 }
 function csPick(id){
-  CS.tpl=id;const t=CS.templates.find(x=>x.id===id);
+  CS.tpl=id;CS.elements={};if(CS.editor)CS.editor.setElements({},true);const t=CS.templates.find(x=>x.id===id);
   if(t){$c('csNameFont').value=t.name_font;
     if(!CS.hasProfile){$c('csPrimary').value=t.primary;$c('csSecondary').value=t.accent;}}
   const chosen=CS.templates.find(x=>x.id===id);
@@ -828,6 +839,9 @@ function csApplyProfile(p){
   set('csBody',t.body_text??d.body_text);set('csSeal',t.seal_text??d.seal_text);set('csSigner2',t.signer2_name);set('csSigner2Title',t.signer2_title);
   set('csNameFont',t.name_font||'great_vibes');set('csSigStyle',t.signature_style||'great_vibes');set('csNameShift',t.name_shift||0);set('csBodyShift',t.body_shift||0);set('csLogoScale',t.logo_scale||100);set('csStampScale',t.stamp_scale||100);
   [['csShowHeading','show_heading'],['csShowCompany','show_company'],['csShowLogo','show_logo'],['csShowSeal','show_seal'],['csShowQr','show_qr']].forEach(([id,k])=>{$c(id).checked=t[k]!==false;});
+  CS.elements=(t.elements&&typeof t.elements==='object')?t.elements:{};if(CS.editor)CS.editor.setElements(CS.elements,true);
+  set('csSigInk',t.signature_ink||'navy');$c('csShowSigLine').checked=t.show_sig_line!==false;
+  $c('csSig2Name').textContent=p?.has_signature2?'2nd signature saved · choose a file to replace':'Upload 2nd signature';$c('csSignature2').value='';
   CS.tpl=t.template||'wave';CS.hasRef=!!p?.has_reference;CS.pickedRef=null;$c('csReference').value='';
   $c('csRefName').textContent=CS.hasRef?'Artwork saved · choose a file to replace':'Choose PDF / PNG / JPG';$c('csRefTag').textContent='';
   $c('csRefHint').textContent=CS.hasRef?'Your artwork is saved. Select the “Your artwork” card above to use it.':'';
@@ -844,7 +858,7 @@ async function loadCertificateProfile(){
   try{
     if(!CS.ready){
       const [meta,p]=await Promise.all([API.get('/api/internships/certificate-templates'),API.get('/api/internships/certificate-profile')]);
-      CS.templates=meta.templates;CS.defaults=meta.defaults;
+      CS.templates=meta.templates;CS.defaults=meta.defaults;CS.elementCatalog=meta.elements||[];
       $c('csChips').innerHTML=(meta.placeholders||CS_PLACEHOLDERS).map(x=>`<button type="button" class="cs-chip" onclick="csInsert('${x}')">${x}</button>`).join('');
       csApplyProfile(p);CS.ready=true;
     }
