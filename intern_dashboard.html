@@ -467,23 +467,15 @@ async function loadAssessments() {
   paint('assessments', [rows, joined], () => !rows.length ? empty('fa-clipboard-check', 'No assessments assigned yet', 'Published assessments for your internship will appear here.') :
     `<div class="stack">${roNote()}${rows.map(a => {
       const r = a.latest_result, sc = r && r.score !== null && r.score !== undefined ? ` · ${r.score}/${r.max_score}` : '';
+      const label = a.in_progress ? 'Resume assessment' : a.retake ? 'Retake assessment' : 'Take assessment';
       return `<article class="card item"><div class="top-r"><div><h4>${esc(a.title)}</h4>${a.description ? `<p class="sm muted pre" style="margin-top:4px">${esc(a.description)}</p>` : ''}</div><div class="row">${a.due_at ? dueChip(a.due_at, new Date(a.due_at) < Date.now()) : ''}${r ? chip(r.status + sc, (r.status === 'graded' ? 'ok' : 'info') + ' cap', r.status === 'graded' ? 'fa-circle-check' : 'fa-hourglass-half') : chip('Not attempted', '', 'fa-circle')}</div></div>
+      <div class="row" style="margin-top:10px">${chip(a.question_count + ' questions', '', 'fa-list')}${a.duration_minutes ? chip(a.duration_minutes + ' minutes', 'warn', 'fa-stopwatch') : ''}${a.proctored ? chip('Proctored', 'pri', 'fa-video') : ''}</div>
       ${r && r.feedback ? `<div class="callout"><b>Feedback:</b> <span class="pre">${esc(r.feedback)}</span></div>` : ''}
-      ${readOnly() ? '' : `<details class="acc" style="margin-top:14px" ${r ? '' : 'open'}><summary><span class="btn btn-g btn-sm"><i class="fas fa-pen"></i> ${r ? 'Retake assessment' : 'Take assessment'} <i class="fas fa-chevron-down"></i></span></summary>
-        <form data-asm="${a.id}">${a.questions.map((q, i) => `<div class="q"><div class="q-t"><span class="q-n">${i + 1}</span><div>${esc(q.prompt)}<small>${q.points} point${q.points == 1 ? '' : 's'}</small></div></div>
-          ${q.type === 'mcq' ? `<div class="opts">${(q.options || []).map(o => `<label class="opt"><input type="radio" name="q${q.id}" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</div>` : `<textarea class="inp" name="q${q.id}" rows="3" placeholder="Type your answer…" required></textarea>`}</div>`).join('')}
-          <button class="btn btn-p" type="submit"><i class="fas fa-paper-plane"></i> Submit assessment</button></form></details>`}</article>`;
+      ${a.can_start && !readOnly() ? `<a class="btn btn-p btn-sm" style="margin-top:14px" href="/intern_assessment.html?id=${a.id}"><i class="fas fa-pen"></i> ${label}</a>` : ''}</article>`;
     }).join('')}</div>`);
 }
-async function submitAssessment(form) {
-  const id = +form.dataset.asm, answers = {};
-  form.querySelectorAll('[name^="q"]').forEach(el => { if ((el.type === 'radio' && el.checked) || el.tagName === 'TEXTAREA') answers[el.name.slice(1)] = el.value; });
-  await busy(form.querySelector('[type=submit]'), async () => {
-    const r = await iReq('POST', `/api/intern/assessments/${id}/submit`, { answers });
-    toast(r.status === 'graded' ? `Assessment submitted. Score ${r.score}/${r.max_score}` : 'Assessment submitted for HR review');
-    bust(A.asm, A.prog); rendered.assessments = rendered.home = null; refresh();
-  });
-}
+// Scheduled assessments appear on their own, without reloading the page.
+setInterval(() => { if (typeof cur !== 'undefined' && cur === 'assessments' && !document.hidden) { bust(A.asm); runSection('assessments'); } }, 20000);
 
 // ───────────── Attendance ─────────────
 async function loadAttendance() {
@@ -589,7 +581,6 @@ $('viewModal').addEventListener('click', e => { if (e.target === $('viewModal'))
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('viewModal').classList.contains('on')) closeViewer(); else closeDrawer(); } });
 document.addEventListener('submit', e => {
   if (e.target.id === 'pwForm') { e.preventDefault(); changePassword(); }
-  else if (e.target.dataset.asm) { e.preventDefault(); submitAssessment(e.target); }
 });
 $('newPw').addEventListener('input', pwFeedback); $('newPw2').addEventListener('input', pwFeedback);
 document.addEventListener('change', e => {
