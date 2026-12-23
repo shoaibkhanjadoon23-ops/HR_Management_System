@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Calendar - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
+<style>
+  .cal-shell { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; align-items:start; }
+  .cal-side .card + .card { margin-top:16px; }
+  .cal-upcoming { display:flex; flex-direction:column; }
+  .cal-up { display:flex; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line-2); }
+  .cal-up:last-child { border-bottom:0; }
+  .cal-up .date { width:42px; flex:none; text-align:center; border-radius:9px; background:var(--surface-2); padding:4px 0; }
+  .cal-up .date b { display:block; font-size:15px; color:var(--ink); line-height:1.1; }
+  .cal-up .date small { font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+  .cal-up .body { min-width:0; }
+  .cal-up .body b { display:block; font-size:12.5px; color:var(--ink); }
+  .cal-up .body small { font-size:11px; color:var(--muted); }
+  .cal-filters { display:flex; gap:8px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line-2); }
+  .cal-toggle { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:99px; border:1px solid var(--line); background:var(--surface); font-size:11.5px; font-weight:650; color:var(--muted); cursor:pointer; transition:all .15s; }
+  .cal-toggle .dot { width:8px; height:8px; border-radius:3px; }
+  .cal-toggle[aria-pressed="false"] { opacity:.45; }
+  .cal-toggle:hover { border-color:var(--brand-300); }
+  .cal-empty-drawer { padding:24px; text-align:center; color:var(--muted); font-size:13px; }
+  @media (max-width:980px) { .cal-shell { grid-template-columns:minmax(0,1fr); } }
+</style>
+</head>
+<body class="page-calendar">
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section"><div class="nav-section-title">Overview</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+      <a href="/reports.html" class="nav-item" data-path="/reports"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a>
+      <a href="/calendar.html" class="nav-item active" data-path="/calendar"><i class="fas fa-calendar-days"></i><span>Team Calendar</span></a>
+    </div>
+    <div class="nav-section"><div class="nav-section-title">People</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i><span>Employees</span></a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i><span>Leave</span></a>
+      <a href="/attendance.html" class="nav-item" data-path="/attendance"><i class="fas fa-fingerprint"></i><span>Attendance &amp; Time</span></a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+
+<div class="main-content">
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation"><i class="fas fa-bars"></i></button>
+      <div class="header-title">
+        <h2>Team Calendar</h2>
+        <p>Leave, holidays and work anniversaries</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" title="Notifications" aria-label="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Profile" aria-label="Profile"><i class="fas fa-user-circle"></i></button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <section class="ui-hero" style="margin-bottom:20px">
+      <div>
+        <div class="ui-eyebrow"><i class="fas fa-calendar-days"></i> Team calendar</div>
+        <h1 id="calHeroTitle">Leave, holidays and milestones</h1>
+        <p id="calHeroSub">Everything that affects who is available, in one month view.</p>
+        <div class="ui-hero-meta">
+          <div><b id="heroLeave">–</b>On leave</div>
+          <div><b id="heroPending">–</b>Awaiting approval</div>
+          <div><b id="heroHolidays">–</b>Holidays</div>
+          <div><b id="heroAnniv">–</b>Anniversaries</div>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn btn-light" id="btnToday"><i class="fas fa-location-crosshairs"></i> Today</button>
+        <a class="btn btn-ghost" href="/leave.html"><i class="fas fa-umbrella-beach"></i> Leave inbox</a>
+      </div>
+    </section>
+
+    <div class="cal-shell">
+      <section class="card">
+        <div class="ui-cal-head">
+          <div class="ui-row gap-2">
+            <button class="btn btn-secondary btn-icon" id="prevMonth" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+            <button class="btn btn-secondary btn-icon" id="nextMonth" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
+            <div class="ui-cal-title" id="calTitle">–</div>
+          </div>
+          <div class="ui-row gap-2">
+            <select id="deptFilter" aria-label="Filter by department" style="min-height:36px;font-size:12.5px;min-width:150px">
+              <option value="">All departments</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" id="downloadBtn"><i class="fas fa-download"></i> CSV</button>
+          </div>
+        </div>
+        <div class="cal-filters" id="calFilters">
+          <button type="button" class="cal-toggle" data-type="leave" aria-pressed="true"><i class="dot" style="background:#3b82f6"></i> Approved leave</button>
+          <button type="button" class="cal-toggle" data-type="pending" aria-pressed="true"><i class="dot" style="background:#f59e0b"></i> Pending</button>
+          <button type="button" class="cal-toggle" data-type="holiday" aria-pressed="true"><i class="dot" style="background:#f43f5e"></i> Holidays</button>
+          <button type="button" class="cal-toggle" data-type="anniv" aria-pressed="true"><i class="dot" style="background:#8b5cf6"></i> Anniversaries</button>
+        </div>
+        <div class="ui-cal-grid" id="calDow"></div>
+        <div class="ui-cal-grid" id="calGrid" style="min-height:420px"></div>
+        <div class="ui-cal-legend">
+          <span><i style="background:#3b82f6"></i> Approved leave</span>
+          <span><i style="background:#f59e0b"></i> Pending request</span>
+          <span><i style="background:#f43f5e"></i> Public holiday</span>
+          <span><i style="background:#8b5cf6"></i> Work anniversary</span>
+        </div>
+      </section>
+
+      <aside class="cal-side">
+        <section class="card">
+          <div class="card-header"><h3><i class="fas fa-arrow-right-long"></i> Coming up</h3><span class="chip" id="upCount">–</span></div>
+          <div class="card-body" style="padding:8px 16px 14px">
+            <div class="cal-upcoming" id="upcomingList"><div class="cal-empty-drawer">Loading…</div></div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h3><i class="fas fa-mug-hot"></i> Out today</h3></div>
+          <div class="card-body" style="padding:12px 16px" id="outToday"><div class="cal-empty-drawer">Loading…</div></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- Day detail -->
+<div class="modal-overlay" id="dayModal" style="display:none">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h3><i class="fas fa-calendar-day"></i> <span id="dayModalTitle">Day</span></h3>
+      <button class="modal-close" onclick="closeModal('dayModal')" aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" id="dayModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('dayModal')">Close</button>
+      <a class="btn btn-primary" href="/leave.html"><i class="fas fa-umbrella-beach"></i> Open leave</a>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/hrpro-ui.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+
+const CAL = {
+  year: new Date().getFullYear(),
+  month: new Date().getMonth(),           // 0-11
+  leaves: [],
+  holidays: {},
+  employees: [],
+  dept: '',
+  types: { leave: true, pending: true, holiday: true, anniv: true },
+  eventsByDay: {}
+};
+
+const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parseISO(s) { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+function daysBetween(a, b) { return Math.round((a - b) / 86400000); }
+
+document.getElementById('calDow').innerHTML = DOW.map(d => `<div class="ui-cal-dow">${d}</div>`).join('');
+
+/* ── data ─────────────────────────────────────────────────────────── */
+async function loadLeaves() {
+  try {
+    CAL.leaves = await API.get('/api/leave/requests') || [];
+  } catch (e) {
+    CAL.leaves = [];
+    showToast('Leave data unavailable: ' + e.message, 'warning', 3600);
+  }
+}
+
+async function loadHolidays(year) {
+  if (CAL.holidays[year]) return CAL.holidays[year];
+  try {
+    const rows = await API.get('/api/leave/holidays?year=' + year) || [];
+    const map = {};
+    rows.forEach(h => { map[String(h.date).slice(0, 10)] = h.name; });
+    CAL.holidays[year] = map;
+    return map;
+  } catch (e) {
+    CAL.holidays[year] = {};
+    return {};
+  }
+}
+
+async function loadEmployees() {
+  try {
+    CAL.employees = await API.get('/api/employees') || [];
+    const depts = Array.from(new Set(CAL.employees.map(e => e.department).filter(Boolean))).sort();
+    document.getElementById('deptFilter').innerHTML = '<option value="">All departments</option>' +
+      depts.map(d => `<option value="${HRUI.esc(d)}">${HRUI.esc(d)}</option>`).join('');
+  } catch (e) { CAL.employees = []; }
+}
+
+/* ── build events ─────────────────────────────────────────────────── */
+function buildEvents() {
+  const byDay = {};
+  const push = (dateKey, ev) => { (byDay[dateKey] = byDay[dateKey] || []).push(ev); };
+
+  CAL.leaves.forEach(r => {
+    if (r.status !== 'approved' && r.status !== 'pending') return;
+    if (CAL.dept && (r.employee || {}).department !== CAL.dept) return;
+    const start = parseISO(r.start_date), end = parseISO(r.end_date);
+    if (!start || !end) return;
+    const type = r.status === 'approved' ? 'leave' : 'pending';
+    if (!CAL.types[type]) return;
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      if (d.getFullYear() !== CAL.year || d.getMonth() !== CAL.month) continue;
+      push(iso(d), {
+        type: type,
+        label: (r.employee || {}).full_name || 'Employee',
+        meta: (r.leave_type || 'leave').replace(/_/g, ' ') + ' · ' + r.status,
+        days: r.days
+      });
+    }
+  });
+
+  if (CAL.types.holiday) {
+    const map = CAL.holidays[CAL.year] || {};
+    Object.keys(map).forEach(k => {
+      const d = parseISO(k);
+      if (d && d.getMonth() === CAL.month) push(k, { type: 'holiday', label: map[k], meta: 'Public holiday' });
+    });
+  }
+
+  if (CAL.types.anniv) {
+    CAL.employees.forEach(e => {
+      if (CAL.dept && e.department !== CAL.dept) return;
+      const j = parseISO(e.joining_date);
+      if (!j) return;
+      const years = CAL.year - j.getFullYear();
+      if (years < 1 || j.getMonth() !== CAL.month) return;
+      const d = new Date(CAL.year, j.getMonth(), j.getDate());
+      push(iso(d), {
+        type: 'anniv',
+        label: e.full_name,
+        meta: years + (years === 1 ? ' year' : ' years') + ' at the company',
+        years: years
+      });
+    });
+  }
+  CAL.eventsByDay = byDay;
+}
+
+/* ── render ───────────────────────────────────────────────────────── */
+function renderGrid() {
+  buildEvents();
+  const first = new Date(CAL.year, CAL.month, 1);
+  const startOffset = (first.getDay() + 6) % 7;          // Monday-first
+  const daysInMonth = new Date(CAL.year, CAL.month + 1, 0).getDate();
+  const prevDays = new Date(CAL.year, CAL.month, 0).getDate();
+  const today = new Date();
+  const todayKey = iso(today);
+  const cells = [];
+  const total = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < total; i++) {
+    let dayNum, cellDate, out = false;
+    if (i < startOffset) {
+      dayNum = prevDays - (startOffset - 1 - i);
+      cellDate = new Date(CAL.year, CAL.month - 1, dayNum); out = true;
+    } else if (i >= startOffset + daysInMonth) {
+      dayNum = i - (startOffset + daysInMonth) + 1;
+      cellDate = new Date(CAL.year, CAL.month + 1, dayNum); out = true;
+    } else {
+      dayNum = i - startOffset + 1;
+      cellDate = new Date(CAL.year, CAL.month, dayNum);
+    }
+    const key = iso(cellDate);
+    const events = out ? [] : (CAL.eventsByDay[key] || []);
+    const holiday = (CAL.holidays[CAL.year] || {})[key];
+    const shown = events.slice(0, 3);
+    const dow = (i % 7);
+    cells.push(`<div class="ui-cal-day ${out ? 'out' : ''} ${key === todayKey ? 'today' : ''} ${(dow === 5 || dow === 6) && !out ? 'weekend' : ''} ${events.length && out === false ? 'has-ev' : ''}" data-day="${key}">
+      <div class="d"><span>${dayNum}</span>${holiday ? '<i class="fas fa-flag hol" title="' + HRUI.esc(holiday) + '"></i>' : ''}</div>
+      ${shown.map(ev => `<span class="ui-cal-ev ${ev.type}" title="${HRUI.esc(ev.label)}">${HRUI.esc(String(ev.label).split(' ')[0])}${String(ev.label).split(' ').length > 1 ? ' ' + String(ev.label).split(' ').slice(1).map(w => w[0] + '.').join('') : ''}</span>`).join('')}
+      ${events.length > 3 ? `<span class="ui-cal-more">+${events.length - 3} more</span>` : ''}
+    </div>`);
+  }
+  document.getElementById('calGrid').innerHTML = cells.join('');
+  document.getElementById('calTitle').textContent = new Date(CAL.year, CAL.month, 1)
+    .toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  document.getElementById('calHeroTitle').textContent =
+    new Date(CAL.year, CAL.month, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+  // hero counters (month scoped)
+  let leaveCount = 0, pendingCount = 0, annivCount = 0;
+  Object.values(CAL.eventsByDay).forEach(list => list.forEach(ev => {
+    if (ev.type === 'leave') leaveCount++;
+    else if (ev.type === 'pending') pendingCount++;
+    else if (ev.type === 'anniv') annivCount++;
+  }));
+  const holCount = Object.keys(CAL.holidays[CAL.year] || {}).filter(k => {
+    const d = parseISO(k); return d && d.getMonth() === CAL.month;
+  }).length;
+  setText('heroLeave', leaveCount);
+  setText('heroPending', pendingCount);
+  setText('heroHolidays', holCount);
+  setText('heroAnniv', annivCount);
+
+  renderUpcoming();
+  renderOutToday();
+}
+
+function renderUpcoming() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const items = [];
+  CAL.leaves.forEach(r => {
+    if (r.status !== 'approved') return;
+    if (CAL.dept && (r.employee || {}).department !== CAL.dept) return;
+    const start = parseISO(r.start_date);
+    if (!start) return;
+    if (start < today) return;
+    items.push({ date: start, title: (r.employee || {}).full_name || 'Employee', sub: (r.leave_type || 'leave').replace(/_/g, ' ') + ' · ' + r.days + ' day(s)', type: 'leave' });
+  });
+  Object.entries(CAL.holidays[CAL.year] || {}).forEach(([k, name]) => {
+    const d = parseISO(k); if (!d || d < today) return;
+    items.push({ date: d, title: name, sub: 'Holiday', type: 'holiday' });
+  });
+  CAL.employees.forEach(e => {
+    const j = parseISO(e.joining_date); if (!j) return;
+    const d = new Date(today.getFullYear(), j.getMonth(), j.getDate());
+    if (d < today) d.setFullYear(d.getFullYear() + 1);
+    const years = d.getFullYear() - j.getFullYear();
+    if (years < 1) return;
+    items.push({ date: d, title: e.full_name, sub: years + '-year anniversary', type: 'anniv' });
+  });
+  items.sort((a, b) => a.date - b.date);
+  const top = items.slice(0, 6);
+  setText('upCount', items.length);
+  document.getElementById('upcomingList').innerHTML = top.length ? top.map(it => `
+    <div class="cal-up">
+      <div class="date"><b>${it.date.getDate()}</b><small>${it.date.toLocaleDateString(undefined, { month: 'short' })}</small></div>
+      <div class="body"><b>${HRUI.esc(it.title)}</b><small>${HRUI.esc(it.sub)}</small></div>
+    </div>`).join('') : '<div class="cal-empty-drawer">Nothing scheduled ahead.</div>';
+}
+
+function renderOutToday() {
+  const key = iso(new Date());
+  const list = (CAL.eventsByDay[key] || []).filter(e => e.type === 'leave');
+  document.getElementById('outToday').innerHTML = list.length
+    ? list.map(e => `<div class="ui-row" style="padding:6px 0;gap:8px">
+        <div class="ui-avatar sm ${HRUI.colorClass(e.label)}">${HRUI.esc(HRUI.initials(e.label))}</div>
+        <div style="min-width:0"><b class="text-sm ui-truncate" style="display:block">${HRUI.esc(e.label)}</b><small class="text-xs muted">${HRUI.esc(e.meta)}</small></div>
+      </div>`).join('')
+    : '<div class="cal-empty-drawer">Everyone is available today.</div>';
+}
+
+/* ── day drawer ──────────────────────────────────────────────────── */
+document.getElementById('calGrid').addEventListener('click', e => {
+  const cell = e.target.closest('.ui-cal-day');
+  if (!cell) return;
+  const key = cell.dataset.day;
+  const events = CAL.eventsByDay[key] || [];
+  const d = parseISO(key);
+  setText('dayModalTitle', d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+  const body = document.getElementById('dayModalBody');
+  body.innerHTML = events.length ? events.map(ev => `
+    <div class="ui-row" style="gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2)">
+      <span class="ui-cal-ev ${ev.type}" style="flex:none;padding:4px 8px">${ev.type === 'anniv' ? '🎉' : ev.type === 'holiday' ? '🏖' : ev.type === 'pending' ? '⏳' : '🌴'}</span>
+      <div style="min-width:0"><b class="text-sm">${HRUI.esc(ev.label)}</b><div class="text-xs muted">${HRUI.esc(ev.meta || '')}</div></div>
+    </div>`).join('') : '<div class="cal-empty-drawer">Nothing scheduled on this day.</div>';
+  openModal('dayModal');
+});
+
+/* ── controls ────────────────────────────────────────────────────── */
+document.getElementById('prevMonth').addEventListener('click', () => {
+  CAL.month--; if (CAL.month < 0) { CAL.month = 11; CAL.year--; ensureYear(); }
+  renderGrid();
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  CAL.month++; if (CAL.month > 11) { CAL.month = 0; CAL.year++; ensureYear(); }
+  renderGrid();
+});
+document.getElementById('btnToday').addEventListener('click', () => {
+  CAL.year = new Date().getFullYear(); CAL.month = new Date().getMonth();
+  ensureYear(); renderGrid();
+});
+document.getElementById('deptFilter').addEventListener('change', e => { CAL.dept = e.target.value; renderGrid(); });
+document.getElementById('calFilters').addEventListener('click', e => {
+  const btn = e.target.closest('.cal-toggle');
+  if (!btn) return;
+  const type = btn.dataset.type;
+  CAL.types[type] = !CAL.types[type];
+  btn.setAttribute('aria-pressed', CAL.types[type] ? 'true' : 'false');
+  renderGrid();
+});
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const rows = [['Date', 'Type', 'Who / what', 'Details']];
+  Object.keys(CAL.eventsByDay).sort().forEach(k => {
+    CAL.eventsByDay[k].forEach(ev => rows.push([k, ev.type, ev.label, ev.meta || '']));
+  });
+  if (rows.length === 1) { showToast('Nothing to export for this month', 'warning'); return; }
+  HRUI.exportCsv('team-calendar-' + CAL.year + '-' + String(CAL.month + 1).padStart(2, '0') + '.csv', rows);
+});
+
+function ensureYear() {
+  return loadHolidays(CAL.year).then(() => renderGrid());
+}
+
+/* ── boot ─────────────────────────────────────────────────────────── */
+(async function () {
+  await Promise.all([loadLeaves(), loadEmployees(), loadHolidays(CAL.year)]);
+  renderGrid();
+})();
+</script>
+</body>
+</html>
