@@ -211,8 +211,11 @@ textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;back
           <tr><td>${fmtDate(r.created_at)}</td><td>${esc(r.actor || '—')}</td>
           <td><b>${esc(String(r.action || '').replace(/_/g, ' '))}</b></td><td>${esc(r.entity_type || '—')}</td></tr>`),
           'No activity recorded yet.');
+      } else if (mod.table) {
+        const d = await api('/api/workspace/module/' + key);
+        html = tableHtml(mod.label, d.headers, d.rows.map(r => `<tr>${r.map(v => `<td>${esc(v == null || v === '' ? '—' : v)}</td>`).join('')}</tr>`), 'Nothing here yet.');
       } else {
-        html = '<div class="card-body"><div class="empty-state"><i class="fas fa-tools"></i><p>This module opens in the HR workspace.</p></div></div>';
+        html = '<div class="card-body"><div class="empty-state"><p>This module is not available yet.</p></div></div>';
       }
       panel.innerHTML = html;
     } catch (e) {
