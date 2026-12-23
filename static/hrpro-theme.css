@@ -1047,6 +1047,20 @@ html[data-theme="dark"] #notifPanel { background: var(--surface) !important; bor
    labelled table cards instead of sideways scrolling, and full-width controls.
    ════════════════════════════════════════════════════════════════════════════ */
 .ui-back-btn { display: none; }
+/* Tablets: the sidebar becomes a drawer so content gets the full width. */
+@media (max-width: 1080px) {
+  .sidebar { transform: translateX(-100%); box-shadow: none; }
+  .sidebar.open { transform: none; }
+  .main-content { margin-left: 0; }
+  body.sidebar-collapsed .sidebar { transform: translateX(-100%); }
+  .sidebar-overlay { display: block; pointer-events: none; }
+  body.sidebar-open .sidebar-overlay { opacity: 1; pointer-events: auto; }
+  body.sidebar-open { overflow: hidden; }
+  .ui-grid.c4, .ui-grid.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-content { padding: 22px 20px 46px; }
+}
+
 @media (max-width: 768px) {
   .ui-back-btn { display: inline-flex; }
   .header { position: sticky; }
@@ -1066,7 +1080,8 @@ html[data-theme="dark"] #notifPanel { background: var(--surface) !important; bor
   /* KPI tiles: two per row, tighter type */
   .ui-grid.c3, .ui-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .ui-kpi { padding: 13px 14px; gap: 6px; border-radius: 15px; }
-  .ui-kpi-val { font-size: 22px; }
+  .ui-kpi-val { font-size: 22px; overflow-wrap: anywhere; }
+  #kPayroll { font-size: 16px !important; letter-spacing: -.02em; }
   .ui-kpi-sub { font-size: 10.5px; line-height: 1.35; }
   .ui-kpi .label { font-size: 9.5px; letter-spacing: .05em; }
 
@@ -1126,6 +1141,51 @@ html[data-theme="dark"] #notifPanel { background: var(--surface) !important; bor
   .table-card td .progress-bar { margin-top: 6px; }
   .ui-table-shell .table-wrapper { border-radius: var(--r-md); }
   .ui-table-empty { padding: 18px; }
+}
+
+/* Inline grid-template-columns in page markup beats any class rule, so the
+   phone/tablet layout has to neutralise those declarations directly. */
+@media (max-width: 900px) {
+  [style*="grid-template-columns:minmax(0"],
+  [style*="grid-template-columns: minmax(0"],
+  [style*="grid-template-columns:1fr 1fr"],
+  [style*="grid-template-columns: 1fr 1fr"],
+  [style*="grid-template-columns:repeat(2"],
+  [style*="grid-template-columns: repeat(2"],
+  [style*="grid-template-columns:repeat(3"],
+  [style*="grid-template-columns: repeat(3"],
+  [style*="grid-template-columns:repeat(4"],
+  [style*="grid-template-columns: repeat(4"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  /* the chart + donut row and the two-card footer rows stack */
+  #chartRow { min-width: 0; }
+
+  /* one-row header: back, menu, title on the left; three round buttons right */
+  .header { flex-wrap: nowrap; align-items: center; }
+  .header > div:first-child { flex: 1 1 auto; min-width: 0; gap: 8px !important; }
+  .header-actions { flex: 0 0 auto; gap: 6px; flex-wrap: nowrap; }
+  .header-actions .header-btn, .header-actions .ui-theme-toggle, .ui-user-menu .ui-avatar {
+    width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  }
+  .ui-header-search { display: none !important; }
+  .ui-back-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
+  .sidebar-toggle { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
+
+  /* four live counters stay 2×2 */
+  .ui-live-counts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  /* donut card and its legend stop overflowing */
+  .chart-container { height: 210px !important; }
+  .page-dashboard #statusChart, #repDonut { width: 100% !important; max-width: 190px; margin: 0 auto; }
+  .ui-legend { gap: 6px 12px; font-size: 11px; }
+  .ui-legend span { white-space: nowrap; }
+}
+
+@media (max-width: 480px) {
+  /* theme switch lives in the account menu on the smallest screens */
+  .header-actions .ui-theme-toggle { display: none; }
+  .header-title h2 { font-size: 14.5px; }
 }
 
 @media (max-width: 420px) {
@@ -1265,4 +1325,15 @@ html[data-theme="dark"] .hm-launch i { background: var(--surface-2); color: var(
   .hm-card { padding: 15px; border-radius: 16px; }
   .hm-tabs button { padding: 8px 11px; font-size: 12px; }
   .hm-hero h1 { font-size: 21px; }
+}
+
+/* Segmented control used by the merged access flow */
+.hm-seg { display: inline-flex; padding: 4px; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; max-width: 100%; overflow-x: auto; }
+.hm-seg button { border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; padding: 8px 14px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+.hm-seg button:hover { color: var(--ink); }
+.hm-seg button.active { background: var(--surface); color: var(--brand-600); box-shadow: var(--shadow-1); }
+.hm-field select[size] { min-height: 132px; }
+@media (max-width: 560px) {
+  .hm-seg { width: 100%; }
+  .hm-seg button { flex: 1 1 0; padding: 8px 10px; font-size: 12px; }
 }
