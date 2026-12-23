@@ -9,48 +9,25 @@
 <script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <link rel="stylesheet" href="/static/hrpro-theme.css">
 <style>
-  body { min-height: 100vh; }
-  .ws-shell { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
-  .ws-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
-  .ws-brand { display: flex; align-items: center; gap: 12px; }
-  .ws-brand .mark { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; font-size: 17px; background-image: var(--gradient); box-shadow: 0 8px 20px rgba(91,91,214,.35); }
-  .ws-brand b { font-size: 17px; color: var(--ink); letter-spacing: -.02em; }
-  .ws-brand span { color: var(--brand-600); }
-  .ws-brand small { display: block; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .ws-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .ws-hero { padding: 24px 26px; border-radius: 22px; color: #fff; background-image: var(--gradient-ink); box-shadow: 0 16px 40px rgba(38,30,96,.24); position: relative; overflow: hidden; }
-  .ws-hero::after { content:""; position:absolute; width:260px; height:260px; right:-60px; top:-140px; border-radius:50%; background: rgba(255,255,255,.08); }
-  .ws-hero h1 { color:#fff; font-size: clamp(22px, 2.6vw, 30px); letter-spacing:-.03em; }
-  .ws-hero p { color: rgba(240,241,255,.78); font-size: 13px; margin-top: 6px; }
-  .ws-roles { display:flex; gap:7px; flex-wrap:wrap; margin-top: 14px; }
-  .ws-roles span { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); color: #eef; }
-  .ws-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 18px 0; }
-  .ws-mod { display: flex; align-items: center; gap: 12px; padding: 15px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-1); cursor: pointer; text-align: left; transition: transform .16s ease, box-shadow .16s ease, border-color .16s; }
-  .ws-mod:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--brand-300); }
-  .ws-mod.active { border-color: var(--brand-500); box-shadow: 0 0 0 3px rgba(91,91,214,.14); }
-  .ws-mod i { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 15px; background: var(--brand-soft); color: var(--brand-600); }
-  .ws-mod b { display: block; font-size: 13px; color: var(--ink); }
-  .ws-mod small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-  .ws-panel { min-height: 160px; }
-  .ws-panel-head { display:flex; align-items:center; justify-content:space-between; gap: 10px; flex-wrap: wrap; }
-  .ws-stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
-  .ws-stat div { padding: 13px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
-  .ws-stat b { display: block; font-size: 22px; color: var(--ink); letter-spacing: -.03em; }
-  .ws-stat small { font-size: 11px; color: var(--muted); }
-  .ws-foot { margin-top: 22px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-  @media (max-width: 640px) {
-    .ws-shell { padding: 16px 12px 44px; }
-    .ws-hero { padding: 20px; border-radius: 18px; }
-    .ws-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-    .ws-mod { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
-    .ws-mod i { width: 34px; height: 34px; font-size: 13px; }
-    .ws-mod b { font-size: 12px; }
-    .ws-mod small { font-size: 10.5px; }
-    .ws-actions { width: 100%; }
-    .ws-actions .btn { flex: 0 1 auto; }
-    #backBtn { flex: 1 1 auto; }
-    #themeBtn { display: none; }
-  }
+:root{--p:#4f46e5;--soft:#eef0ff;--bg:#f6f7fb;--card:#fff;--ink:#1f2240;--mut:#6f748f;--line:#e6e8f2}
+[data-theme=dark]{--soft:#2b2d55;--bg:#12131f;--card:#1b1d2e;--ink:#eceefb;--mut:#a3a8c6;--line:#2d3048}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.ws-shell{max-width:1150px;margin:auto;padding:16px}.ws-top,.ws-actions,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ws-top{justify-content:space-between}
+.ws-brand b{font-size:19px}.ws-brand span{color:var(--p)}.ws-brand .mark{display:none}.ws-brand small{display:block;color:var(--mut)}
+.btn,button,select,textarea{font:inherit;color:var(--ink)}.btn{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;text-decoration:none;font-weight:600;cursor:pointer}
+.btn-p{background:var(--p);border-color:var(--p);color:#fff}.danger{color:#dc2626}
+.ws-hero{padding:18px 0 6px}.ws-hero h1{margin:0;font-size:22px}.ws-hero p{margin:4px 0;color:var(--mut)}.ws-roles span{display:inline-block;background:var(--soft);color:var(--p);border-radius:99px;padding:3px 10px;margin-right:6px;font-size:12px}
+.ws-grid{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.ws-mod{display:flex;gap:9px;align-items:center;white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;cursor:pointer}.ws-mod small{display:none}.ws-mod.active{background:var(--p);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.card-header{padding:10px 16px;border-bottom:1px solid var(--line)}.card-header h3{margin:0;font-size:15px}.card-body{padding:16px}
+.table-wrapper{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+.empty-state{text-align:center;color:var(--mut);padding:28px}.badge{background:var(--soft);border-radius:99px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.desk{display:grid;grid-template-columns:320px minmax(0,1fr)}.list{border-right:1px solid var(--line);max-height:620px;overflow:auto}
+.tk{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px;cursor:pointer}.tk.on{background:var(--soft)}.tk small{display:block;color:var(--mut)}
+.bubble{background:var(--bg);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.bubble.mine{background:var(--soft)}.bubble small{display:block;color:var(--mut)}
+textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--card);max-width:100%}textarea{width:100%;min-height:80px;margin:8px 0}
+.ws-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.ws-stat div{border:1px solid var(--line);border-radius:12px;padding:14px}.ws-stat b{display:block;font-size:24px}
+.ws-foot{color:var(--mut);font-size:12px;padding:16px 0}
+@media(max-width:760px){.desk{display:block}.list{border:0;max-height:300px;border-bottom:1px solid var(--line)}}
 </style>
 </head>
 <body style="background:var(--bg)">
@@ -95,8 +72,9 @@
 (function () {
   'use strict';
   const BASE = 'https://hrhiringpro-hrpro.hf.space';
-  const token = localStorage.getItem('emp_token') || localStorage.getItem('intern_token');
-  const isIntern = !!localStorage.getItem('intern_token');
+  // Roles belong to employees, so this page always uses the employee sign-in.
+  const token = localStorage.getItem('emp_token');
+  const isIntern = !token && !!localStorage.getItem('intern_token');
   const $ = s => document.querySelector(s);
 
   if (!token) {
@@ -104,8 +82,8 @@
     return;
   }
 
-  async function api(path) {
-    const res = await fetch(BASE + path, { headers: { Authorization: 'Bearer ' + token } });
+  async function api(path, opts = {}) {
+    const res = await fetch(BASE + path, { ...opts, headers: { Authorization: 'Bearer ' + token, ...opts.headers } });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
       localStorage.removeItem('emp_token'); localStorage.removeItem('intern_token');
@@ -157,6 +135,39 @@
     });
   }
 
+  // ── Support desk: read, reply, forward, close and delete in place ──
+  async function supportDesk(panel, open) {
+    const rows = (await api('/api/hrms/support/tickets')).filter(t => t.can_handle);
+    panel.innerHTML = `<div class="desk"><div class="list">${rows.map(t => `<button class="tk" data-id="${t.id}"><b>${esc(t.subject)}</b><small>${esc(t.requester_name)} · ${esc(t.status.replace(/_/g, ' '))}${t.assigned_to ? ' · with ' + esc(t.assigned_to) : ''}</small></button>`).join('') || '<div class="empty-state">No tickets to handle.</div>'}</div><div class="card-body" id="conv"><div class="empty-state">Select a ticket to answer it.</div></div></div>`;
+    panel.querySelectorAll('.tk').forEach(b => b.onclick = () => openTicket(panel, rows.find(t => t.id == b.dataset.id)));
+    const again = rows.find(t => t.id === open);
+    if (again) await openTicket(panel, again);
+  }
+  async function openTicket(panel, t) {
+    const url = '/api/hrms/support/tickets/' + t.id;
+    panel.querySelectorAll('.tk').forEach(b => b.classList.toggle('on', b.dataset.id == t.id));
+    const [msgs, people] = await Promise.all([api(url + '/messages'), api('/api/hrms/directory')]);
+    const box = panel.querySelector('#conv');
+    const states = ['open', 'in_progress', 'waiting_for_user', 'resolved', 'closed'];
+    box.innerHTML = `<b>${esc(t.subject)}</b><br><small>${esc(t.ticket_number)} · ${esc(t.requester_name)} · ${esc(t.priority)}</small>
+      ${msgs.map(m => `<div class="bubble ${m.sender_name === ACCESS.person ? 'mine' : ''}"><small>${esc(m.sender_name)} · ${new Date(m.created_at).toLocaleString()}</small>${esc(m.message)}${m.attachment_name ? `<br><a href="#" data-file="${m.id}">${esc(m.attachment_name)}</a>` : ''}</div>`).join('')}
+      <textarea id="reply" placeholder="Write a reply"></textarea>
+      <div class="row"><button class="btn btn-p" id="send">Send reply</button><select id="state" aria-label="Status">${states.map(v => `<option value="${v}" ${v === t.status ? 'selected' : ''}>${v.replace(/_/g, ' ')}</option>`).join('')}</select></div>
+      <div class="row" style="margin-top:10px"><select id="to" aria-label="Forward to">${people.filter(p => p.person_type !== 'intern').map(p => `<option value="${p.person_type}:${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn" id="fwd">Forward</button><button class="btn danger" id="del">Delete</button></div><p id="err" class="danger" role="alert"></p>`;
+    const send = (path, body, method = 'POST') => api(url + path, { method, body: body && JSON.stringify(body), headers: body ? { 'Content-Type': 'application/json' } : {} });
+    const run = async (fn, keep = t.id) => { try { await fn(); await supportDesk(panel, keep); } catch (e) { box.querySelector('#err').textContent = e.message; } };
+    box.querySelector('#send').onclick = () => run(() => { const f = new FormData(); f.append('message', box.querySelector('#reply').value); return api(url + '/messages', { method: 'POST', body: f }); });
+    box.querySelector('#state').onchange = e => run(() => send('/status', { status: e.target.value }));
+    box.querySelector('#fwd').onclick = () => run(() => { const [recipient_type, id] = box.querySelector('#to').value.split(':'); return send('/forward', { recipient_type, recipient_id: Number(id) }); });
+    box.querySelector('#del').onclick = () => { if (confirm('Delete this ticket and its conversation? This cannot be undone.')) run(() => send('', null, 'DELETE'), null); };
+    box.querySelectorAll('[data-file]').forEach(a => a.onclick = async e => {
+      e.preventDefault();
+      const r = await fetch(BASE + url + '/messages/' + a.dataset.file + '/download', { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) return;
+      const l = document.createElement('a'); l.href = URL.createObjectURL(await r.blob()); l.download = a.textContent; l.click();
+    });
+  }
+
   async function openModule(key) {
     const panel = $('#wsPanel');
     panel.innerHTML = '<div class="card-body"><div class="spinner"><i class="fas fa-circle-notch"></i></div></div>';
@@ -164,12 +175,8 @@
     try {
       let html = '';
       if (key === 'support') {
-        const rows = await api('/api/workspace/support');
-        html = tableHtml(mod.label, ['Ticket', 'Subject', 'Requester', 'Status'], rows.map(r => `
-          <tr><td><b>${esc(r.ticket_number)}</b><br><small>${fmtDate(r.created_at)}</small></td>
-          <td>${esc(r.subject)}</td><td>${esc(r.requester || '—')}</td>
-          <td><span class="badge badge-${r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'active' : 'draft'}">${esc(r.status)}</span></td></tr>`),
-          rows.length ? '' : 'No tickets right now.') + '<p><a href="/self_service.html?as=employee#support">Reply, forward or delete tickets</a></p>';
+        await supportDesk(panel);
+        return;
       } else if (key === 'requests') {
         const rows = await api('/api/workspace/requests');
         html = tableHtml(mod.label, ['Request', 'Status', 'Raised'], rows.map(r => `
