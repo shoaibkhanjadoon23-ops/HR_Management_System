@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UI Kit - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
+<style>
+  .kit-section { margin-bottom: 26px; }
+  .kit-title { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; }
+  .kit-title::after { content:""; flex:1; height:1px; background:var(--line); }
+  .kit-swatch { border-radius:14px; border:1px solid var(--line); overflow:hidden; background:var(--surface); }
+  .kit-swatch .chip-bar { height:56px; }
+  .kit-swatch div:last-child { padding:8px 10px; font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body class="page-uikit">
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section"><div class="nav-section-title">Overview</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+      <a href="/reports.html" class="nav-item" data-path="/reports"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a>
+      <a href="/calendar.html" class="nav-item" data-path="/calendar"><i class="fas fa-calendar-days"></i><span>Team Calendar</span></a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+
+<div class="main-content">
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation"><i class="fas fa-bars"></i></button>
+      <div class="header-title"><h2>UI Kit</h2><p>Design system used by every HRPro screen</p></div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" title="Notifications" aria-label="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Profile" aria-label="Profile"><i class="fas fa-user-circle"></i></button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <section class="ui-hero" style="margin-bottom:24px">
+      <div>
+        <div class="ui-eyebrow"><i class="fas fa-palette"></i> Design system</div>
+        <h1>One visual language for the whole HR platform</h1>
+        <p>Tokens, components and patterns that the Attendance, Reports and Calendar screens are built from — reuse them for anything new so every page feels like the same product.</p>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn btn-light" onclick="document.documentElement.hasAttribute('data-theme')?HRUI.applyTheme('light'):HRUI.applyTheme('dark')"><i class="fas fa-circle-half-stroke"></i> Try dark mode</button>
+        <button class="btn btn-ghost" onclick="HRUI.openCmd()"><i class="fas fa-magnifying-glass"></i> Open ⌘K</button>
+      </div>
+    </section>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Colour</h2>
+      <div class="ui-grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px">
+        <div class="kit-swatch"><div class="chip-bar" style="background:linear-gradient(135deg,#5b5bd6,#8b5cf6)"></div><div>Brand gradient</div></div>
+        <div class="kit-swatch"><div class="chip-bar" style="background:#10b981"></div><div>Success · #10b981</div></div>
+        <div class="kit-swatch"><div class="chip-bar" style="background:#f59e0b"></div><div>Warning · #f59e0b</div></div>
+        <div class="kit-swatch"><div class="chip-bar" style="background:#f43f5e"></div><div>Danger · #f43f5e</div></div>
+        <div class="kit-swatch"><div class="chip-bar" style="background:#3b82f6"></div><div>Info · #3b82f6</div></div>
+        <div class="kit-swatch"><div class="chip-bar" style="background:var(--surface-3)"></div><div>Surface 3</div></div>
+      </div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">KPI tiles</h2>
+      <div class="ui-grid c4">
+        <div class="ui-kpi">
+          <div class="ui-kpi-top"><span class="label">Employees</span><i class="fas fa-users" style="color:#10b981"></i></div>
+          <div class="ui-kpi-val">128</div><div class="ui-kpi-sub">on the payroll</div>
+          <div class="stat-change up"><i class="fas fa-arrow-up"></i> 6 this month</div>
+        </div>
+        <div class="ui-kpi">
+          <div class="ui-kpi-top"><span class="label">Attendance</span><i class="fas fa-fingerprint" style="color:#6366f1"></i></div>
+          <div class="ui-kpi-val">94.2%</div><div class="ui-kpi-sub">this month</div>
+          <div class="progress-bar mt-2"><div class="progress-fill green" style="width:94%"></div></div>
+        </div>
+        <div class="ui-kpi accent">
+          <div class="ui-kpi-top"><span class="label">Hired</span><i class="fas fa-check" style="color:#fff"></i></div>
+          <div class="ui-kpi-val">17</div><div class="ui-kpi-sub">conversion rate 22%</div>
+        </div>
+        <div class="ui-kpi">
+          <div class="ui-kpi-top"><span class="label">Open roles</span><i class="fas fa-briefcase" style="color:#8b5cf6"></i></div>
+          <div class="ui-kpi-val">9</div><div class="ui-kpi-sub">3 closing this week</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Buttons &amp; badges</h2>
+      <div class="card"><div class="card-body">
+        <div class="ui-row wrap gap-2" style="margin-bottom:14px">
+          <button class="btn btn-primary"><i class="fas fa-plus"></i> Primary</button>
+          <button class="btn btn-secondary">Secondary</button>
+          <button class="btn btn-success"><i class="fas fa-check"></i> Success</button>
+          <button class="btn btn-info">Info</button>
+          <button class="btn btn-warning">Warning</button>
+          <button class="btn btn-danger"><i class="fas fa-trash"></i> Danger</button>
+          <button class="btn btn-soft">Soft</button>
+          <button class="btn btn-ghost">Ghost</button>
+          <button class="btn btn-primary" disabled>Disabled</button>
+        </div>
+        <div class="ui-row wrap gap-2">
+          <span class="badge badge-pending">Pending</span>
+          <span class="badge badge-active">Active</span>
+          <span class="badge badge-hired">Hired</span>
+          <span class="badge badge-shortlisted">Shortlisted</span>
+          <span class="badge badge-rejected">Rejected</span>
+          <span class="badge badge-interview">Interview</span>
+          <span class="badge badge-offer">Offer</span>
+          <span class="badge badge-draft">Draft</span>
+          <span class="chip"><i class="fas fa-clock"></i> Chip</span>
+          <span class="chip good"><i class="fas fa-check"></i> Good</span>
+          <span class="tag">Tag</span>
+          <span class="ai-badge"><i class="fas fa-wand-magic-sparkles"></i> AI</span>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Forms</h2>
+      <div class="card"><div class="card-body">
+        <div class="ui-grid c3">
+          <div class="form-group"><label for="k1">Full name</label><input id="k1" placeholder="Ayesha Khan"></div>
+          <div class="form-group"><label for="k2">Department</label><select id="k2"><option>Engineering</option><option>People Ops</option></select></div>
+          <div class="form-group"><label for="k3">Joining date</label><input id="k3" type="date"></div>
+          <div class="form-group"><label for="k4">Search</label><div class="search-box"><i class="fas fa-magnifying-glass"></i><input id="k4" placeholder="Search employees…"></div></div>
+          <div class="form-group"><label for="k5">Notes</label><textarea id="k5" placeholder="Anything worth remembering…"></textarea></div>
+          <div class="form-group"><label for="k6">Status</label><select id="k6"><option>Active</option><option>On leave</option><option>Inactive</option></select></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Table with the built-in toolkit</h2>
+      <div class="card"><div class="card-body" style="padding:0">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Employee</th><th>Department</th><th>Role</th><th>Present</th><th>Late</th><th>Attendance</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td><b>Ayesha Khan</b><br><small>EMP-1042</small></td><td>Engineering</td><td>Backend</td><td>21</td><td>1</td><td>96%</td><td><span class="badge badge-active">Active</span></td></tr>
+              <tr><td><b>Bilal Ahmed</b><br><small>EMP-1043</small></td><td>Design</td><td>Product design</td><td>19</td><td>3</td><td>88%</td><td><span class="badge badge-pending">Probation</span></td></tr>
+              <tr><td><b>Sara Malik</b><br><small>EMP-1044</small></td><td>People Ops</td><td>HR generalist</td><td>22</td><td>0</td><td>100%</td><td><span class="badge badge-active">Active</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+      <p class="text-xs muted mt-2">Every table in the app gets search, column sorting, a live row count and CSV export automatically.</p>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Charts &amp; progress</h2>
+      <div class="ui-grid c2">
+        <div class="card"><div class="card-header"><h3><i class="fas fa-chart-column"></i> Bars</h3></div><div class="card-body"><canvas id="kitBars" style="width:100%;height:180px"></canvas></div></div>
+        <div class="card"><div class="card-header"><h3><i class="fas fa-chart-pie"></i> Ring &amp; meters</h3></div><div class="card-body">
+          <div class="ui-row gap-4" style="align-items:center">
+            <div class="ui-ring" style="--p:82"><span>82%</span></div>
+            <div class="ui-grow">
+              <div class="ui-meter-row"><span class="label">Engineering</span><div class="progress-bar"><div class="progress-fill" style="width:82%"></div></div><b>82%</b></div>
+              <div class="ui-meter-row"><span class="label">Design</span><div class="progress-bar"><div class="progress-fill green" style="width:94%"></div></div><b>94%</b></div>
+              <div class="ui-meter-row"><span class="label">Sales</span><div class="progress-bar"><div class="progress-fill amber" style="width:71%"></div></div><b>71%</b></div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Patterns</h2>
+      <div class="ui-grid c2">
+        <div class="card"><div class="card-header"><h3><i class="fas fa-filter"></i> Funnel</h3></div><div class="card-body">
+          <div class="ui-funnel">
+            <div class="ui-funnel-row"><span class="stage">Applied</span><div class="ui-funnel-bar"><i style="width:100%"></i></div><b>240</b></div>
+            <div class="ui-funnel-row"><span class="stage">In review</span><div class="ui-funnel-bar"><i style="width:58%"></i></div><b>138</b></div>
+            <div class="ui-funnel-row"><span class="stage">Shortlisted</span><div class="ui-funnel-bar"><i style="width:26%"></i></div><b>62</b></div>
+            <div class="ui-funnel-row"><span class="stage">Hired</span><div class="ui-funnel-bar"><i style="width:8%"></i></div><b>19</b></div>
+          </div>
+        </div></div>
+        <div class="card"><div class="card-header"><h3><i class="fas fa-clock-rotate-left"></i> Activity feed</h3></div><div class="card-body">
+          <div class="ui-feed">
+            <div class="ui-feed-item"><div class="ui-feed-ico green"><i class="fas fa-check"></i></div><div class="ui-feed-body"><b>Leave approved</b><small>Ayesha Khan · today</small></div></div>
+            <div class="ui-feed-item"><div class="ui-feed-ico"><i class="fas fa-plus"></i></div><div class="ui-feed-body"><b>Employee onboarded</b><small>Bilal Ahmed · yesterday</small></div></div>
+            <div class="ui-feed-item"><div class="ui-feed-ico amber"><i class="fas fa-file-lines"></i></div><div class="ui-feed-body"><b>Letter issued</b><small>Experience certificate · 2 days ago</small></div></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="kit-section">
+      <h2 class="kit-title">Empty &amp; loading states</h2>
+      <div class="ui-grid c2">
+        <div class="card"><div class="empty-state"><i class="fas fa-inbox"></i><h3>No applications yet</h3><p>Publish a job to start collecting candidates.</p><div class="mt-3"><button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Post a job</button></div></div></div>
+        <div class="card"><div class="card-body">
+          <div class="ui-skel" style="height:16px;width:40%;margin-bottom:12px"></div>
+          <div class="ui-skel" style="height:12px;width:80%;margin-bottom:8px"></div>
+          <div class="ui-skel" style="height:12px;width:65%;margin-bottom:18px"></div>
+          <div class="spinner" style="padding:10px"><i class="fas fa-circle-notch"></i></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/hrpro-ui.js"></script>
+<script>
+/* Page is documentation only: no auth requirement, no API calls. */
+(function () {
+  const labels = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+  const values = [24, 38, 31, 52, 47, 63];
+  const draw = () => window.HRUI && HRUI.barChart(document.getElementById('kitBars'), labels, values, { height: 180 });
+  if (window.HRUI) draw(); else document.addEventListener('DOMContentLoaded', draw);
+})();
+</script>
+</body>
+</html>
