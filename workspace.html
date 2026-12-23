@@ -218,6 +218,15 @@ textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;back
         html = '<div class="card-body"><div class="empty-state"><p>This module is not available yet.</p></div></div>';
       }
       panel.innerHTML = html;
+      if (mod.page) {
+        const link = document.createElement('a');
+        link.className = 'btn btn-p';
+        link.style.margin = '10px 16px';
+        link.href = mod.page + '?ws=1';
+        link.textContent = 'Open ' + mod.label + ' to manage';
+        link.onclick = () => sessionStorage.setItem('ws_pages', JSON.stringify(ACCESS.modules.filter(m => m.page)));
+        panel.prepend(link);
+      }
     } catch (e) {
       panel.innerHTML = `<div class="card-body"><div class="empty-state" style="padding:32px">
         <i class="fas fa-triangle-exclamation"></i><h3>Could not open this module</h3><p>${esc(e.message)}</p></div></div>`;
