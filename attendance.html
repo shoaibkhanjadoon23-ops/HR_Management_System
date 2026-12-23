@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance &amp; Time - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
+<style>
+  .att-ring { display:flex; align-items:center; gap:16px; }
+  .att-ring .ui-ring { --size:88px; }
+  .att-pct-note { font-size:11.5px; color:var(--muted); line-height:1.5; }
+  .att-pill-late { color:var(--warning-ink); background:var(--warning-soft); }
+  .att-empty { padding:36px 16px; text-align:center; color:var(--muted); font-size:13px; }
+  .att-legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); }
+  .att-legend i { font-size:8px; margin-right:5px; }
+  .att-table table { min-width: 980px; }
+  .att-live .ui-live-person { padding: 8px 10px; }
+  .att-live .ui-live-person .chip { flex: none; margin-left: auto; }
+</style>
+</head>
+<body class="page-attendance">
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section"><div class="nav-section-title">Overview</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+      <a href="/reports.html" class="nav-item" data-path="/reports"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a>
+      <a href="/calendar.html" class="nav-item" data-path="/calendar"><i class="fas fa-calendar-days"></i><span>Team Calendar</span></a>
+    </div>
+    <div class="nav-section"><div class="nav-section-title">People</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i><span>Employees</span></a>
+      <a href="/attendance.html" class="nav-item active" data-path="/attendance"><i class="fas fa-fingerprint"></i><span>Attendance &amp; Time</span></a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i><span>Leave</span></a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i><span>Payroll</span></a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+
+<div class="main-content">
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation"><i class="fas fa-bars"></i></button>
+      <div class="header-title">
+        <h2>Attendance &amp; Time</h2>
+        <p>Monthly register, live clock-ins and hours</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" title="Notifications" aria-label="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Profile" aria-label="Profile"><i class="fas fa-user-circle"></i></button>
+    </div>
+  </header>
+
+  <div class="page-content">
+    <section class="ui-hero" style="margin-bottom:20px">
+      <div>
+        <div class="ui-eyebrow"><i class="fas fa-fingerprint"></i> Time &amp; attendance</div>
+        <h1>Who is in, who is out, and how the month is tracking</h1>
+        <p id="attMonthLabel">Loading the current month…</p>
+        <div class="ui-hero-meta">
+          <div><b id="heroPct">–</b>Attendance</div>
+          <div><b id="heroPresent">–</b>Present days</div>
+          <div><b id="heroAbsent">–</b>Absent days</div>
+          <div><b id="heroLate">–</b>Late arrivals</div>
+        </div>
+      </div>
+      <div class="ui-hero-actions">
+        <button class="btn btn-light" id="exportBtn"><i class="fas fa-download"></i> Export register</button>
+        <button class="btn btn-ghost" id="refreshBtn"><i class="fas fa-rotate"></i> Refresh</button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:18px">
+      <div class="card-header">
+        <h3><i class="fas fa-filter"></i> Register filters</h3>
+        <span class="chip" id="tzChip"><i class="fas fa-clock"></i> Company timezone</span>
+      </div>
+      <div class="card-body">
+        <div class="ui-grid c4" style="gap:12px">
+          <div class="form-group" style="margin:0">
+            <label for="fMonth">Month</label>
+            <input type="month" id="fMonth">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label for="fGroup">Group by</label>
+            <select id="fGroup">
+              <option value="employee">Employee</option>
+              <option value="department">Department</option>
+              <option value="role">Role</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label for="fDept">Department</label>
+            <select id="fDept"><option value="">All departments</option></select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label for="fRole">Role</label>
+            <select id="fRole"><option value="">All roles</option></select>
+          </div>
+        </div>
+        <div class="ui-row wrap mt-3" style="margin-top:12px">
+          <span class="chip"><i class="fas fa-circle-info"></i> Weekends and holidays are excluded from expected days</span>
+          <span class="chip"><i class="fas fa-clock"></i> Days are counted in the company timezone</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="ui-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);margin-bottom:18px;align-items:start">
+      <section class="card">
+        <div class="card-header"><h3><i class="fas fa-chart-simple"></i> Monthly totals</h3></div>
+        <div class="card-body">
+          <div class="att-ring">
+            <div class="ui-ring" id="pctRing" style="--p:0"><span id="pctRingText">–</span></div>
+            <div>
+              <div style="font-size:14px;font-weight:750;color:var(--ink)">Attendance rate</div>
+              <div class="att-pct-note" id="pctNote">Present days ÷ expected working days.</div>
+              <div class="att-legend mt-2" style="margin-top:8px">
+                <span><i class="fas fa-circle" style="color:#10b981"></i>Present</span>
+                <span><i class="fas fa-circle" style="color:#f59e0b"></i>Late</span>
+                <span><i class="fas fa-circle" style="color:#f43f5e"></i>Absent</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4" style="margin-top:18px">
+            <div class="ui-meter-row"><span class="label">Present days</span><div class="progress-bar"><div class="progress-fill green" id="barPresent" style="width:0%"></div></div><b id="numPresent">–</b></div>
+            <div class="ui-meter-row"><span class="label">Absent days</span><div class="progress-bar"><div class="progress-fill red" id="barAbsent" style="width:0%"></div></div><b id="numAbsent">–</b></div>
+            <div class="ui-meter-row"><span class="label">Leave days</span><div class="progress-bar"><div class="progress-fill" id="barLeave" style="width:0%"></div></div><b id="numLeave">–</b></div>
+            <div class="ui-meter-row"><span class="label">Worked hours</span><div class="progress-bar"><div class="progress-fill" id="barHours" style="width:0%"></div></div><b id="numHours">–</b></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card att-live">
+        <div class="card-header">
+          <h3><i class="fas fa-signal"></i> Live now</h3>
+          <span class="chip" id="liveChip"><i class="fas fa-circle" style="font-size:7px;color:#10b981"></i> Live</span>
+        </div>
+        <div class="card-body" style="padding:14px 16px">
+          <div class="ui-row wrap" style="gap:8px;margin-bottom:12px">
+            <span class="chip good"><i class="fas fa-circle" style="font-size:6px"></i> Working <b id="liveWorking">0</b></span>
+            <span class="chip warn"><i class="fas fa-circle" style="font-size:6px"></i> On break <b id="liveBreak">0</b></span>
+            <span class="chip"><i class="fas fa-circle" style="font-size:6px"></i> Not started <b id="liveIdle">0</b></span>
+          </div>
+          <div id="livePeopleList" class="ui-live-list" style="max-height:212px;padding:0"></div>
+          <div class="ui-row between" style="margin-top:12px">
+            <span class="text-xs muted" id="liveDone">–</span>
+            <a class="btn btn-ghost btn-sm" href="/monitoring.html"><i class="fas fa-desktop"></i> Monitoring</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <h3><i class="fas fa-table-list"></i> Monthly register</h3>
+        <div class="ui-row gap-2">
+          <span class="chip" id="rowCountChip">0 rows</span>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div id="registerBox">
+          <div class="spinner"><i class="fas fa-circle-notch"></i></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/hrpro-ui.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+
+const state = { month: null, group: 'employee', dept: '', role: '', data: null };
+
+function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function pctText(n) { return (n == null || isNaN(n)) ? '–' : Number(n).toFixed(1) + '%'; }
+function pctClass(p) { if (p == null) return ''; return p >= 90 ? 'green' : p >= 75 ? 'amber' : 'red'; }
+function barWidth(value, max) { return Math.max(2, Math.min(100, Math.round((Number(value) || 0) / (Number(max) || 1) * 100))) + '%'; }
+
+(function initMonth() {
+  const now = new Date();
+  const key = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  state.month = key;
+  document.getElementById('fMonth').value = key;
+})();
+
+async function loadRegister() {
+  const box = document.getElementById('registerBox');
+  box.innerHTML = '<div class="spinner"><i class="fas fa-circle-notch"></i></div>';
+  const qs = new URLSearchParams({ month: state.month, group_by: state.group });
+  if (state.dept) qs.set('department', state.dept);
+  if (state.role) qs.set('role', state.role);
+
+  try {
+    const d = await API.get('/api/attendance/monthly?' + qs.toString());
+    state.data = d;
+    paintTotals(d);
+    paintTable(d);
+    fillFilters(d);
+  } catch (e) {
+    box.innerHTML = '<div class="empty-state" style="padding:40px"><i class="fas fa-triangle-exclamation"></i><h3>Could not load the register</h3><p>' + HRUI.esc(e.message) + '</p></div>';
+    showToast('Attendance register failed: ' + e.message, 'error');
+  }
+}
+
+function fillFilters(d) {
+  const deptSel = document.getElementById('fDept');
+  const roleSel = document.getElementById('fRole');
+  if (deptSel.options.length <= 1 && Array.isArray(d.departments)) {
+    deptSel.innerHTML = '<option value="">All departments</option>' +
+      d.departments.map(x => `<option value="${HRUI.esc(x)}">${HRUI.esc(x)}</option>`).join('');
+  }
+  if (roleSel.options.length <= 1 && Array.isArray(d.roles)) {
+    roleSel.innerHTML = '<option value="">All roles</option>' +
+      d.roles.map(x => `<option value="${HRUI.esc(x)}">${HRUI.esc(x)}</option>`).join('');
+  }
+  if (d.timezone) document.getElementById('tzChip').innerHTML = '<i class="fas fa-clock"></i> ' + HRUI.esc(d.timezone);
+  if (d.month) setText('attMonthLabel', HRUI.monthName(d.month) + ' · ' + (d.group_by === 'employee' ? 'per employee' : 'grouped by ' + d.group_by));
+}
+
+function paintTotals(d) {
+  const t = d.totals || {};
+  setText('heroPct', pctText(t.attendance_pct));
+  setText('heroPresent', t.present_days != null ? t.present_days : '–');
+  setText('heroAbsent', t.absent_days != null ? t.absent_days : '–');
+  setText('heroLate', t.late_days != null ? t.late_days : '–');
+
+  const pct = t.attendance_pct == null ? 0 : Math.round(t.attendance_pct);
+  const ring = document.getElementById('pctRing');
+  ring.style.setProperty('--p', pct);
+  setText('pctRingText', t.attendance_pct == null ? '–' : pct + '%');
+  setText('pctNote', t.employees ? t.employees + ' people in this view · ' + (t.present_days || 0) + ' present days recorded.' : 'No attendance recorded for this month yet.');
+
+  const max = Math.max(Number(t.present_days) || 0, Number(t.absent_days) || 0, Number(t.leave_days) || 0, 1);
+  document.getElementById('barPresent').style.width = barWidth(t.present_days, max);
+  document.getElementById('barAbsent').style.width = barWidth(t.absent_days, max);
+  document.getElementById('barLeave').style.width = barWidth(t.leave_days, max);
+  const expected = (Number(t.present_days) || 0) + (Number(t.absent_days) || 0) + (Number(t.leave_days) || 0);
+  document.getElementById('barHours').style.width = barWidth(t.worked_hours, Math.max(expected * 8, 1));
+  setText('numPresent', (t.present_days != null ? t.present_days : '–'));
+  setText('numAbsent', (t.absent_days != null ? t.absent_days : '–'));
+  setText('numLeave', (t.leave_days != null ? t.leave_days : '–'));
+  setText('numHours', (t.worked_hours != null ? HRUI.num(t.worked_hours, 1) + ' h' : '–'));
+  setText('rowCountChip', (d.rows ? d.rows.length : 0) + ' rows');
+}
+
+function pctCell(p) {
+  const cls = pctClass(p);
+  return `<div style="min-width:96px">
+    <div class="ui-row between" style="gap:6px"><b class="text-xs">${pctText(p)}</b></div>
+    <div class="progress-bar mt-2" style="margin-top:4px"><div class="progress-fill ${cls}" style="width:${p == null ? 0 : Math.min(100, p)}%"></div></div>
+  </div>`;
+}
+
+function paintTable(d) {
+  const rows = d.rows || [];
+  const box = document.getElementById('registerBox');
+
+  if (!rows.length) {
+    box.innerHTML = '<div class="empty-state" style="padding:44px 18px"><i class="fas fa-calendar-xmark"></i><h3>Nothing recorded for this month</h3><p>Attendance appears here once employees clock in or HR marks the register.</p></div>';
+    return;
+  }
+
+  if (d.group_by === 'employee') {
+    box.innerHTML = `<div class="table-wrapper att-table"><table>
+      <thead><tr>
+        <th>Employee</th><th>Department</th><th>Role</th><th>Expected</th><th>Present</th>
+        <th>Absent</th><th>Late</th><th>Leave</th><th>Worked</th><th>Attendance</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td>
+            <div class="ui-row" style="gap:9px">
+              <div class="ui-avatar sm ${HRUI.colorClass(r.full_name)}">${HRUI.esc(HRUI.initials(r.full_name))}</div>
+              <div style="min-width:0"><b class="ui-truncate" style="display:block">${HRUI.esc(r.full_name)}</b>
+              <small>${HRUI.esc(r.employee_code || ('#' + r.employee_id))}</small></div>
+            </div>
+          </td>
+          <td>${HRUI.esc(r.department || '—')}</td>
+          <td><span class="chip">${HRUI.esc(r.role || '—')}</span></td>
+          <td class="mono">${r.expected_days}</td>
+          <td class="mono"><b>${r.present_days}</b></td>
+          <td class="mono">${r.absent_days > 0 ? '<span style="color:#be123c;font-weight:700">' + r.absent_days + '</span>' : '0'}</td>
+          <td class="mono">${r.late_days > 0 ? '<span class="badge badge-pending" style="font-size:10px">' + r.late_days + '</span>' : '0'}</td>
+          <td class="mono">${r.leave_days || 0}</td>
+          <td class="mono">${r.worked_hours} h</td>
+          <td>${pctCell(r.attendance_pct)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  } else {
+    const label = d.group_by === 'department' ? 'Department' : 'Role';
+    box.innerHTML = `<div class="table-wrapper att-table"><table>
+      <thead><tr>
+        <th>${label}</th><th>People</th><th>Present</th><th>Absent</th><th>Late</th><th>Leave</th>
+        <th>Worked</th><th>Avg / day</th><th>Attendance</th>
+      </tr></thead>
+      <tbody>${rows.map(r => `
+        <tr>
+          <td><b>${HRUI.esc(r.group || 'Unassigned')}</b></td>
+          <td class="mono">${r.employees}</td>
+          <td class="mono">${r.present_days}</td>
+          <td class="mono">${r.absent_days}</td>
+          <td class="mono">${r.late_days}</td>
+          <td class="mono">${r.leave_days || 0}</td>
+          <td class="mono">${r.worked_hours} h</td>
+          <td class="mono">${r.avg_daily_hours} h</td>
+          <td>${pctCell(r.attendance_pct)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  }
+}
+
+function livePerson(p) {
+  return `<div class="ui-live-person">
+    <div class="ui-avatar sm ${HRUI.colorClass(p.full_name)}">${HRUI.esc(HRUI.initials(p.full_name))}</div>
+    <div class="who"><b>${HRUI.esc(p.full_name)}</b><small>${HRUI.esc(p.department || 'Team')}</small></div>
+    <span class="t ${p.is_late ? 'late' : ''}">${HRUI.secToClock(p.worked_seconds)}</span>
+  </div>`;
+}
+
+async function loadLive() {
+  try {
+    const d = await API.get('/api/attendance/live');
+    const working = d.working || [], brk = d.on_break || [];
+    setText('liveWorking', working.length);
+    setText('liveBreak', brk.length);
+    setText('liveIdle', d.not_started || 0);
+    setText('liveDone', (d.completed_today || 0) + ' finished the day · ' + (d.total_active || 0) + ' active employees');
+
+    const people = working.map(p => Object.assign({}, p, { _state: 'working' }))
+      .concat(brk.map(p => Object.assign({}, p, { _state: 'break' })))
+      .slice(0, 8);
+
+    document.getElementById('livePeopleList').innerHTML = people.length
+      ? people.map(p => `
+        <div class="ui-live-person">
+          <div class="ui-avatar sm ${HRUI.colorClass(p.full_name)}">${HRUI.esc(HRUI.initials(p.full_name))}</div>
+          <div class="who">
+            <b>${HRUI.esc(p.full_name)}</b>
+            <small>${HRUI.esc(p.department || 'Team')}${p.is_late ? ' · late start' : ''}</small>
+          </div>
+          <span class="chip ${p._state === 'working' ? 'good' : 'warn'}" style="font-size:10px;padding:2px 8px">${p._state === 'working' ? 'Working' : 'Break'}</span>
+          <span class="t ${p.is_late ? 'late' : ''}">${HRUI.secToClock(p.worked_seconds)}</span>
+        </div>`).join('')
+      : '<div class="att-empty" style="padding:22px 8px">Nobody has clocked in yet today.</div>';
+  } catch (e) {
+    setText('liveWorking', '–');
+    document.getElementById('livePeopleList').innerHTML = '<div class="att-empty" style="padding:22px 8px">Live view is unavailable for this account.</div>';
+  }
+}
+
+/* ── events ───────────────────────────────────────────────────────────── */
+document.getElementById('fMonth').addEventListener('change', e => { state.month = e.target.value || state.month; loadRegister(); });
+document.getElementById('fGroup').addEventListener('change', e => { state.group = e.target.value; loadRegister(); });
+document.getElementById('fDept').addEventListener('change', e => { state.dept = e.target.value; loadRegister(); });
+document.getElementById('fRole').addEventListener('change', e => { state.role = e.target.value; loadRegister(); });
+document.getElementById('refreshBtn').addEventListener('click', () => { loadRegister(); loadLive(); showToast('Attendance refreshed', 'info', 1600); });
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const d = state.data;
+  if (!d || !d.rows || !d.rows.length) { showToast('Nothing to export yet', 'warning'); return; }
+  let matrix;
+  if (d.group_by === 'employee') {
+    matrix = [['Employee', 'Code', 'Department', 'Role', 'Expected days', 'Present', 'Absent', 'Late', 'Leave', 'Worked hours', 'Attendance %']]
+      .concat(d.rows.map(r => [r.full_name, r.employee_code || '', r.department, r.role, r.expected_days, r.present_days, r.absent_days, r.late_days, r.leave_days, r.worked_hours, r.attendance_pct]));
+  } else {
+    matrix = [['Group', 'People', 'Present', 'Absent', 'Late', 'Leave', 'Worked hours', 'Avg hours/day', 'Attendance %']]
+      .concat(d.rows.map(r => [r.group, r.employees, r.present_days, r.absent_days, r.late_days, r.leave_days, r.worked_hours, r.avg_daily_hours, r.attendance_pct]));
+  }
+  HRUI.exportCsv('attendance-' + (d.month || state.month) + '-' + d.group_by + '.csv', matrix);
+});
+
+loadRegister();
+loadLive();
+setInterval(() => { if (!document.hidden) loadLive(); }, 60000);
+</script>
+</body>
+</html>
