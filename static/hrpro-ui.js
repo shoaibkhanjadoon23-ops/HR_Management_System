@@ -85,14 +85,38 @@
   function isAuthed() {
     return !!(localStorage.getItem('token') || localStorage.getItem('emp_token') || localStorage.getItem('intern_token'));
   }
+  function isMobile() { return window.matchMedia('(max-width: 768px)').matches; }
+
   function openSidebar() {
     var sb = $('#sidebar'); if (!sb) return;
-    sb.classList.add('open'); document.body.classList.add('sidebar-open');
+    if (isMobile()) {
+      sb.classList.add('open');
+      document.body.classList.add('sidebar-open');
+      var t = $('.sidebar-toggle'); if (t) t.setAttribute('aria-expanded', 'true');
+    } else {
+      document.body.classList.remove('sidebar-collapsed');
+      try { localStorage.setItem('sidebarCollapsed', '0'); } catch (e) {}
+    }
   }
   function closeSidebar() {
     var sb = $('#sidebar'); if (!sb) return;
-    sb.classList.remove('open'); document.body.classList.remove('sidebar-open');
+    sb.classList.remove('open');
+    document.body.classList.remove('sidebar-open');
+    var t = $('.sidebar-toggle'); if (t) t.setAttribute('aria-expanded', 'false');
+    if (!isMobile()) {
+      document.body.classList.add('sidebar-collapsed');
+      try { localStorage.setItem('sidebarCollapsed', '1'); } catch (e) {}
+    }
   }
+  function toggleSidebar() {
+    var sb = $('#sidebar'); if (!sb) return;
+    if (isMobile()) { sb.classList.contains('open') ? closeSidebar() : openSidebar(); }
+    else { document.body.classList.contains('sidebar-collapsed') ? openSidebar() : closeSidebar(); }
+  }
+  // a page that ships its own toggleSidebar (or never loads app.js) must still work
+  window.toggleSidebar = toggleSidebar;
+  window.openSidebar = openSidebar;
+  window.closeSidebar = closeSidebar;
 
   /* ── Theme ──────────────────────────────────────────────────────────── */
   function applyTheme(theme) {
@@ -186,6 +210,22 @@
     if (!actions) return;
     var u = currentUser();
 
+    if (!$('.ui-back-btn')) {
+      var titleWrap = $('.header > div:first-child') || $('.header');
+      if (titleWrap) {
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'header-btn ui-back-btn';
+        back.title = 'Back';
+        back.setAttribute('aria-label', 'Go back');
+        back.innerHTML = '<i class="fas fa-arrow-left"></i>';
+        back.addEventListener('click', function () {
+          if (window.history.length > 1) window.history.back();
+          else window.location.href = '/dashboard.html';
+        });
+        titleWrap.insertBefore(back, titleWrap.firstChild);
+      }
+    }
     if (!$('.ui-header-search')) {
       var search = document.createElement('button');
       search.type = 'button';
@@ -424,6 +464,23 @@
     }
     input.addEventListener('input', filter);
 
+    // phone layout: turn rows into labelled cards when the table is wide
+    function labelCells() {
+      if (!table.tHead || !table.tBodies[0]) return;
+      var heads = Array.prototype.map.call(table.tHead.rows[0].cells, tableText);
+      Array.prototype.forEach.call(table.tBodies[0].rows, function (r) {
+        Array.prototype.forEach.call(r.cells, function (c, i) {
+          if (!c.dataset.label && heads[i]) c.dataset.label = heads[i];
+        });
+      });
+    }
+    function syncCardMode() {
+      var cols = table.tHead ? table.tHead.rows[0].cells.length : 0;
+      wrap.classList.toggle('table-card', cols >= 4);
+      labelCells();
+    }
+    syncCardMode();
+
     // sortable headers
     if (table.tHead && table.tHead.rows.length) {
       Array.prototype.slice.call(table.tHead.rows[0].cells).forEach(function (th, idx) {
@@ -462,7 +519,7 @@
     });
 
     // keep the counter honest when the page re-renders the rows
-    new MutationObserver(function () { filter(); }).observe(tbody, { childList: true });
+    new MutationObserver(function () { syncCardMode(); filter(); }).observe(tbody, { childList: true });
     refreshCount();
   }
 
@@ -556,6 +613,29 @@
   }
 
   /* ── Mobile drawer helpers ──────────────────────────────────────────── */
+  function ensureDrawerParts() {
+    var sb = $('#sidebar');
+    if (!sb) return;
+    if (!$('.sidebar-overlay')) {
+      var ov = document.createElement('div');
+      ov.className = 'sidebar-overlay';
+      ov.addEventListener('click', closeSidebar);
+      document.body.appendChild(ov);
+    }
+    if (!$('.sidebar-close')) {
+      var logo = $('.sidebar-logo', sb);
+      if (logo) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sidebar-close';
+        btn.setAttribute('aria-label', 'Close navigation');
+        btn.innerHTML = '<i class="fas fa-xmark"></i>';
+        btn.addEventListener('click', closeSidebar);
+        logo.appendChild(btn);
+      }
+    }
+  }
+
   function drawerBehaviour() {
     document.addEventListener('click', function (e) {
       if (document.body.classList.contains('sidebar-open') &&
@@ -685,6 +765,7 @@
   function boot() {
     applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
     renderNav();
+    ensureDrawerParts();
     renderHeader();
     drawerBehaviour();
     userMenuBehaviour();
