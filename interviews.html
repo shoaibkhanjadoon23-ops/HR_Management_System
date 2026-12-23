@@ -24,6 +24,8 @@
   .qa-box .q-followup-badge { background:rgba(245,158,11,.18);color:#b45309;padding:1px 7px;border-radius:4px;font-size:10px;margin-left:6px;vertical-align:middle }
   .int-card-actions { display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -536,5 +538,6 @@ function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({'
 loadData();
 setInterval(loadData, 60000);
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
