@@ -44,6 +44,16 @@
     ]}
   ];
 
+  /* Employee workspace mode: show only the pages the assigned role allows */
+  try {
+    if (sessionStorage.getItem('ws_mode') === '1') {
+      var allowed = JSON.parse(sessionStorage.getItem('ws_pages') || '[]').map(function (m) { return m.page; });
+      var items = [{ href: '/workspace.html', icon: 'fa-arrow-left', label: 'Back to my workspace', path: '/workspace' }];
+      NAV.forEach(function (g) { g.items.forEach(function (it) { if (allowed.indexOf(it.href) > -1) items.push(it); }); });
+      NAV = [{ title: 'My workspace', items: items }];
+    }
+  } catch (e) {}
+
   /* Extra entries for the command palette only */
   var EXTRA = [
     { href: '/employee_dashboard.html', icon: 'fa-id-badge',    label: 'Employee portal',      group: 'Portals' },
