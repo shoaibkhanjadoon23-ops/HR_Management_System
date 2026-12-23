@@ -351,3 +351,9 @@ function portalReady() {
     btn.title = 'Modules your role allows';
   } catch (e) { /* no role, or offline: the portal still works */ }
 })();
+
+// Open the section named in the address, e.g. /employee_dashboard.html#leave
+window.addEventListener('load', () => {
+  const name = location.hash.slice(1);
+  if (Object.hasOwn(LOADERS, name)) showSection(name);
+});
