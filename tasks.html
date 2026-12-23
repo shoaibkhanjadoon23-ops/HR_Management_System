@@ -19,6 +19,8 @@
   .bar-wrap { background:#eef0f4; border-radius:999px; height:10px; overflow:hidden; }
   .bar-fill { height:100%; background:var(--primary); }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -383,5 +385,6 @@ async function closeRequest(id) { try { await API.post(`/api/requests/${id}/clos
 init();
 
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
