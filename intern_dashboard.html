@@ -467,7 +467,7 @@ async function loadAssessments() {
   paint('assessments', [rows, joined], () => !rows.length ? empty('fa-clipboard-check', 'No assessments assigned yet', 'Published assessments for your internship will appear here.') :
     `<div class="stack">${roNote()}${rows.map(a => {
       const r = a.latest_result, sc = r && r.score !== null && r.score !== undefined ? ` · ${r.score}/${r.max_score}` : '';
-      const label = a.in_progress ? 'Resume assessment' : a.retake ? 'Retake assessment' : 'Take assessment';
+      const label = a.in_progress ? 'Open assessment' : a.retake ? 'Retake assessment' : 'Take assessment';
       return `<article class="card item"><div class="top-r"><div><h4>${esc(a.title)}</h4>${a.description ? `<p class="sm muted pre" style="margin-top:4px">${esc(a.description)}</p>` : ''}</div><div class="row">${a.due_at ? dueChip(a.due_at, new Date(a.due_at) < Date.now()) : ''}${r ? chip(r.status + sc, (r.status === 'graded' ? 'ok' : 'info') + ' cap', r.status === 'graded' ? 'fa-circle-check' : 'fa-hourglass-half') : chip('Not attempted', '', 'fa-circle')}</div></div>
       <div class="row" style="margin-top:10px">${chip(a.question_count + ' questions', '', 'fa-list')}${a.duration_minutes ? chip(a.duration_minutes + ' minutes', 'warn', 'fa-stopwatch') : ''}${a.proctored ? chip('Proctored', 'pri', 'fa-video') : ''}</div>
       ${r && r.feedback ? `<div class="callout"><b>Feedback:</b> <span class="pre">${esc(r.feedback)}</span></div>` : ''}
