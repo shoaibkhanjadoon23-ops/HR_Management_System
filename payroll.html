@@ -31,6 +31,8 @@
   .salary-row.total .value { color: var(--success); }
   .salary-row.deduction .value { color: var(--danger); }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -472,5 +474,6 @@ async function applyAttPay() {
 
 loadPayroll();
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
