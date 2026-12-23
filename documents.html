@@ -31,6 +31,8 @@
 @media(max-width:950px){.doc-two-col{grid-template-columns:1fr}.doc-sticky{position:static}.doc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.doc-grid{grid-template-columns:1fr}.doc-field.full{grid-column:auto}.doc-hero{padding:22px}.doc-stats{gap:8px}.doc-stat{padding:11px}.doc-stat b{font-size:20px}}
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -344,4 +346,5 @@ function initEditors(){
 async function bootDocuments(){if(!requireAuth())return;try{renderSidebarUser();setActiveNav();await loadDesignCatalog();await Promise.all([loadBranding(),loadTemplates(),loadPeople(),loadCardPeople(),loadRegister(),loadCards()]);if(docTemplates.length&&!$('issueTemplate').value){$('issueTemplate').value=docTemplates[0].id;selectIssueTemplate();}}catch(e){showToast(e.message,'error');}}
 bootDocuments();
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body></html>
