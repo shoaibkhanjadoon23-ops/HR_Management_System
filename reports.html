@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports &amp; Analytics - HRPro</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
+<style>
+  .rep-loading { padding:28px; text-align:center; color:var(--muted); font-size:13px; }
+  .rep-unavailable { padding:22px 16px; text-align:center; color:var(--muted); font-size:12.5px; }
+  .rep-meter .ui-meter-row { grid-template-columns:minmax(110px,150px) minmax(0,1fr) 54px; }
+  .rep-audit .ui-feed-item { padding:10px 0; }
+  .rep-head-actions { display:flex; gap:8px; flex-wrap:wrap; }
+  @media print { .rep-head-actions { display:none; } }
+</style>
+</head>
+<body class="page-reports">
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
+    <h2>HR<span>Pro</span></h2>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section"><div class="nav-section-title">Overview</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+      <a href="/reports.html" class="nav-item active" data-path="/reports"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a>
+      <a href="/calendar.html" class="nav-item" data-path="/calendar"><i class="fas fa-calendar-days"></i><span>Team Calendar</span></a>
+    </div>
+    <div class="nav-section"><div class="nav-section-title">People</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i><span>Employees</span></a>
+      <a href="/attendance.html" class="nav-item" data-path="/attendance"><i class="fas fa-fingerprint"></i><span>Attendance &amp; Time</span></a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i><span>Payroll</span></a>
+    </div>
+  </nav>
+  <div class="sidebar-user" id="sidebarUser"></div>
+</div>
+
+<div class="main-content">
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px">
+      <button class="sidebar-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation"><i class="fas fa-bars"></i></button>
+      <div class="header-title">
+        <h2>Reports &amp; Analytics</h2>
+        <p>Hiring, workforce, cost and compliance in one view</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="header-btn" title="Notifications" aria-label="Notifications"><i class="fas fa-bell"></i></button>
+      <button class="header-btn" title="Profile" aria-label="Profile"><i class="fas fa-user-circle"></i></button>
+    </div>
+  </header>
+
+  <div class="page-content" id="reportRoot">
+    <section class="ui-hero" style="margin-bottom:20px">
+      <div>
+        <div class="ui-eyebrow"><i class="fas fa-chart-pie"></i> People analytics</div>
+        <h1>Everything your next review meeting needs</h1>
+        <p id="repSub">Pulling together hiring, headcount, payroll and attendance for the current month…</p>
+        <div class="ui-hero-meta">
+          <div><b id="mApplications">–</b>Applications</div>
+          <div><b id="mHired">–</b>Hires</div>
+          <div><b id="mEmployees">–</b>Active employees</div>
+          <div><b id="mAttendance">–</b>Attendance</div>
+        </div>
+      </div>
+      <div class="ui-hero-actions rep-head-actions">
+        <button class="btn btn-light" onclick="window.print()"><i class="fas fa-print"></i> Print view</button>
+        <button class="btn btn-ghost" id="snapshotBtn"><i class="fas fa-download"></i> Snapshot CSV</button>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <div class="ui-grid c4" style="margin-bottom:18px">
+      <div class="ui-kpi">
+        <div class="ui-kpi-top"><span class="label">Time to shortlist</span><i class="fas fa-stopwatch" style="color:#6d5ef0"></i></div>
+        <div class="ui-kpi-val" id="kShortlistRate">–</div>
+        <div class="ui-kpi-sub">of applications shortlisted</div>
+      </div>
+      <div class="ui-kpi">
+        <div class="ui-kpi-top"><span class="label">Offer conversion</span><i class="fas fa-handshake" style="color:#10b981"></i></div>
+        <div class="ui-kpi-val" id="kHireRate">–</div>
+        <div class="ui-kpi-sub">applications → hires</div>
+      </div>
+      <div class="ui-kpi">
+        <div class="ui-kpi-top"><span class="label">Payroll, last month</span><i class="fas fa-money-check-dollar" style="color:#f59e0b"></i></div>
+        <div class="ui-kpi-val" id="kPayroll" style="font-size:21px;letter-spacing:-.02em;white-space:nowrap">–</div>
+        <div class="ui-kpi-sub" id="kPayrollSub">net pay from payroll records</div>
+      </div>
+      <div class="ui-kpi accent">
+        <div class="ui-kpi-top"><span class="label">Attendance</span><i class="fas fa-fingerprint" style="color:#fff"></i></div>
+        <div class="ui-kpi-val" id="kAttendance">–</div>
+        <div class="ui-kpi-sub" id="kAttendanceSub">this month to date</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="ui-grid" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);margin-bottom:18px">
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-chart-column"></i> Applications per month</h3>
+          <span class="chip" id="trendChip"><i class="fas fa-minus"></i> –</span>
+        </div>
+        <div class="card-body"><div class="chart-container" style="height:230px"><canvas id="repApps" style="width:100%;height:230px"></canvas></div></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><h3><i class="fas fa-diagram-project"></i> Pipeline mix</h3></div>
+        <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+          <canvas id="repDonut" style="width:100%;height:190px"></canvas>
+          <div class="ui-legend" id="repLegend" style="justify-content:center"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="ui-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:18px">
+      <!-- Headcount by department -->
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-sitemap"></i> Headcount by department</h3>
+          <span class="chip" id="deptChip">–</span>
+        </div>
+        <div class="card-body rep-meter" id="deptMeters">
+          <div class="rep-loading">Loading headcount…</div>
+        </div>
+      </section>
+
+      <!-- Payroll trend -->
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-coins"></i> Payroll cost trend</h3>
+          <span class="chip" id="payrollChip">–</span>
+        </div>
+        <div class="card-body">
+          <div class="chart-container" style="height:200px"><canvas id="payrollChart" style="width:100%;height:200px"></canvas></div>
+          <p class="text-xs muted mt-3" style="margin-top:10px">Net pay summed from payroll records, newest six months with data.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Workforce snapshot -->
+    <section class="card" style="margin-bottom:18px">
+      <div class="card-header">
+        <h3><i class="fas fa-clipboard-list"></i> Workforce snapshot</h3>
+        <a class="btn btn-ghost btn-sm" href="/hr_management.html#analytics">Open HR analytics <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="card-body">
+        <div class="ui-grid c4" id="snapshotGrid" style="gap:12px">
+          <div class="rep-loading" style="grid-column:1/-1">Loading workforce metrics…</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ui-grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)">
+      <!-- Compliance -->
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-scale-balanced"></i> Attendance compliance</h3>
+          <a class="btn btn-ghost btn-sm" href="/attendance.html">Register <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="card-body" id="complianceBox">
+          <div class="rep-loading">Loading this month's attendance…</div>
+        </div>
+      </section>
+
+      <!-- Audit -->
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fas fa-file-shield"></i> Recent HR activity</h3>
+          <span class="chip"><i class="fas fa-lock"></i> Audit trail</span>
+        </div>
+        <div class="card-body rep-audit" id="auditBox">
+          <div class="rep-loading">Loading activity…</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+<script src="/static/hrpro-ui.js"></script>
+<script>
+requireAuth();
+renderSidebarUser();
+setActiveNav();
+
+const repState = { stats: null, employees: null, payroll: null, attendance: null, overview: null };
+
+function setText(id, v) { const el = document.getElementById(id); if (el) el.textContent = v; }
+function pct(n, d) { return d ? Math.round((Number(n) || 0) / d * 1000) / 10 : 0; }
+function safe(n) { return (n == null || isNaN(n)) ? '0' : n; }
+
+/* 1. Hiring ------------------------------------------------------------ */
+async function loadHiring() {
+  try {
+    const s = await API.get('/api/dashboard/stats');
+    repState.stats = s;
+    const total = Number(s.total_applications) || 0;
+    setText('mApplications', total);
+    setText('mHired', s.hired || 0);
+    setText('mEmployees', s.total_employees || 0);
+    setText('kShortlistRate', pct(s.shortlisted, total) + '%');
+    setText('kHireRate', pct(s.hired, total) + '%');
+
+    const months = s.monthly_applications || [];
+    const vals = months.map(m => Number(m.count) || 0);
+    HRUI.barChart(document.getElementById('repApps'), months.map(m => m.month), vals);
+    const last = vals[vals.length - 1] || 0, prev = vals[vals.length - 2] || 0;
+    const chip = document.getElementById('trendChip');
+    const diff = last - prev;
+    chip.className = 'chip ' + (diff > 0 ? 'good' : diff < 0 ? 'bad' : '');
+    chip.innerHTML = `<i class="fas fa-${diff > 0 ? 'arrow-trend-up' : diff < 0 ? 'arrow-trend-down' : 'minus'}"></i> ${diff > 0 ? '+' : ''}${diff} vs previous month`;
+
+    const segments = [
+      { label: 'Pending', value: s.pending, color: '#f59e0b' },
+      { label: 'Shortlisted', value: s.shortlisted, color: '#3b82f6' },
+      { label: 'Hired', value: s.hired, color: '#10b981' },
+      { label: 'Rejected', value: s.rejected, color: '#f43f5e' }
+    ].filter(x => Number(x.value) > 0);
+    HRUI.donutChart(document.getElementById('repDonut'), segments, { centerLabel: total, centerCaption: 'applications', height: 190 });
+    document.getElementById('repLegend').innerHTML = segments.length
+      ? segments.map(x => `<span><i style="background:${x.color}"></i>${x.label} <b>${x.value}</b></span>`).join('')
+      : '<span class="muted">No applications yet</span>';
+    setText('repSub', 'Hiring, headcount, payroll and attendance for ' +
+      new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) + '.');
+  } catch (e) {
+    document.getElementById('repApps').parentNode.innerHTML = '<div class="rep-unavailable">Hiring statistics are not available for this account.</div>';
+  }
+}
+
+/* 2. Departments ------------------------------------------------------- */
+async function loadDepartments() {
+  const box = document.getElementById('deptMeters');
+  try {
+    const emps = await API.get('/api/employees');
+    repState.employees = emps;
+    const active = emps.filter(e => (e.status || 'active') === 'active');
+    const byDept = {};
+    active.forEach(e => { const k = e.department || 'Unassigned'; byDept[k] = (byDept[k] || 0) + 1; });
+    const entries = Object.entries(byDept).sort((a, b) => b[1] - a[1]);
+    setText('deptChip', active.length + ' active');
+    if (!entries.length) {
+      box.innerHTML = '<div class="empty-state" style="padding:30px"><i class="fas fa-users"></i><p>No employees yet.</p></div>';
+      return;
+    }
+    const max = Math.max.apply(null, entries.map(e => e[1]));
+    box.innerHTML = entries.map(([name, count]) => `
+      <div class="ui-meter-row">
+        <span class="label" title="${HRUI.esc(name)}">${HRUI.esc(name)}</span>
+        <div class="progress-bar"><div class="progress-fill" style="width:${Math.round(count / max * 100)}%"></div></div>
+        <b>${count}</b>
+      </div>`).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="rep-unavailable">Employee data is not available.</div>';
+  }
+}
+
+/* 3. Payroll ----------------------------------------------------------- */
+async function loadPayroll() {
+  try {
+    const rows = await API.get('/api/payroll');
+    repState.payroll = rows;
+    const byMonth = {};
+    let latestMonth = null;
+    (rows || []).forEach(item => (item.payroll_records || []).forEach(r => {
+      const m = r.month;
+      if (!m) return;
+      byMonth[m] = (byMonth[m] || 0) + (Number(r.net_salary) || 0);
+      if (!latestMonth || m > latestMonth) latestMonth = m;
+    }));
+    const months = Object.keys(byMonth).sort().slice(-6);
+    if (!months.length) {
+      document.getElementById('payrollChart').parentNode.innerHTML =
+        '<div class="empty-state" style="padding:26px"><i class="fas fa-receipt"></i><p>No payroll has been generated yet.</p><a class="btn btn-secondary btn-sm mt-3" href="/payroll.html">Open payroll</a></div>';
+      setText('kPayroll', '—');
+      setText('kPayrollSub', 'no payroll records yet');
+      setText('payrollChip', 'no data');
+      return;
+    }
+    const values = months.map(m => byMonth[m]);
+    HRUI.barChart(document.getElementById('payrollChart'), months.map(m => HRUI.shortMonth(m)), values, { height: 200 });
+    const last = byMonth[latestMonth] || 0;
+    setText('kPayroll', HRUI.money(last));
+    setText('kPayrollSub', 'net pay in ' + HRUI.monthName(latestMonth));
+    setText('payrollChip', months.length + ' months');
+  } catch (e) {
+    document.getElementById('payrollChart').parentNode.innerHTML = '<div class="rep-unavailable">Payroll data is not available.</div>';
+    setText('kPayroll', '—');
+    setText('kPayrollSub', 'payroll unavailable');
+  }
+}
+
+/* 4. Workforce snapshot ------------------------------------------------ */
+async function loadSnapshot() {
+  const grid = document.getElementById('snapshotGrid');
+  try {
+    const a = await API.get('/api/hrms/analytics/overview');
+    repState.overview = a;
+    const items = [
+      ['Active employees', a.employees_active, 'fa-user-check', '#10b981'],
+      ['Inactive employees', a.employees_inactive, 'fa-user-slash', '#94a3b8'],
+      ['Active internees', a.internees_active, 'fa-user-graduate', '#6d5ef0'],
+      ['Branches', a.branches, 'fa-building', '#3b82f6'],
+      ['Open support tickets', a.open_support_tickets, 'fa-headset', '#f59e0b'],
+      ['Pending expense claims', a.pending_expense_claims, 'fa-receipt', '#f43f5e'],
+      ['Open lifecycle cases', a.open_lifecycle_cases, 'fa-arrows-rotate', '#8b5cf6'],
+      ['Training in progress', a.active_training_assignments, 'fa-book-open', '#0ea5e9'],
+      ['Published policies', a.published_policies, 'fa-scale-balanced', '#10b981'],
+      ['Policy acknowledgements', a.policy_acknowledgements, 'fa-check-double', '#6d5ef0'],
+      ['Pending document requests', a.pending_document_requests, 'fa-folder-open', '#f59e0b']
+    ];
+    grid.innerHTML = items.map(([label, value, icon, color]) => `
+      <div class="ui-kpi" style="padding:14px 15px;gap:6px">
+        <div class="ui-kpi-top"><span class="label" style="font-size:10px">${HRUI.esc(label)}</span><i class="fas ${icon}" style="color:${color}"></i></div>
+        <div class="ui-kpi-val" style="font-size:24px">${HRUI.num(value)}</div>
+      </div>`).join('');
+    setText('mEmployees', a.employees_active != null ? a.employees_active : (repState.stats ? repState.stats.total_employees : '–'));
+  } catch (e) {
+    grid.innerHTML = '<div class="rep-unavailable" style="grid-column:1/-1">Workforce metrics need HR module access. <a href="/hr_management.html">Open HR Management Centre</a></div>';
+  }
+}
+
+/* 5. Attendance compliance ------------------------------------------- */
+async function loadCompliance() {
+  const box = document.getElementById('complianceBox');
+  try {
+    const now = new Date();
+    const month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const d = await API.get('/api/attendance/monthly?month=' + month + '&group_by=department');
+    repState.attendance = d;
+    const t = d.totals || {};
+    setText('kAttendance', t.attendance_pct == null ? '–' : Number(t.attendance_pct).toFixed(1) + '%');
+    setText('kAttendanceSub', HRUI.monthName(d.month) + ' · ' + (t.employees || 0) + ' people');
+    setText('mAttendance', t.attendance_pct == null ? '–' : Number(t.attendance_pct).toFixed(1) + '%');
+
+    const rows = (d.rows || []).slice(0, 8);
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty-state" style="padding:30px"><i class="fas fa-calendar-xmark"></i><p>No attendance recorded for this month yet.</p></div>';
+      return;
+    }
+    box.innerHTML = `<div class="rep-meter">` + rows.map(r => `
+      <div class="ui-meter-row">
+        <span class="label" title="${HRUI.esc(r.group || '')}">${HRUI.esc(r.group || 'Unassigned')}</span>
+        <div class="progress-bar"><div class="progress-fill ${r.attendance_pct == null ? '' : r.attendance_pct >= 90 ? 'green' : r.attendance_pct >= 75 ? 'amber' : 'red'}" style="width:${Math.min(100, r.attendance_pct || 0)}%"></div></div>
+        <b>${r.attendance_pct == null ? '–' : Number(r.attendance_pct).toFixed(0) + '%'}</b>
+      </div>`).join('') + `</div>
+      <div class="ui-row wrap mt-4" style="margin-top:14px;gap:8px">
+        <span class="chip"><i class="fas fa-check"></i> ${HRUI.num(t.present_days)} present days</span>
+        <span class="chip warn"><i class="fas fa-clock"></i> ${HRUI.num(t.late_days)} late</span>
+        <span class="chip bad"><i class="fas fa-user-xmark"></i> ${HRUI.num(t.absent_days)} absent</span>
+        <span class="chip"><i class="fas fa-hourglass-half"></i> ${HRUI.num(t.worked_hours)} h worked</span>
+      </div>`;
+  } catch (e) {
+    box.innerHTML = '<div class="rep-unavailable">Attendance data is not available for this account.</div>';
+    setText('kAttendance', '–');
+  }
+}
+
+/* 6. Audit trail ------------------------------------------------------ */
+async function loadAudit() {
+  const box = document.getElementById('auditBox');
+  try {
+    const rows = await API.get('/api/hrms/audit');
+    if (!rows || !rows.length) {
+      box.innerHTML = '<div class="empty-state" style="padding:28px"><i class="fas fa-clock-rotate-left"></i><p>No HR activity recorded yet.</p></div>';
+      return;
+    }
+    const icons = {
+      approved: ['fa-check', 'green'], rejected: ['fa-xmark', 'red'], created: ['fa-plus', ''],
+      published: ['fa-bullhorn', ''], leave_approved: ['fa-check', 'green'], leave_rejected: ['fa-xmark', 'red'],
+      issued: ['fa-file-lines', ''], acknowledge: ['fa-check-double', 'green']
+    };
+    box.innerHTML = '<div class="ui-feed">' + rows.slice(0, 7).map(r => {
+      const key = String(r.action || '').toLowerCase();
+      const ic = icons[key] || ['fa-circle-dot', ''];
+      const when = r.created_at ? new Date(r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      return `<div class="ui-feed-item">
+        <div class="ui-feed-ico ${ic[1]}"><i class="fas ${ic[0]}"></i></div>
+        <div class="ui-feed-body">
+          <b>${HRUI.esc(String(r.action || 'activity').replace(/_/g, ' '))}</b>
+          <small>${HRUI.esc(r.actor || 'System')} · ${when}${r.entity_type ? ' · ' + HRUI.esc(r.entity_type) + ' #' + HRUI.esc(r.entity_id) : ''}</small>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  } catch (e) {
+    box.innerHTML = '<div class="rep-unavailable">The audit trail needs HR module access.</div>';
+  }
+}
+
+/* Snapshot export ------------------------------------------------------ */
+document.getElementById('snapshotBtn').addEventListener('click', () => {
+  const s = repState.stats || {};
+  const a = repState.overview || {};
+  const t = (repState.attendance || {}).totals || {};
+  const rows = [
+    ['Metric', 'Value'],
+    ['Total jobs', s.total_jobs || 0],
+    ['Active jobs', s.active_jobs || 0],
+    ['Applications', s.total_applications || 0],
+    ['Pending review', s.pending || 0],
+    ['Shortlisted', s.shortlisted || 0],
+    ['Hired', s.hired || 0],
+    ['Rejected', s.rejected || 0],
+    ['Employees (dashboard)', s.total_employees || 0],
+    ['Active employees (HR)', a.employees_active != null ? a.employees_active : ''],
+    ['Active internees', a.internees_active != null ? a.internees_active : ''],
+    ['Open support tickets', a.open_support_tickets != null ? a.open_support_tickets : ''],
+    ['Pending expense claims', a.pending_expense_claims != null ? a.pending_expense_claims : ''],
+    ['Attendance % (this month)', t.attendance_pct != null ? t.attendance_pct : ''],
+    ['Present days', t.present_days != null ? t.present_days : ''],
+    ['Absent days', t.absent_days != null ? t.absent_days : ''],
+    ['Late days', t.late_days != null ? t.late_days : ''],
+    ['Worked hours', t.worked_hours != null ? t.worked_hours : '']
+  ];
+  HRUI.exportCsv('hr-snapshot-' + new Date().toISOString().slice(0, 10) + '.csv', rows);
+});
+
+loadHiring();
+loadDepartments();
+loadPayroll();
+loadSnapshot();
+loadCompliance();
+loadAudit();
+</script>
+</body>
+</html>
