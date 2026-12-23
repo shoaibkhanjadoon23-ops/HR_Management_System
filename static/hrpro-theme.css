@@ -1172,6 +1172,11 @@ html[data-theme="dark"] #notifPanel { background: var(--surface) !important; bor
   .ui-back-btn { width: 34px; height: 34px; min-width: 34px; min-height: 34px; }
   .sidebar-toggle { width: 36px; height: 36px; min-width: 36px; min-height: 36px; }
 
+  /* HR management tools: keep the two-up rhythm instead of one per line */
+  .ui-hr-tools { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ui-hr-tools .btn { min-height: 58px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
+  .ui-hr-tools .btn i { flex: none; }
+
   /* four live counters stay 2×2 */
   .ui-live-counts { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
