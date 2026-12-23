@@ -50,7 +50,7 @@ let stream = null, audioCtx = null, faceTimer = null, voiceTimer = null, objectM
 async function api(method, path, body) {
   const payload = body ? JSON.stringify(body) : undefined;
   const res = await fetch(BACKEND_URL + path, {
-    method, keepalive: !!payload && payload.length < 15000,   // lets a warning still be sent while the tab is hidden
+    method, keepalive: !!payload && new Blob([payload]).size < 60000,   // lets the submission finish while the tab is hidden
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + localStorage.getItem('intern_token') },
     body: payload });
   const data = await res.json().catch(() => ({}));
@@ -74,12 +74,13 @@ async function load() {
   screen(`<h1>${esc(info.title)}</h1><p style="white-space:pre-wrap">${esc(info.description || '')}</p>
     <ul>
       <li>${info.question_count} questions, ${info.total_points} points</li>
-      <li>${info.duration_minutes ? `Time limit: <b>${info.duration_minutes} minutes</b>. The timer keeps running if you leave this page, and your answers are submitted when it ends.` : 'No time limit'}</li>
-      ${info.proctored ? `<li><b>Proctored.</b> Keep your face visible, stay alone and quiet, keep phones away and do not switch tabs or apps. After 3 warnings the assessment is submitted automatically.</li>
+      <li>${info.duration_minutes ? `Time limit: <b>${info.duration_minutes} minutes</b>. Your answers are submitted when it ends.` : 'No time limit'}</li>
+      ${info.proctored ? `<li><b>Proctored.</b> Keep your face visible, stay alone and quiet, and keep phones away. After 3 warnings the assessment is submitted automatically.</li>
       <li>Your camera and microphone are checked on this device. No video or audio is uploaded; HR sees only the warning log.</li>` : ''}
+      <li><b>Do not leave this page.</b> Switching tabs or apps, locking the screen or refreshing submits your assessment immediately.</li>
     </ul>
     <div id="startMsg"></div>
-    <button class="btn" id="startBtn">${info.in_progress ? 'Resume assessment' : info.proctored ? 'Turn on camera and start' : 'Start assessment'}</button> ${BACK}`);
+    <button class="btn" id="startBtn">${info.proctored ? 'Turn on camera and start' : 'Start assessment'}</button> ${BACK}`);
   $('startBtn').onclick = start;
 }
 
@@ -115,6 +116,7 @@ async function start() {
     endAt = Date.now() + attempt.seconds_left * 1000;
     tick = setInterval(updateTimer, 500); updateTimer();
   } else $('timer').textContent = 'No time limit';
+  dirty = true; saveDraft();      // tells the server the questions are on screen
   saveTimer = setInterval(saveDraft, 8000);
   if (attempt.proctored) startProctoring();
 }
@@ -249,7 +251,7 @@ function startProctoring() {
   stream.getTracks().forEach(t => t.addEventListener('ended', () => warn('Camera or microphone was turned off', true)));
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) warn('You left the assessment tab', true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) submit('auto', 'Tab or app switched'); });
 ['copy', 'cut', 'paste', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => {
   if (running && attempt.proctored) { e.preventDefault(); toast('Copy and paste are disabled during this assessment.'); }
 }));
