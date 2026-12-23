@@ -10,6 +10,8 @@
   .tab-content { display: none; }
   .tab-content.active { display: block; }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -689,5 +691,6 @@ async function sendCustomEmail() {
 
 loadEmployees();
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
