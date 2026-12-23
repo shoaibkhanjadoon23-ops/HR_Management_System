@@ -7,6 +7,33 @@
 // ⚠️ SET THIS to your live Hugging Face Space URL (no trailing slash)
 const BACKEND_URL = "https://hrhiringpro-hrpro.hf.space";
 
+// ── Employee workspace mode ──────────────────────────────
+// Opened from "My workspace" (?ws=1): this tab uses the employee sign-in, and
+// the HR sign-in stored in the browser is left untouched.
+(function () {
+  if (/[?&]ws=1/.test(location.search)) sessionStorage.setItem('ws_mode', '1');
+  if (sessionStorage.getItem('ws_mode') !== '1') return;
+
+  if (/\/(login|signup|dashboard)\.html$/.test(location.pathname)) {
+    sessionStorage.removeItem('ws_mode');
+    location.replace('/workspace.html');
+    return;
+  }
+
+  const proto = Storage.prototype;
+  const get = proto.getItem;
+  const remove = proto.removeItem;
+  const swap = { token: 'emp_token', user: 'emp_user' };
+
+  proto.getItem = function (k) {
+    return get.call(this, this === localStorage && swap[k] ? swap[k] : k);
+  };
+  proto.removeItem = function (k) {
+    if (this === localStorage && swap[k]) return;
+    remove.call(this, k);
+  };
+})();
+
 // ── Global API Helper ────────────────────────────────────
 const API = {
   token: () => localStorage.getItem('token'),
