@@ -30,6 +30,8 @@
   .shots figure { margin:0; cursor:pointer; } .shots img { width:100%; border-radius:8px; border:1px solid var(--border); background:#f3f4f6; min-height:90px; }
   .shots figcaption { font-size:11px; color:var(--text-light); }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -349,5 +351,6 @@ async function loadAudit() {
 init();
 
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
