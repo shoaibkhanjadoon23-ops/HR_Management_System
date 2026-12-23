@@ -336,3 +336,18 @@ function portalReady() {
   loadOverview(); loadNotifs(); initMonitoring();
   setInterval(() => { if (!document.hidden) { loadNotifs(); loadOverview(); } }, 60000);
 }
+
+// ───────────────────────── my workspace (role-based modules) ─────────────────────────
+(async function workspaceEntry() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/workspace/access`, { headers: authHdr() });
+    if (!res.ok) return;
+    const data = await res.json();
+    const btn = document.getElementById('navWorkspace');
+    if (!btn || !(data.modules || []).length) return;
+    btn.classList.remove('hidden');
+    const label = btn.querySelector('span');
+    if (label) label.textContent = 'My workspace';
+    btn.title = 'Modules your role allows';
+  } catch (e) { /* no role, or offline: the portal still works */ }
+})();
