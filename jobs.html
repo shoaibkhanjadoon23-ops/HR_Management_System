@@ -27,6 +27,8 @@
   font-size: 14px; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px;
 }
 </style>
+<script>try{var t=localStorage.getItem('hrpro-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="/static/hrpro-theme.css">
 </head>
 <body>
 <div class="sidebar" id="sidebar">
@@ -513,5 +515,6 @@ async function deleteJob(id) {
 
 loadJobs();
 </script>
+<script src="/static/hrpro-ui.js" defer></script>
 </body>
 </html>
