@@ -169,7 +169,7 @@
           <tr><td><b>${esc(r.ticket_number)}</b><br><small>${fmtDate(r.created_at)}</small></td>
           <td>${esc(r.subject)}</td><td>${esc(r.requester || '—')}</td>
           <td><span class="badge badge-${r.status === 'open' ? 'pending' : r.status === 'resolved' ? 'active' : 'draft'}">${esc(r.status)}</span></td></tr>`),
-          rows.length ? '' : 'No tickets right now.');
+          rows.length ? '' : 'No tickets right now.') + '<p><a href="/self_service.html?as=employee#support">Reply, forward or delete tickets</a></p>';
       } else if (key === 'requests') {
         const rows = await api('/api/workspace/requests');
         html = tableHtml(mod.label, ['Request', 'Status', 'Raised'], rows.map(r => `
