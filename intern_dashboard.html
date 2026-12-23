@@ -618,5 +618,19 @@ document.addEventListener('click', e => {
   }
 })();
 </script>
+
+<script>
+/* mobile navigation drawer for the internship portal */
+(function(){
+  var btn=document.getElementById('menuBtn'), scrim=document.getElementById('scrim');
+  function closeNav(){ document.body.classList.remove('open'); if(btn) btn.setAttribute('aria-expanded','false'); }
+  function openNav(){ document.body.classList.add('open'); if(btn) btn.setAttribute('aria-expanded','true'); }
+  if(btn) btn.addEventListener('click', function(){ document.body.classList.contains('open') ? closeNav() : openNav(); });
+  if(scrim) scrim.addEventListener('click', closeNav);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeNav(); });
+  document.querySelectorAll('.nav-l .nav').forEach(function(a){ a.addEventListener('click', closeNav); });
+  window.addEventListener('hashchange', closeNav);
+})();
+</script>
 </body>
 </html>
