@@ -281,7 +281,10 @@ async function loadPayroll() {
     const values = months.map(m => byMonth[m]);
     HRUI.barChart(document.getElementById('payrollChart'), months.map(m => HRUI.shortMonth(m)), values, { height: 200 });
     const last = byMonth[latestMonth] || 0;
-    setText('kPayroll', HRUI.money(last));
+    const exact = HRUI.money(last);
+    const compact = last >= 1e6 ? 'PKR ' + (last / 1e6).toFixed(2) + 'M' : last >= 1e5 ? 'PKR ' + Math.round(last / 1e3) + 'k' : exact;
+    const payEl = document.getElementById('kPayroll');
+    if (payEl) { payEl.textContent = window.innerWidth < 520 ? compact : exact; payEl.title = exact; }
     setText('kPayrollSub', 'net pay in ' + HRUI.monthName(latestMonth));
     setText('payrollChip', months.length + ' months');
   } catch (e) {
