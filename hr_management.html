@@ -301,10 +301,10 @@ async function submitAccess() {
     } else {
       const selected = $('accessPerson').value || '';
       if (!selected) throw new Error('Choose a person first');
-      const kind = selected.split(':')[0];
-      const id = Number(selected.split(':')[1]);
       const scopeType = $('accessScope').value;
-      const person = accessState.people.find(p => p.key === selected) || {};
+      const person = accessState.people.find(p => p.key === selected);
+      if (!person) throw new Error('Choose a person first');
+      const { kind, id } = person;
       const scopeValues = scopeType === 'department' && person.department && person.department !== 'HR login' ? [person.department] : [];
       const path = kind === 'employee' ? '/employee-access' : '/users/' + id + '/roles';
       const body = kind === 'employee'
