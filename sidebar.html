@@ -1,34 +1,41 @@
+<!-- Sidebar partial — reference markup.
+     hrpro-ui.js rebuilds .sidebar-nav from one config on every page, so this
+     file only needs to exist for hand-built pages. Never edit the menu in two
+     places: update NAV inside /static/hrpro-ui.js instead. -->
 <div class="sidebar" id="sidebar">
   <div class="sidebar-logo">
     <div class="logo-icon"><i class="fas fa-users-cog"></i></div>
     <h2>HR<span>Pro</span></h2>
   </div>
   <nav class="sidebar-nav">
-    <div class="nav-section">
-      <div class="nav-section-title">Main</div>
-      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-home"></i> Dashboard</a>
-      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i> Job Postings</a>
-      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i> Applications</a>
-      <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i> Email Templates</a>
-      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
+    <div class="nav-section"><div class="nav-section-title">Overview</div>
+      <a href="/dashboard.html" class="nav-item" data-path="/dashboard"><i class="fas fa-gauge-high"></i><span>Dashboard</span></a>
+      <a href="/reports.html" class="nav-item" data-path="/reports"><i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span></a>
+      <a href="/calendar.html" class="nav-item" data-path="/calendar"><i class="fas fa-calendar-days"></i><span>Team Calendar</span></a>
     </div>
-    <div class="nav-section">
-      <div class="nav-section-title">Recruitment</div>
-      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i> Assessments</a>
-      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i> Interviews</a>
+    <div class="nav-section"><div class="nav-section-title">Hiring</div>
+      <a href="/jobs.html" class="nav-item" data-path="/jobs"><i class="fas fa-briefcase"></i><span>Job Postings</span></a>
+      <a href="/applications.html" class="nav-item" data-path="/applications"><i class="fas fa-file-alt"></i><span>Applications</span></a>
+      <a href="/assessments.html" class="nav-item" data-path="/assessments"><i class="fas fa-clipboard-check"></i><span>Assessments</span></a>
+      <a href="/interviews.html" class="nav-item" data-path="/interviews"><i class="fas fa-video"></i><span>Interviews</span></a>
+      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i><span>Internships</span></a>
     </div>
-    <div class="nav-section">
-      <div class="nav-section-title">HR</div>
-      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i> Employees</a>
-      <a href="/documents.html" class="nav-item" data-path="/documents"><i class="fas fa-file-signature"></i> Documents Studio</a>
-      <a href="/hr_management.html" class="nav-item" data-path="/hr_management"><i class="fas fa-sliders"></i> HR Management Centre</a>
-      <a href="/hr_management.html#access" class="nav-item" data-path="/hr_management"><i class="fas fa-user-plus"></i> Team Access & Invites</a><a href="/hr_management.html#support" class="nav-item" data-path="/hr_management"><i class="fas fa-headset"></i> Support & Requests</a>
-      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i> Payroll</a>
-      <a href="/interns.html" class="nav-item" data-path="/interns"><i class="fas fa-graduation-cap"></i> Internship Portal</a>
+    <div class="nav-section"><div class="nav-section-title">People</div>
+      <a href="/employees.html" class="nav-item" data-path="/employees"><i class="fas fa-users"></i><span>Employees</span></a>
+      <a href="/attendance.html" class="nav-item" data-path="/attendance"><i class="fas fa-fingerprint"></i><span>Attendance &amp; Time</span></a>
+      <a href="/leave.html" class="nav-item" data-path="/leave"><i class="fas fa-umbrella-beach"></i><span>Leave</span></a>
+      <a href="/payroll.html" class="nav-item" data-path="/payroll"><i class="fas fa-dollar-sign"></i><span>Payroll</span></a>
+      <a href="/documents.html" class="nav-item" data-path="/documents"><i class="fas fa-file-signature"></i><span>Documents Studio</span></a>
+      <a href="/monitoring.html" class="nav-item" data-path="/monitoring"><i class="fas fa-desktop"></i><span>Monitoring</span></a>
     </div>
-    <div class="nav-section">
-      <div class="nav-section-title">Account</div>
-      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    <div class="nav-section"><div class="nav-section-title">Workspace</div>
+      <a href="/tasks.html" class="nav-item" data-path="/tasks"><i class="fas fa-list-check"></i><span>Tasks</span></a>
+      <a href="/announcements.html" class="nav-item" data-path="/announcements"><i class="fas fa-bullhorn"></i><span>Announcements</span></a>
+      <a href="/email_templates.html" class="nav-item" data-path="/email_templates"><i class="fas fa-envelope-open-text"></i><span>Email Templates</span></a>
+      <a href="/hr_management.html" class="nav-item" data-path="/hr_management"><i class="fas fa-sliders"></i><span>HR Management Centre</span></a>
+    </div>
+    <div class="nav-section"><div class="nav-section-title">Account</div>
+      <a href="#" class="nav-item" onclick="logout()"><i class="fas fa-sign-out-alt"></i><span>Log out</span></a>
     </div>
   </nav>
   <div class="sidebar-user" id="sidebarUser"></div>
