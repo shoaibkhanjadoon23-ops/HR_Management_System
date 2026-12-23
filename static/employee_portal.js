@@ -344,7 +344,7 @@ function portalReady() {
     if (!res.ok) return;
     const data = await res.json();
     const btn = document.getElementById('navWorkspace');
-    if (!btn || !(data.modules || []).length) return;
+    if (!btn || !((data.roles || []).length || (data.modules || []).length)) return;
     btn.classList.remove('hidden');
     const label = btn.querySelector('span');
     if (label) label.textContent = 'My workspace';
