@@ -107,6 +107,7 @@
     <div class="modal-body">
       <div class="form-group"><label>Date & Time *</label><input type="datetime-local" id="aiSchedDate"></div>
       <div class="form-group"><label>Number of Questions</label><input type="number" id="aiSchedCount" value="5" min="1" max="20"></div>
+      <div class="form-group"><label>Proctoring</label><label class="toggle-row" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="aiSchedTab" checked style="width:auto"> <span>Tab-switch detection</span></label><label class="toggle-row" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="aiSchedCamera" checked style="width:auto"> <span>Camera monitoring</span></label><label class="toggle-row" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="aiSchedVoice"  style="width:auto"> <span>Voice monitoring</span></label></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('aiSchedModal')">Cancel</button>
@@ -322,6 +323,7 @@ async function submitAISched() {
       application_id: schedEditing.applicationId,
       scheduled_date: date,
       questions_count: count,
+      check_tab: document.getElementById('aiSchedTab').checked, check_camera: document.getElementById('aiSchedCamera').checked, check_voice: document.getElementById('aiSchedVoice').checked,
       reschedule: true,   // reset the previous attempt and start a fresh interview
     });
     copyToClipboardSafe(res.interview_link);
