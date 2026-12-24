@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AI Interview</title>
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="/static/proctor.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
 <style>
   :root{--bg:#0f172a;--panel:#111c33;--panel-2:#16233f;--text:#e6edf7;--muted:#93a4bf;
@@ -129,6 +130,9 @@
     <div class="warn-item" id="camWarnItem">
       <i class="fas fa-video"></i> Camera <b><span id="camWarnCount">0</span>/3</b>
     </div>
+    <div class="warn-item" id="voiceWarnItem" style="display:none">
+      <i class="fas fa-microphone"></i> Voice <b><span id="voiceWarnCount">0</span>/3</b>
+    </div>
   </div>
   <div style="font-size:13px;color:#a5b4fc">
     <i class="fas fa-shield-alt"></i> Proctoring active
@@ -169,14 +173,11 @@
     <section id="hardware-section" class="card hidden">
       <h2>Hardware check</h2>
       <p class="muted">
-        This interview is <strong>proctored</strong>. The camera must be on for the whole session.
-        Fullscreen will be enforced — leaving fullscreen or switching tabs will
-        <strong>instantly submit</strong> your interview.
+        <span id="hw-intro">This interview is <strong>proctored</strong>.</span>
       </p>
       <div class="alert" style="background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.4);color:#fde68a">
         <i class="fas fa-exclamation-triangle"></i>
-        <strong>Rules:</strong> 3 camera warnings (looking away, face missing, multiple people) → auto-submit.
-        Tab switch → auto-submit. Leaving fullscreen → auto-submit.
+        <strong>Rules:</strong> <span id="hw-rules"></span>
       </div>
       <div class="hw-grid">
         <div class="video-wrap">
@@ -305,7 +306,10 @@
     noFaceStart: null,
     multiFaceStart: null,
     lastFaceOffset: null,
-    faceDetectTimer: null,
+    camMonitor: null,
+    voiceMonitor: null,
+    voiceWarnings: 0,
+    checks: { camera: true, voice: false, tab: true },
     fullscreenEnforced: false,
     proctoringActive: false,
   };
@@ -343,12 +347,6 @@
 
   const CFG = {
     MAX_CAM_WARNINGS: 3,
-    HEAD_OFFSET_THRESHOLD: 0.40,
-    HEAD_SUSTAIN_MS: 2000,
-    NO_FACE_SUSTAIN_MS: 2000,
-    MULTI_FACE_SUSTAIN_MS: 1200,
-    CAM_COOLDOWN_MS: 6000,
-    FACE_DETECT_INTERVAL_MS: 500,
     MAX_RECORD_SECONDS: 180,
   };
 
@@ -533,6 +531,8 @@
       state.pendingAudioB64   = data.audio || null;
       state.lastAudioB64      = data.audio || null;
       state.lastQuestionText  = data.question || '';
+      if (data.checks) state.checks = data.checks;
+      applyChecks();
 
       console.log('[interview] first question received',
         { isIntroduction: state.isIntroduction, mainQCount: state.mainQCount,
@@ -545,6 +545,20 @@
       el.verifyBtn.disabled = false;
       el.verifyBtn.textContent = 'Continue';
     }
+  }
+
+  function applyChecks() {
+    const c = state.checks;
+    $('hw-intro').innerHTML = c.camera ? 'This interview is <strong>proctored</strong>. The camera must be on for the whole session.'
+      : 'Your microphone is needed to record your answers.';
+    $('hw-rules').textContent = [
+      c.camera && '3 camera warnings (looking away, face missing, multiple people) → auto-submit.',
+      c.voice && '3 voice warnings (someone talking while you are not recording an answer) → auto-submit.',
+      c.tab && 'Switching tabs or leaving fullscreen → auto-submit.',
+    ].filter(Boolean).join(' ') || 'Answer each question in your own words.';
+    el.camWarnItem.style.display = c.camera ? '' : 'none';
+    $('voiceWarnItem').style.display = c.voice ? '' : 'none';
+    if (!c.camera) el.previewPlaceholder.textContent = 'Camera not required';
   }
 
   /* ═══════════ STEP 2: Hardware check ═══════════ */
@@ -565,13 +579,13 @@
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+        video: state.checks.camera ? { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } : false,
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       state.mediaStream = stream;
       el.preview.srcObject = stream;
-      el.preview.classList.remove('hidden');
-      el.previewPlaceholder.classList.add('hidden');
+      el.preview.classList.toggle('hidden', !state.checks.camera);
+      el.previewPlaceholder.classList.toggle('hidden', state.checks.camera);
       try { await el.preview.play(); } catch (_) {}
 
       setHwStatus('ok', 'Devices connected. Speak to test your microphone.');
@@ -668,7 +682,7 @@
     el.hardwareSection.classList.add('hidden');
     el.interviewSection.classList.remove('hidden');
     el.proctorBar.style.display = 'flex';
-    el.cameraPreview.style.display = 'block';
+    el.cameraPreview.style.display = state.checks.camera ? 'block' : 'none';
 
     showQuestion({
       text: state.currentQuestion,
@@ -693,7 +707,7 @@
     el.camera.srcObject = state.mediaStream;
     try { await el.camera.play(); } catch (_) {}
     stopMeter();
-    await enterFullscreen();
+    if (state.checks.tab) await enterFullscreen();
     startProctoring().catch(e => console.error('[proctor] init failed:', e));
   }
 
@@ -719,7 +733,7 @@
     }
   }
   function onVisibilityChange() {
-    if (!state.proctoringActive || state.submitted) return;
+    if (!state.proctoringActive || state.submitted || !state.checks.tab) return;
     if (document.hidden) autoSubmitInterview('Tab switch detected during the interview.');
   }
   function onBeforeUnload(e) {
@@ -734,96 +748,42 @@
   }
 
   /* ═══════════ Face detection ═══════════ */
+  // Other people talking: ignored while the candidate records or a question is being read out.
+  const voicePaused = () => state.submitted || state.isRecording || !!currentSource || !!window.speechSynthesis?.speaking;
+
   async function startProctoring() {
     state.proctoringActive = true;
+    if (state.checks.voice && audioCtx) {
+      state.voiceMonitor = Proctor.voice(state.mediaStream, audioCtx, { paused: voicePaused, onWarn: issueVoiceWarning });
+    }
+    if (!state.checks.camera) { el.debugInfo.textContent = 'Monitoring active…'; return; }
     try {
-      const modelPath = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-      await Promise.all([
-        faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
-        faceapi.nets.faceLandmark68TinyNet.loadFromUri(modelPath),
-      ]);
+      await Proctor.loadFaceModels();
+      if (state.submitted) return;
       el.debugInfo.textContent = 'Monitoring active…';
-      state.faceDetectTimer = setInterval(checkFace, CFG.FACE_DETECT_INTERVAL_MS);
+      state.camMonitor = Proctor.camera(el.camera, {
+        paused: () => state.submitted, onWarn: issueCamWarning,
+        onHint: text => { el.debugInfo.textContent = text; setTimeout(() => el.debugInfo.textContent = 'Monitoring active…', 2500); },
+      });
     } catch (e) {
       console.error('[proctor] face-api init failed:', e);
-      el.debugInfo.textContent = 'Face model failed to load (tab/fullscreen still enforced)';
+      el.debugInfo.textContent = 'Camera check unavailable';
     }
   }
 
-  async function checkFace() {
+  function issueVoiceWarning(reason) {
     if (state.submitted) return;
-    const video = el.camera;
-    if (!video || video.readyState < 2) return;
-
-    try {
-      const detections = await faceapi
-        .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 }))
-        .withFaceLandmarks(true);
-
-      const now = Date.now();
-      const canvas = el.overlay;
-      const ctx = canvas.getContext('2d');
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (detections.length === 0) {
-        el.debugInfo.innerHTML = 'Faces: 0<br>Face not detected';
-        el.debugInfo.style.color = '#ef4444';
-        if (state.noFaceStart === null) state.noFaceStart = now;
-        if (now - state.noFaceStart > CFG.NO_FACE_SUSTAIN_MS &&
-            now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-          issueCamWarning('Face not detected in camera');
-          state.noFaceStart = null;
-        }
-        return;
-      }
-      state.noFaceStart = null;
-
-      if (detections.length > 1) {
-        el.debugInfo.innerHTML = `Faces: ${detections.length}<br>Multiple people!`;
-        el.debugInfo.style.color = '#ef4444';
-        if (state.multiFaceStart === null) state.multiFaceStart = now;
-        if (now - state.multiFaceStart > CFG.MULTI_FACE_SUSTAIN_MS &&
-            now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-          issueCamWarning('Multiple people detected');
-          state.multiFaceStart = null;
-        }
-        return;
-      }
-      state.multiFaceStart = null;
-
-      const box = detections[0].detection.box;
-      ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4;
-      ctx.strokeRect(box.x, box.y, box.width, box.height);
-
-      const p = detections[0].landmarks.positions;
-      const noseTip = p[30];
-      const centerX = (p[16].x + p[0].x) / 2;
-      const halfW = Math.abs(p[16].x - p[0].x) / 2;
-      const offset = halfW > 5 ? (noseTip.x - centerX) / halfW : 0;
-      state.lastFaceOffset = parseFloat(offset.toFixed(2));
-
-      if (Math.abs(offset) > CFG.HEAD_OFFSET_THRESHOLD) {
-        el.debugInfo.innerHTML = `Offset: ${state.lastFaceOffset}<br>Looking away!`;
-        el.debugInfo.style.color = '#f59e0b';
-        if (state.lookAwayStart === null) state.lookAwayStart = now;
-        if (now - state.lookAwayStart > CFG.HEAD_SUSTAIN_MS &&
-            now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-          issueCamWarning('Head turned away from the screen');
-          state.lookAwayStart = null;
-        }
-      } else {
-        el.debugInfo.innerHTML = `Offset: ${state.lastFaceOffset}<br>Face OK`;
-        el.debugInfo.style.color = '#10b981';
-        state.lookAwayStart = null;
-      }
-    } catch (e) { console.warn('[proctor] face check error:', e); }
+    state.voiceWarnings++;
+    $('voiceWarnCount').textContent = state.voiceWarnings;
+    $('voiceWarnItem').classList.add('warned');
+    playWarningBeep();
+    showWarningToast(`⚠️ Voice Warning ${state.voiceWarnings}/3: ${reason}`);
+    if (state.voiceWarnings >= 3) autoSubmitInterview(`3 voice warnings (last: ${reason}).`);
   }
 
   function issueCamWarning(reason) {
+    if (state.submitted) return;
     state.camWarnings++;
-    state.lastCamWarn = Date.now();
     el.camWarnCount.textContent = state.camWarnings;
     el.camWarnItem.classList.add('warned');
     el.camWarnItem.classList.remove('flash');
@@ -918,8 +878,9 @@
   }
 
   function stopProctoring() {
-    if (state.faceDetectTimer) clearInterval(state.faceDetectTimer);
-    state.faceDetectTimer = null;
+    state.camMonitor?.stop();
+    state.voiceMonitor?.stop();
+    state.camMonitor = state.voiceMonitor = null;
   }
 
   /* ═══════════ Question display ═══════════ */
