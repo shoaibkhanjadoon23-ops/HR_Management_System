@@ -6,7 +6,8 @@
 <title>Assessment - HRPro</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="/static/proctor.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
 <style>
@@ -163,9 +164,9 @@
     <h3><i class="fas fa-exclamation-triangle"></i> Rules & Guidelines — Read Carefully</h3>
     <ul>
       <li><i class="fas fa-check-circle"></i> <div><b>One Attempt Only:</b> You cannot pause or restart this assessment once you click Start.</div></li>
-      <li><i class="fas fa-check-circle"></i> <div><b>No Tab Switching:</b> Do not switch tabs, minimize the window, or open other apps. Doing so will instantly auto-submit your assessment.</div></li>
-      <li><i class="fas fa-check-circle"></i> <div><b>Stay in Frame:</b> Ensure your face is clearly visible in the camera. Looking away for too long or having multiple people in the frame will result in warnings.</div></li>
-      <li><i class="fas fa-check-circle"></i> <div><b>No Talking:</b> The microphone will monitor for loud voices or background help. 3 warnings in any category will auto-submit your test.</div></li>
+      <li id="ruleTab"><i class="fas fa-check-circle"></i> <div><b>No Tab Switching:</b> Do not switch tabs, minimize the window, or open other apps. Doing so will instantly auto-submit your assessment.</div></li>
+      <li id="ruleCamera"><i class="fas fa-check-circle"></i> <div><b>Stay in Frame:</b> Ensure your face is clearly visible in the camera. Looking away for too long or having multiple people in the frame will result in warnings.</div></li>
+      <li id="ruleVoice"><i class="fas fa-check-circle"></i> <div><b>No Talking:</b> The microphone listens for people speaking. 3 warnings in any category will auto-submit your test.</div></li>
       <li><i class="fas fa-check-circle"></i> <div><b>Zero Tolerance for Plagiarism:</b> All written answers are automatically scanned. Copy-pasting the question text or using predictable AI-generated language will result in <b>immediate mark deductions</b>.</div></li>
       <li><i class="fas fa-check-circle"></i> <div><b>Stable Connection:</b> Ensure you have a stable internet connection before starting.</div></li>
     </ul>
@@ -201,7 +202,7 @@
     <div class="card-header"><h3><i class="fas fa-shield-alt"></i> Proctoring Setup</h3></div>
     <div class="card-body">
       <div class="alert alert-info" style="margin-bottom:16px">
-        This assessment is proctored. You must enable your camera and microphone before starting. 
+        <span id="hardwareIntro">This assessment is proctored.</span>
       </div>
       <div class="perm-row" id="camPermRow">
         <div class="perm-icon"><i class="fas fa-video"></i></div>
@@ -282,25 +283,13 @@ let totalQuestions = 0;
 
 const state = {
   submitted: false, camWarnings: 0, voiceWarnings: 0,
-  lookAwayStart: null, noFaceStart: null, voiceStart: null,
-  lastCamWarn: 0, lastVoiceWarn: 0, lastVoiceLoudTime: 0, lastFaceOffset: '0.00',
   cameraStream: null, micStream: null, audioContext: null,
-  faceDetectTimer: null, voiceDetectTimer: null, micLevelAnimFrame: null,
+  camMonitor: null, voiceMonitor: null, micLevelAnimFrame: null,
   timerInterval: null, startTime: null, timeLeftSeconds: 0,
   deadlineMs: null  // NEW
 };
 
-const CFG = {
-  MAX_WARNINGS: 3, 
-  HEAD_OFFSET_THRESHOLD: 0.35, 
-  HEAD_SUSTAIN_MS: 1500, 
-  NO_FACE_SUSTAIN_MS: 1500,
-  VOICE_SUSTAIN_MS: 1000,
-  VOICE_ENERGY_MIN: 25,
-  VOICE_RMS_MIN: 0.015,
-  CAM_COOLDOWN_MS: 5000, 
-  VOICE_COOLDOWN_MS: 5000
-};
+let checks = { camera: true, voice: true, tab: true };
 
 if (prefilledCode) {
   const codeInput = document.getElementById('appCodeInput');
@@ -335,14 +324,25 @@ async function loadAssessment() {
       }
     }
 
-    if (!assessment.anti_cheat) {
-      document.getElementById('hardwareCard').style.display = 'none';
-    }
+    const on = !!assessment.anti_cheat;
+    checks = assessment.checks || { camera: on, voice: on, tab: on };
+    applyChecks();
 
     applyGateMode();
   } catch (e) {
     document.getElementById('startGate').innerHTML = '<div class="alert alert-error">Assessment not found or inactive.</div>';
   }
+}
+
+// Show only the permissions and rules for the checks HR switched on.
+function applyChecks() {
+  const hide = (id) => { document.getElementById(id).style.display = 'none'; };
+  if (!checks.camera) { hide('camPermRow'); hide('camWarnItem'); hide('ruleCamera'); }
+  if (!checks.voice) { hide('micPermRow'); hide('voiceWarnItem'); hide('ruleVoice'); }
+  if (!checks.tab) hide('ruleTab');
+  if (!checks.camera && !checks.voice) hide('hardwareCard');
+  const devices = [checks.camera && 'camera', checks.voice && 'microphone'].filter(Boolean).join(' and ');
+  document.getElementById('hardwareIntro').textContent = `This assessment is proctored. You must enable your ${devices} before starting.`;
 }
 
 function applyGateMode() {
@@ -404,7 +404,7 @@ async function enableMic() {
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Requesting…';
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: Proctor.AUDIO, video: false });
     state.micStream = stream;
     
     state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -490,34 +490,25 @@ async function startAssessment() {
     verifiedApplication = { application_id: null, applicant_name: name, applicant_email: email };
   }
 
-  if (assessment.anti_cheat) {
-    if (!state.cameraStream || !state.micStream) {
-      showCodeError('⚠️ Please enable BOTH Camera and Microphone before starting.');
-      btn.innerHTML = '<i class="fas fa-play-circle"></i> Start Assessment';
-      btn.disabled = false;
-      return;
-    }
+  const missing = [checks.camera && !state.cameraStream && 'Camera', checks.voice && !state.micStream && 'Microphone'].filter(Boolean);
+  if (missing.length) {
+    showCodeError(`⚠️ Please enable your ${missing.join(' and ')} before starting.`);
+    btn.innerHTML = '<i class="fas fa-play-circle"></i> Start Assessment';
+    btn.disabled = false;
+    return;
   }
 
   document.getElementById('codeError').style.display = 'none';
   document.getElementById('startGate').style.display = 'none';
   document.getElementById('assessmentArea').style.display = 'block';
   
-  if (assessment.anti_cheat) {
-    document.getElementById('proctorBar').style.display = 'flex';
-  } else {
-    document.getElementById('proctorBar').style.display = 'flex';
-    document.getElementById('camWarnItem').style.display = 'none';
-    document.getElementById('voiceWarnItem').style.display = 'none';
-  }
+  document.getElementById('proctorBar').style.display = 'flex';
 
   renderQuestions();
   startTimer();
   state.startTime = Date.now();
 
-  if (assessment.anti_cheat) {
-    await startProctoring();
-  }
+  await startProctoring();
 }
 
 function renderQuestions() {
@@ -584,147 +575,22 @@ function startTimer() {
 }
 
 async function startProctoring() {
+  const paused = () => state.submitted;
+  const debug = document.getElementById('debugInfo');
+  if (checks.tab) document.addEventListener('visibilitychange', onVisibilityChange);
+  if (checks.voice && state.micStream) state.voiceMonitor = Proctor.voice(state.micStream, state.audioContext, { paused, onWarn: issueVoiceWarning });
+  if (!checks.camera) { debug.textContent = checks.voice ? 'Monitoring Active...' : ''; return; }
   try {
-    const modelPath = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-    await Promise.all([
-      faceapi.nets.tinyFaceDetector.loadFromUri(modelPath),
-      faceapi.nets.faceLandmark68TinyNet.loadFromUri(modelPath),
-    ]);
-    
-    document.getElementById('debugInfo').textContent = "Monitoring Active...";
-    
-    state.faceDetectTimer = setInterval(checkFace, 500);
-    await startVoiceDetection();
-    
-    document.addEventListener('visibilitychange', onVisibilityChange);
-  } catch (e) { 
-    console.error("Proctoring init failed", e); 
-    document.getElementById('debugInfo').textContent = "Init Failed";
+    await Proctor.loadFaceModels();
+    if (state.submitted) return;
+    debug.textContent = 'Monitoring Active...';
+    state.camMonitor = Proctor.camera(document.getElementById('camera'), {
+      paused, onWarn: issueCamWarning,
+      onHint: text => { debug.textContent = text; setTimeout(() => debug.textContent = 'Monitoring Active...', 2500); } });
+  } catch (e) {
+    console.error('Proctoring init failed', e);
+    debug.textContent = 'Camera check unavailable';
   }
-}
-
-async function checkFace() {
-  if (state.submitted) return;
-  const video = document.getElementById('camera');
-  const debugEl = document.getElementById('debugInfo');
-  if (!video || video.readyState < 2) return;
-
-  try {
-    const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true);
-    const now = Date.now();
-    
-    const canvas = document.getElementById('overlay');
-    const ctx = canvas.getContext('2d');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    if (detections.length === 0) {
-      debugEl.innerHTML = `Faces: 0 | No Face<br>Mic E: -- | R: --`;
-      debugEl.style.color = '#ef4444';
-      if (state.noFaceStart === null) state.noFaceStart = now;
-      if (now - state.noFaceStart > CFG.NO_FACE_SUSTAIN_MS && now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-        issueCamWarning('Face not detected in camera');
-        state.noFaceStart = null;
-      }
-      return;
-    }
-    state.noFaceStart = null;
-
-    const box = detections[0].detection.box;
-    ctx.strokeStyle = '#10b981';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(box.x, box.y, box.width, box.height);
-
-    if (detections.length > 1) {
-      debugEl.innerHTML = `Faces: ${detections.length} | Multiple!<br>Mic E: -- | R: --`;
-      debugEl.style.color = '#ef4444';
-      if (state.multiFaceStart === null) state.multiFaceStart = now;
-      if (now - state.multiFaceStart > CFG.MULTI_FACE_SUSTAIN_MS && now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-        issueCamWarning('Multiple people detected');
-        state.multiFaceStart = null;
-      }
-      return;
-    }
-    state.multiFaceStart = null;
-
-    const p = detections[0].landmarks.positions;
-    const noseTip = p[30];
-    const centerX = (p[16].x + p[0].x) / 2;
-    const halfW = Math.abs(p[16].x - p[0].x) / 2;
-    const offset = halfW > 5 ? (noseTip.x - centerX) / halfW : 0;
-    state.lastFaceOffset = offset.toFixed(2);
-
-    if (Math.abs(offset) > CFG.HEAD_OFFSET_THRESHOLD) {
-      debugEl.innerHTML = `Faces: 1 | Offset: ${state.lastFaceOffset} (Looking Away!)<br>Mic E: -- | R: --`;
-      debugEl.style.color = '#f59e0b';
-      
-      if (state.lookAwayStart === null) state.lookAwayStart = now;
-      if (now - state.lookAwayStart > CFG.HEAD_SUSTAIN_MS && now - state.lastCamWarn > CFG.CAM_COOLDOWN_MS) {
-        issueCamWarning('Head turned away from screen');
-        state.lookAwayStart = null;
-      }
-    } else {
-      debugEl.innerHTML = `Faces: 1 | Offset: ${state.lastFaceOffset}<br>Mic E: -- | R: --`;
-      debugEl.style.color = '#10b981';
-      state.lookAwayStart = null;
-    }
-  } catch (e) {}
-}
-
-async function startVoiceDetection() {
-  if (!state.micStream || !state.audioContext) return;
-  try {
-    const src = state.audioContext.createMediaStreamSource(state.micStream);
-    const analyser = state.audioContext.createAnalyser();
-    analyser.fftSize = 2048;
-    src.connect(analyser);
-
-    const freqData = new Uint8Array(analyser.frequencyBinCount);
-    const timeData = new Uint8Array(analyser.fftSize);
-    const binHz = state.audioContext.sampleRate / analyser.fftSize;
-    const voiceBinLo = Math.floor(300 / binHz);
-    const voiceBinHi = Math.ceil(3400 / binHz);
-
-    state.voiceDetectTimer = setInterval(() => {
-      if (state.submitted) return;
-      analyser.getByteFrequencyData(freqData);
-      analyser.getByteTimeDomainData(timeData);
-
-      let energy = 0;
-      for (let i = voiceBinLo; i < voiceBinHi; i++) energy += freqData[i];
-      energy /= (voiceBinHi - voiceBinLo);
-
-      let rms = 0;
-      for (let i = 0; i < timeData.length; i++) { const v = (timeData[i] - 128) / 128; rms += v * v; }
-      rms = Math.sqrt(rms / timeData.length);
-
-      const debugEl = document.getElementById('debugInfo');
-      if (debugEl && document.getElementById('startGate').style.display === 'none') {
-        const faceText = state.lastFaceOffset !== null && state.lastFaceOffset !== '0.00'
-                         ? `Offset: ${state.lastFaceOffset}` : `Cam: Active`;
-        debugEl.innerHTML = `${faceText}<br>Mic E: ${energy.toFixed(0)} | R: ${rms.toFixed(3)}`;
-        if (energy > CFG.VOICE_ENERGY_MIN || rms > CFG.VOICE_RMS_MIN) {
-          debugEl.style.color = '#f59e0b';
-        }
-      }
-
-      const now = Date.now();
-      if (energy > CFG.VOICE_ENERGY_MIN && rms > CFG.VOICE_RMS_MIN) {
-        if (state.voiceStart === null) state.voiceStart = now;
-        state.lastVoiceLoudTime = now;
-        
-        if (now - state.voiceStart > CFG.VOICE_SUSTAIN_MS && now - state.lastVoiceWarn > CFG.VOICE_COOLDOWN_MS) {
-          issueVoiceWarning('Loud voice heard near you');
-          state.voiceStart = null;
-        }
-      } else {
-        if (state.voiceStart !== null && (now - state.lastVoiceLoudTime > 500)) {
-          state.voiceStart = null;
-        }
-      }
-    }, 250);
-  } catch (e) { console.error("Voice error", e); }
 }
 
 function onVisibilityChange() {
@@ -735,16 +601,16 @@ function onVisibilityChange() {
 }
 
 function issueCamWarning(reason) {
-  state.camWarnings++; 
-  state.lastCamWarn = Date.now();
+  if (state.submitted) return;
+  state.camWarnings++;
   updateWarnUI(); flashCounter('camWarnItem'); playWarningBeep();
   showWarningToast(`⚠️ Camera Warning ${state.camWarnings}/3: ${reason}`, 'cam');
   if (state.camWarnings >= 3) submitAssessment('auto', `3 camera warnings`);
 }
 
 function issueVoiceWarning(reason) {
-  state.voiceWarnings++; 
-  state.lastVoiceWarn = Date.now();
+  if (state.submitted) return;
+  state.voiceWarnings++;
   updateWarnUI(); flashCounter('voiceWarnItem'); playWarningBeep();
   showWarningToast(`⚠️ Voice Warning ${state.voiceWarnings}/3: ${reason}`, 'voice');
   if (state.voiceWarnings >= 3) submitAssessment('auto', `3 voice warnings`);
@@ -807,8 +673,8 @@ async function submitAssessment(type = 'manual', reason = null) {
   }
 
   clearInterval(state.timerInterval);
-  clearInterval(state.faceDetectTimer);
-  clearInterval(state.voiceDetectTimer);
+  state.camMonitor?.stop();
+  state.voiceMonitor?.stop();
   if (state.micLevelAnimFrame) cancelAnimationFrame(state.micLevelAnimFrame);
   if (state.cameraStream) state.cameraStream.getTracks().forEach(t => t.stop());
   if (state.micStream)    state.micStream.getTracks().forEach(t => t.stop());
