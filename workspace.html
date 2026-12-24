@@ -29,6 +29,8 @@ textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;back
 .ws-foot{color:var(--mut);font-size:12px;padding:16px 0}
 @media(max-width:760px){.desk{display:block}.list{border:0;max-height:300px;border-bottom:1px solid var(--line)}}
 </style>
+<link rel="stylesheet" href="/static/mobile.css">
+<script src="/static/mobile.js" defer></script>
 </head>
 <body style="background:var(--bg)">
 <div class="ws-shell">
@@ -225,7 +227,7 @@ textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;back
         link.style.margin = '10px 16px';
         link.href = mod.page + '?ws=1';
         link.textContent = 'Open ' + mod.label + ' to manage';
-        link.onclick = () => sessionStorage.setItem('ws_pages', JSON.stringify(ACCESS.modules.filter(m => m.page)));
+        link.onclick = () => (sessionStorage.setItem('ws_role', (ACCESS.roles || []).join(', ') || 'Employee'), sessionStorage.setItem('ws_pages', JSON.stringify(ACCESS.modules.filter(m => m.page))));
         panel.prepend(link);
       }
     } catch (e) {
