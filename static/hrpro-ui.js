@@ -62,6 +62,32 @@
     { href: '/apply.html',              icon: 'fa-globe',       label: 'Public careers page',  group: 'Portals' }
   ];
 
+  /* HR team members (not owner/admin): hide menu links their role does not cover */
+  function limitMenu() {
+    var token = localStorage.getItem('token'), u = null;
+    try { u = JSON.parse(localStorage.getItem('user') || 'null'); } catch (e) {}
+    if (sessionStorage.getItem('ws_mode') === '1' || !token || !u || /^(owner|admin)$/i.test(u.role || '')) return;
+    var need = { dashboard: ['dashboard.'], jobs: ['recruitment.'], applications: ['recruitment.'], assessments: ['recruitment.'],
+      interviews: ['recruitment.'], calendar: ['recruitment.', 'leave.'], interns: ['internship.'], employees: ['employee.'],
+      attendance: ['attendance.'], leave: ['leave.'], payroll: ['payroll.'], documents: ['documents.'], tasks: ['tasks.'],
+      announcements: ['announcements.'], email_templates: ['communication.'], monitoring: ['monitoring.'], reports: ['reports.'] };
+    var base = typeof BACKEND_URL !== 'undefined' ? BACKEND_URL : 'https://hrhiringpro-hrpro.hf.space';
+    fetch(base + '/api/hrms/my-access', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (a) {
+        if (!a || a.permissions.indexOf('*') > -1) return;
+        document.querySelectorAll('.sidebar-nav a[href]').forEach(function (link) {
+          var page = (link.getAttribute('href').match(/([a-z_-]+)\.html/) || [])[1];
+          var wanted = need[page];
+          if (wanted && !a.permissions.some(function (p) { return wanted.some(function (w) { return p.indexOf(w) === 0; }); })) link.style.display = 'none';
+        });
+        var label = document.querySelector('#sidebarUser .role');
+        var roles = (a.assignments || []).map(function (x) { return x.role; }).join(', ');
+        if (label && roles) label.textContent = roles;
+      }).catch(function () {});
+  }
+  window.addEventListener('load', limitMenu);
+
   /* ── tiny helpers ───────────────────────────────────────────────────── */
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -208,8 +234,8 @@
       var u = currentUser();
       if (u) {
         sidebarUser.innerHTML = '<div class="user-avatar">' + esc(initials(u.full_name || u.username)) + '</div>' +
-          '<div class="user-info"><div class="name">' + esc(u.full_name || u.username || 'HR Manager') + '</div>' +
-          '<div class="role">' + esc(u.role || 'HR Manager') + '</div></div>';
+          '<div class="user-info"><div class="name">' + esc(u.full_name || u.username || 'Signed in') + '</div>' +
+          '<div class="role">' + esc(sessionStorage.getItem('ws_role') || u.role || 'Team member') + '</div></div>';
       }
     }
   }
