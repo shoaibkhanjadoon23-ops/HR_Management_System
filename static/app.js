@@ -391,7 +391,7 @@ function renderSidebarUser() {
       <div class="user-avatar">${initials}</div>
       <div class="user-info">
         <div class="name">${user.full_name || user.username}</div>
-        <div class="role">${user.role || 'HR Manager'}</div>
+        <div class="role">${sessionStorage.getItem('ws_role') || user.role || 'Team member'}</div>
       </div>
     `;
   }
