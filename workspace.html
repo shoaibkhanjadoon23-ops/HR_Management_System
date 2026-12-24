@@ -146,20 +146,21 @@ textarea,select{border:1px solid var(--line);border-radius:10px;padding:9px;back
   async function openTicket(panel, t) {
     const url = '/api/hrms/support/tickets/' + t.id;
     panel.querySelectorAll('.tk').forEach(b => b.classList.toggle('on', b.dataset.id == t.id));
-    const [msgs, people] = await Promise.all([api(url + '/messages'), api('/api/hrms/directory')]);
+    const [msgs, people] = await Promise.all([api(url + '/messages'), api(url + '/recipients')]);
     const box = panel.querySelector('#conv');
     const states = ['open', 'in_progress', 'waiting_for_user', 'resolved', 'closed'];
     box.innerHTML = `<b>${esc(t.subject)}</b><br><small>${esc(t.ticket_number)} · ${esc(t.requester_name)} · ${esc(t.priority)}</small>
       ${msgs.map(m => `<div class="bubble ${m.sender_name === ACCESS.person ? 'mine' : ''}"><small>${esc(m.sender_name)} · ${new Date(m.created_at).toLocaleString()}</small>${esc(m.message)}${m.attachment_name ? `<br><a href="#" data-file="${m.id}">${esc(m.attachment_name)}</a>` : ''}</div>`).join('')}
       <textarea id="reply" placeholder="Write a reply"></textarea>
       <div class="row"><button class="btn btn-p" id="send">Send reply</button><select id="state" aria-label="Status">${states.map(v => `<option value="${v}" ${v === t.status ? 'selected' : ''}>${v.replace(/_/g, ' ')}</option>`).join('')}</select></div>
-      <div class="row" style="margin-top:10px"><select id="to" aria-label="Forward to">${people.filter(p => p.person_type !== 'intern').map(p => `<option value="${p.person_type}:${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="btn" id="fwd">Forward</button><button class="btn danger" id="del">Delete</button></div><p id="err" class="danger" role="alert"></p>`;
+      <div class="row" style="margin-top:10px"><select id="to" aria-label="Forward to">${people.map(p => `<option value="${p.person_type}:${p.id}">${esc(p.name)} · ${esc(p.roles.join(', ') || p.department || p.person_type)}</option>`).join('')}</select><input id="note" placeholder="Remarks (optional)" aria-label="Remarks"><button class="btn" id="fwd">Forward</button>${t.can_delete ? '<button class="btn danger" id="del">Delete</button>' : ''}</div><p id="err" class="danger" role="alert"></p>`;
     const send = (path, body, method = 'POST') => api(url + path, { method, body: body && JSON.stringify(body), headers: body ? { 'Content-Type': 'application/json' } : {} });
     const run = async (fn, keep = t.id) => { try { await fn(); await supportDesk(panel, keep); } catch (e) { box.querySelector('#err').textContent = e.message; } };
     box.querySelector('#send').onclick = () => run(() => { const f = new FormData(); f.append('message', box.querySelector('#reply').value); return api(url + '/messages', { method: 'POST', body: f }); });
     box.querySelector('#state').onchange = e => run(() => send('/status', { status: e.target.value }));
-    box.querySelector('#fwd').onclick = () => run(() => { const [recipient_type, id] = box.querySelector('#to').value.split(':'); return send('/forward', { recipient_type, recipient_id: Number(id) }); });
-    box.querySelector('#del').onclick = () => { if (confirm('Delete this ticket and its conversation? This cannot be undone.')) run(() => send('', null, 'DELETE'), null); };
+    box.querySelector('#fwd').onclick = () => run(() => { const [recipient_type, id] = box.querySelector('#to').value.split(':'); return send('/forward', { recipient_type, recipient_id: Number(id), note: box.querySelector('#note').value }); });
+    const del = box.querySelector('#del');
+    if (del) del.onclick = () => { if (confirm('Delete this ticket and its conversation? This cannot be undone.')) run(() => send('', null, 'DELETE'), null); };
     box.querySelectorAll('[data-file]').forEach(a => a.onclick = async e => {
       e.preventDefault();
       const r = await fetch(BASE + url + '/messages/' + a.dataset.file + '/download', { headers: { Authorization: 'Bearer ' + token } });
