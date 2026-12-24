@@ -45,7 +45,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const BACK = '<a class="btn alt" href="/intern_dashboard.html#assessments">Back to my assessments</a>';
 
 let info = null, running = false, attempt = null, endAt = null, tick = null, saveTimer = null, dirty = false, sending = false;
-let stream = null, audioCtx = null, faceTimer = null, voiceTimer = null, objectModel = null, lastWarnAt = 0, toastTimer = null;
+let stream = null, audioCtx = null, camMonitor = null, voiceMonitor = null, objectModel = null, lastWarnAt = 0, toastTimer = null;
+let checks = { camera: false, voice: false, tab: true };
 
 async function api(method, path, body) {
   const payload = body ? JSON.stringify(body) : undefined;
@@ -71,30 +72,34 @@ async function load() {
   } catch (e) { return screen(`<h1>Couldn't load the assessment</h1><p>${esc(e.message)}</p>${BACK}`); }
   if (!info) return screen(`<h1>Assessment not available</h1><p>It may not be published yet, or HR removed it.</p>${BACK}`);
   if (!info.can_start) return screen(`<h1>${esc(info.title)}</h1><p>This assessment is closed for you. HR can allow a retake if needed.</p>${BACK}`);
+  checks = info.checks || { camera: info.proctored, voice: info.proctored, tab: true };
+  const rules = [checks.camera && 'keep your face visible, stay alone and keep phones away', checks.voice && 'do not talk'].filter(Boolean).join(', ');
+  const devices = [checks.camera && 'camera', checks.voice && 'microphone'].filter(Boolean).join(' and ');
   screen(`<h1>${esc(info.title)}</h1><p style="white-space:pre-wrap">${esc(info.description || '')}</p>
     <ul>
       <li>${info.question_count} questions, ${info.total_points} points</li>
       <li>${info.duration_minutes ? `Time limit: <b>${info.duration_minutes} minutes</b>. Your answers are submitted when it ends.` : 'No time limit'}</li>
-      ${info.proctored ? `<li><b>Proctored.</b> Keep your face visible, stay alone and quiet, and keep phones away. After 3 warnings the assessment is submitted automatically.</li>
-      <li>Your camera and microphone are checked on this device. No video or audio is uploaded; HR sees only the warning log.</li>` : ''}
-      <li><b>Do not leave this page.</b> Switching tabs or apps, locking the screen or refreshing submits your assessment immediately.</li>
+      ${devices ? `<li><b>Proctored.</b> Please ${rules}. After 3 warnings the assessment is submitted automatically.</li>
+      <li>Your ${devices} ${checks.camera && checks.voice ? 'are' : 'is'} checked on this device. No video or audio is uploaded; HR sees only the warning log.</li>` : ''}
+      ${checks.tab ? '<li><b>Do not leave this page.</b> Switching tabs or apps, locking the screen or refreshing submits your assessment immediately.</li>' : ''}
     </ul>
     <div id="startMsg"></div>
-    <button class="btn" id="startBtn">${info.proctored ? 'Turn on camera and start' : 'Start assessment'}</button> ${BACK}`);
+    <button class="btn" id="startBtn">${devices ? `Turn on ${devices} and start` : 'Start assessment'}</button> ${BACK}`);
   $('startBtn').onclick = start;
 }
 
 async function prepareProctoring() {
-  if (!window.faceapi) throw new Error('The proctoring tools did not load. Check your internet connection and reload.');
-  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera. Open the page in Chrome or Safari.');
+  if (!window.Proctor) throw new Error('The proctoring tools did not load. Check your internet connection and reload.');
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot use the camera or microphone. Open the page in Chrome or Safari.');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: true });
-  } catch (e) { throw new Error('Allow both camera and microphone to take this assessment.'); }
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  audioCtx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: checks.camera ? { facingMode: 'user', width: 640, height: 480 } : false,
+      audio: checks.voice ? Proctor.AUDIO : false });
+  } catch (e) { throw new Error('Allow the requested camera / microphone access to take this assessment.'); }
+  if (checks.voice) { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); }
+  if (!checks.camera) return;
   const video = $('cam'); video.srcObject = stream; video.style.display = 'block'; await video.play().catch(() => {});
-  const models = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
-  await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(models), faceapi.nets.faceLandmark68TinyNet.loadFromUri(models)]);
+  await Proctor.loadFaceModels();
   // Phone / book detection is an extra layer; the assessment still works if it cannot load.
   if (window.cocoSsd) cocoSsd.load({ base: 'lite_mobilenet_v2' }).then(m => objectModel = m).catch(() => {});
 }
@@ -104,6 +109,7 @@ async function start() {
   try {
     if (info.proctored) await prepareProctoring();
     attempt = await api('POST', `/api/intern/assessments/${ID}/start`);
+    checks = attempt.checks || checks;
   } catch (e) {
     stopDevices();
     $('startMsg').innerHTML = `<div class="msg bad">${esc(e.message)}</div>`;
@@ -192,7 +198,7 @@ function stopDevices() {
   stream = audioCtx = null; $('cam').style.display = 'none';
 }
 function stopAll() {
-  [tick, saveTimer, faceTimer, voiceTimer].forEach(clearInterval);
+  [tick, saveTimer].forEach(clearInterval); camMonitor?.stop(); voiceMonitor?.stop();
   stopDevices(); $('bar').style.display = 'none'; window.scrollTo(0, 0);
 }
 
@@ -212,46 +218,15 @@ function showWarnings(n) { $('warns').hidden = false; $('warns').textContent = `
 
 function startProctoring() {
   showWarnings(attempt.warnings);
-  const video = $('cam');
-  let noFace = 0, many = 0, away = 0, busy = false, lastObject = 0, loud = 0;
-  faceTimer = setInterval(async () => {
-    if (!running || busy || document.hidden || video.readyState < 2) return;
-    busy = true;
-    try {
-      const faces = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224 })).withFaceLandmarks(true);
-      noFace = faces.length === 0 ? noFace + 1 : 0;
-      many = faces.length > 1 ? many + 1 : 0;
-      let turned = false;
-      if (faces.length === 1) {
-        const p = faces[0].landmarks.positions, half = Math.abs(p[16].x - p[0].x) / 2;
-        turned = half > 5 && Math.abs((p[30].x - (p[16].x + p[0].x) / 2) / half) > 0.4;
-      }
-      away = turned ? away + 1 : 0;
-      if (noFace >= 4) { noFace = 0; warn('Your face is not visible'); }
-      if (many >= 3) { many = 0; warn('More than one person detected'); }
-      if (away >= 4) { away = 0; warn('Looking away from the screen'); }
-      if (objectModel && Date.now() - lastObject > 3000) {
-        lastObject = Date.now();
-        const hit = (await objectModel.detect(video)).find(o => o.score > 0.6 && (o.class === 'cell phone' || o.class === 'book'));
-        if (hit) warn(hit.class === 'book' ? 'A book is visible' : 'A phone is visible');
-      }
-    } catch (e) {} finally { busy = false; }
-  }, 700);
-
-  const analyser = audioCtx.createAnalyser(); analyser.fftSize = 2048;
-  audioCtx.createMediaStreamSource(stream).connect(analyser);
-  const wave = new Uint8Array(analyser.fftSize);
-  voiceTimer = setInterval(() => {
-    analyser.getByteTimeDomainData(wave);
-    const rms = Math.sqrt(wave.reduce((s, v) => s + ((v - 128) / 128) ** 2, 0) / wave.length);
-    loud = rms > 0.06 ? loud + 1 : Math.max(0, loud - 1);
-    if (loud >= 8) { loud = 0; warn('Talking or loud noise detected'); }
-  }, 250);
-
-  stream.getTracks().forEach(t => t.addEventListener('ended', () => warn('Camera or microphone was turned off', true)));
+  const paused = () => !running;
+  if (checks.camera) camMonitor = Proctor.camera($('cam'), {
+    paused, objectModel: () => objectModel, onWarn: r => warn(r),
+    onHint: text => { if (Date.now() - lastWarnAt > 5000) toast(text); } });
+  if (checks.voice) voiceMonitor = Proctor.voice(stream, audioCtx, { paused, onWarn: r => warn(r) });
+  if (stream) stream.getTracks().forEach(t => t.addEventListener('ended', () => warn('Camera or microphone was turned off', true)));
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) submit('auto', 'Tab or app switched'); });
+document.addEventListener('visibilitychange', () => { if (checks.tab && document.hidden) submit('auto', 'Tab or app switched'); });
 ['copy', 'cut', 'paste', 'contextmenu'].forEach(ev => document.addEventListener(ev, e => {
   if (running && attempt.proctored) { e.preventDefault(); toast('Copy and paste are disabled during this assessment.'); }
 }));
@@ -260,6 +235,7 @@ window.addEventListener('beforeunload', e => { if (running) { e.preventDefault()
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="/static/proctor.js"></script>
 <script>load();</script>
 </body>
 </html>
