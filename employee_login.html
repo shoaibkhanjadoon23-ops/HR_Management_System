@@ -62,6 +62,8 @@
   @media(max-width:900px){.auth{grid-template-columns:1fr}.auth-art{display:none}.auth-form{padding:36px 22px;min-height:100vh}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
+<link rel="stylesheet" href="/static/mobile.css">
+<script src="/static/mobile.js" defer></script>
 </head>
 <body>
 <div class="auth">
@@ -143,6 +145,7 @@ form.addEventListener('submit', async (e) => {
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok) {
+      ['token', 'user'].forEach(k => localStorage.removeItem(k)); ['ws_mode', 'ws_pages', 'ws_role'].forEach(k => sessionStorage.removeItem(k));
       localStorage.setItem('emp_token', data.access_token);
       localStorage.setItem('emp_user', JSON.stringify(data.employee));
       window.location.href = '/employee_dashboard.html';
